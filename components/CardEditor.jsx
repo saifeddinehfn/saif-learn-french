@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect } from "react";
+import SpeedAudio from "./SpeedAudio";
 import { generate, narrate } from "../lib/gemini.mjs";
 import { createCard } from "../lib/learning.mjs";
 import { Button, Sheet, Recorder, IconButton } from "./ui";
@@ -114,8 +115,8 @@ export function CardEditor({ card, onSave, onClose, apiKey, level = "A2" }) {
         >
           {busy ? "Analyse et audio…" : "Traduire et expliquer avec Gemini"}
         </Button>
-        <Button icon="volume" tone="ghost" disabled={audioBusy || busy || !front.trim()} onClick={()=>pronounce()}>{audioBusy?"Audio en cours…":"Prononciation Gemini"}</Button>
-        {audio?.text===front && <audio controls src={audio.url} style={{width:"100%"}}/>}
+        <Button icon="volume" tone="ghost" disabled={audioBusy || busy || !front.trim()} onClick={()=>pronounce()}>{audioBusy?"Audio en cours…":"Écouter le chunk"}</Button>
+        {audio?.text===front && <SpeedAudio controls src={audio.url} style={{width:"100%"}}/>}
         <label>
           Traduction en arabe standard
           <textarea
