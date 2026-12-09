@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { generate } from "../lib/gemini.mjs";
 import { createCard } from "../lib/learning.mjs";
-import { Button, Sheet, Recorder } from "./ui";
+import { Button, Sheet, Recorder, IconButton } from "./ui";
 const LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"];
 export function CardEditor({ card, onSave, onClose, apiKey, level = "A2" }) {
   const [front, setFront] = useState(card?.front || ""),
@@ -12,6 +12,7 @@ export function CardEditor({ card, onSave, onClose, apiKey, level = "A2" }) {
     [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [recording, setRecording] = useState(null);
+  const [showMic, setShowMic] = useState(false);
   async function explain(blob) {
     setBusy(true);
     setError("");
@@ -50,18 +51,30 @@ export function CardEditor({ card, onSave, onClose, apiKey, level = "A2" }) {
       onClose={onClose}
     >
       <form className="form-grid" onSubmit={save}>
+        <label>
+          Niveau de travail
+          <select
+            value={cardLevel}
+            onChange={(e) => setCardLevel(e.target.value)}
+          >
+            {LEVELS.map((l) => (
+              <option key={l}>{l}</option>
+            ))}
+          </select>
+        </label>
         <p className="caption">
           Écrivez ou dictez votre expression avec le clavier. Gemini propose une
           traduction et des exemples d’usage modifiables.
         </p>
-        <details>
-          <summary>Ajouter un chunk par enregistrement</summary>
+        <div className="row wrap" style={{justifyContent:"space-between"}}><strong>Français</strong><IconButton name="mic" label="Ajouter un chunk par enregistrement" aria-expanded={showMic} onClick={() => setShowMic(v => !v)} disabled={busy}/></div>
+        {showMic && (
           <div className="routine-stack">
             <p>
               Prononcez une expression en français, puis arrêtez le micro. Vous
               pouvez écouter la prise avant de l’envoyer à Gemini.
             </p>
             <Recorder
+              compact
               limit={60}
               onRecorded={({ blob }) => setRecording(blob)}
             />
@@ -73,7 +86,7 @@ export function CardEditor({ card, onSave, onClose, apiKey, level = "A2" }) {
               Transcrire et traduire mon enregistrement
             </Button>
           </div>
-        </details>
+        )}
         <label>
           La phrase en français
           <textarea
@@ -90,6 +103,7 @@ export function CardEditor({ card, onSave, onClose, apiKey, level = "A2" }) {
         </label>
         <Button
           tone="secondary"
+          icon="spark"
           onClick={() => explain(null)}
           disabled={busy || !front.trim()}
         >
@@ -118,17 +132,6 @@ export function CardEditor({ card, onSave, onClose, apiKey, level = "A2" }) {
             onChange={(e) => setNotes(e.target.value)}
             placeholder="Une expression polie pour appeler un cabinet."
           />
-        </label>
-        <label>
-          Niveau de travail
-          <select
-            value={cardLevel}
-            onChange={(e) => setCardLevel(e.target.value)}
-          >
-            {LEVELS.map((l) => (
-              <option key={l}>{l}</option>
-            ))}
-          </select>
         </label>
         {error && (
           <p className="notice error" role="alert">
