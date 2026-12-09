@@ -4,6 +4,7 @@ import {
   Arabic,
   Button,
   Icon,
+  IconButton,
   Pill,
   ProgressRing,
   Recorder,
@@ -98,15 +99,15 @@ function DeckReview({ cards, now, onRate, onAdd }) {
   return (
     <div className="routine-stack">
       <Pill>{queue.length} à revoir</Pill>
-      <h3 dir="auto">{card.back}</h3>
-      <p>Comment le diriez-vous en français ?</p>
+      <h3 lang="fr">{card.front}</h3>
+      <p>Vous souvenez-vous du sens de cette expression ?</p>
       {shown === card.id ? (
         <>
-          <h2>{card.front}</h2>
+          <h2 lang="ar" dir="rtl">{card.back}</h2>
           <p className="chunk-usage" dir="auto">
             {card.notes}
           </p>
-          <p>Utilisez cette expression dans une nouvelle phrase.</p>
+
           <div className="row wrap">
             {Object.entries({
               again: "À revoir",
@@ -129,7 +130,7 @@ function DeckReview({ cards, now, onRate, onAdd }) {
         </>
       ) : (
         <Button icon="eye" onClick={() => setShown(card.id)}>
-          Révéler la réponse
+          Voir le sens
         </Button>
       )}
     </div>
@@ -506,9 +507,9 @@ export default function Home() {
                   </p>
                 )}
               </section>
-              {id !== "chunks" && (
+              {(
                 <label>
-                  Mon niveau de français
+                  Niveau de travail
                   <select
                     value={state.level || "A2"}
                     onChange={(e) => {
@@ -571,16 +572,14 @@ export default function Home() {
                         <div className="routine-heading chunk-row" key={c.id}>
                           <div>
                             <strong>{c.front}</strong>
-                            <p dir="auto">{c.back}</p>
+                            <details><summary><Icon name="eye" size={16}/> Voir le sens</summary><p lang="ar" dir="rtl">{c.back}</p>{c.notes && <p dir="auto" style={{whiteSpace:"pre-line"}}>{c.notes}</p>}</details>
                             <small>
                               {c.suspended
                                 ? "En pause"
                                 : new Date(c.dueAt).toLocaleDateString("fr-FR")}
                             </small>
                           </div>
-                          <Button tone="ghost" onClick={() => edit(c)}>
-                            Modifier
-                          </Button>
+                          <div className="row wrap"><IconButton name="volume" label="Écouter le chunk" onClick={() => speech.speak(c.front)}/><IconButton name="edit" label="Modifier le chunk" onClick={() => edit(c)}/></div>
                         </div>
                       ))}
                     </section>
