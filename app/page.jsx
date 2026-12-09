@@ -79,8 +79,9 @@ function Field({ label, value, onChange, hint }) {
 }
 function DeckReview({ cards, now, onRate, onAdd }) {
   const [shown, setShown] = useState(null);
+  const [repeatId, setRepeatId] = useState(null);
   const queue = computeDue(cards, now),
-    card = queue[0];
+    card = queue.find(c => c.id === repeatId) || queue[0];
   if (!card)
     return (
       <div>
@@ -123,6 +124,7 @@ function DeckReview({ cards, now, onRate, onAdd }) {
                 tone="secondary"
                 onClick={() => {
                   setShown(null);
+                  setRepeatId(id === "again" ? card.id : null);
                   onRate(card, id);
                 }}
               >
@@ -272,11 +274,13 @@ export default function Home() {
     ));
   }
   function rate(card, rating) {
+    const reviewedAt = Date.now();
+    tick(reviewedAt);
     set((s) => ({
       ...s,
       cards: s.cards.map((c) =>
         c.id === card.id && c.reviews === card.reviews
-          ? scheduleReview(c, rating)
+          ? scheduleReview(c, rating, reviewedAt)
           : c,
       ),
     }));
