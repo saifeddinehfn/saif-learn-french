@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import SpeedAudio from "./SpeedAudio";
 import { Button } from "./ui";
 import { generate, narrate } from "../lib/gemini.mjs";
 import { sample } from "../lib/routine.mjs";
@@ -102,7 +103,7 @@ export function Listening({ apiKey, notes, note, level, shadow, speech }) {
       {busy && <p role="status">{busy}</p>}
       {error && <p role="alert">{error}</p>}
       {url && (
-        <audio
+        <SpeedAudio
           key={url}
           controls
           src={url}
