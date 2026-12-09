@@ -12,6 +12,7 @@ import {
 import { CardEditor } from "../components/CardEditor";
 import GeminiSettings from "../components/GeminiSettings";
 import { Listening } from "../components/Listening";
+import { Speaking } from "../components/Speaking";
 import { Reading } from "../components/Reading";
 import useSpeech from "../components/useSpeech";
 import {
@@ -41,6 +42,7 @@ const nav = [
   ["shadow", "mic", "Shadowing"],
   ["cards", "cards", "Mes chunks"],
   ["reading", "book", "Lecture"],
+  ["speaking", "chat", "Oral"],
 ];
 const format = (ms) => {
   const seconds = Math.ceil(ms / 1000);
@@ -389,7 +391,7 @@ export default function Home() {
                   <p className="hero-description">
                     {next
                       ? "Écoutez, imitez et retrouvez les expressions de vos lectures."
-                      : "Vos quatre techniques sont terminées pour aujourd’hui."}
+                      : "Vos cinq techniques sont terminées pour aujourd’hui."}
                   </p>
                   <Button
                     tone="white"
@@ -545,6 +547,7 @@ export default function Home() {
                     )}
                   </>
                 )}
+                {id === "speaking" && <Speaking apiKey={apiKey} level={state.level || "A2"} history={state.speakingHistory || []} save={entry=>set(s=>({...s,speakingHistory:[entry,...(s.speakingHistory||[])].slice(0,100)}))} speech={speech}/>}
                 {id === "reading" && (
                   <Reading
                     apiKey={apiKey}
@@ -614,7 +617,7 @@ export default function Home() {
           apiKey={apiKey}
           onClose={() => showSettings(false)}
           onSave={(value) => {
-            if (value) localStorage.setItem("saif-gemini-key", value);
+            if (value) { localStorage.setItem("saif-gemini-key", value); navigator.storage?.persist?.().catch(()=>{}); }
             else localStorage.removeItem("saif-gemini-key");
             setKey(value);
           }}
