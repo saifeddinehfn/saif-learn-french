@@ -1,6 +1,6 @@
 "use client";
-import { useState } from "react";
-import { generate } from "../lib/gemini.mjs";
+import { useState, useEffect } from "react";
+import { generate, narrate } from "../lib/gemini.mjs";
 import { createCard } from "../lib/learning.mjs";
 import { Button, Sheet, Recorder, IconButton } from "./ui";
 const LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"];
@@ -13,6 +13,10 @@ export function CardEditor({ card, onSave, onClose, apiKey, level = "A2" }) {
   const [busy, setBusy] = useState(false);
   const [recording, setRecording] = useState(null);
   const [showMic, setShowMic] = useState(false);
+  const [audio,setAudio]=useState(null);
+  const [audioBusy,setAudioBusy]=useState(false);
+  useEffect(()=>()=>{if(audio) URL.revokeObjectURL(audio.url)},[audio]);
+  async function pronounce(){setAudioBusy(true);setError("");try{const text=front;const blob=await narrate(apiKey,text);setAudio({text,url:URL.createObjectURL(blob)});}catch(e){setError(e.message)}finally{setAudioBusy(false)}}
   async function explain(blob) {
     setBusy(true);
     setError("");
@@ -109,6 +113,8 @@ export function CardEditor({ card, onSave, onClose, apiKey, level = "A2" }) {
         >
           {busy ? "Traduction…" : "Traduire et expliquer avec Gemini"}
         </Button>
+        <Button icon="volume" tone="ghost" disabled={audioBusy || busy || !front.trim()} onClick={pronounce}>{audioBusy?"Audio en cours…":"Prononciation Gemini"}</Button>
+        {audio?.text===front && <audio controls src={audio.url} style={{width:"100%"}}/>}
         <label>
           Traduction en arabe standard
           <textarea
@@ -122,12 +128,12 @@ export function CardEditor({ card, onSave, onClose, apiKey, level = "A2" }) {
           />
         </label>
         <label>
-          Contexte d’utilisation · FR / العربية{" "}
+          Contexte, prononciation et grammaire · FR / العربية{" "}
           <span className="field-help">Facultatif</span>
           <textarea
             dir="auto"
             maxLength={8000}
-            rows={2}
+            rows={6}
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder="Une expression polie pour appeler un cabinet."
