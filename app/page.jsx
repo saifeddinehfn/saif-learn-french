@@ -9,6 +9,9 @@ import {
   Recorder,
 } from "../components/ui";
 import { CardEditor } from "../components/CardEditor";
+import GeminiSettings from "../components/GeminiSettings";
+import { Listening } from "../components/Listening";
+import { Reading } from "../components/Reading";
 import useSpeech from "../components/useSpeech";
 import {
   STORAGE_KEY,
@@ -22,8 +25,9 @@ import {
 } from "../lib/learning.mjs";
 import {
   routine,
-  prompts,
-  sample,
+  minutes,
+  resize,
+  migrate,
   challengeDay,
   remaining,
   start,
@@ -32,10 +36,10 @@ import {
 
 const key = "saif-french-routine-v1";
 const nav = [
-  ["today", "home", "Aujourd’hui"],
-  ["practice", "headphones", "Pratiquer"],
+  ["input", "headphones", "Écoute"],
+  ["shadow", "mic", "Shadowing"],
   ["cards", "cards", "Mes chunks"],
-  ["progress", "path", "Parcours"],
+  ["reading", "book", "Lecture"],
 ];
 const format = (ms) => {
   const seconds = Math.ceil(ms / 1000);
@@ -99,7 +103,9 @@ function DeckReview({ cards, now, onRate, onAdd }) {
       {shown === card.id ? (
         <>
           <h2>{card.front}</h2>
-          <p dir="auto">{card.notes}</p>
+          <p className="chunk-usage" dir="auto">
+            {card.notes}
+          </p>
           <p>Utilisez cette expression dans une nouvelle phrase.</p>
           <div className="row wrap">
             {Object.entries({
@@ -138,6 +144,8 @@ export default function Home() {
     [error, warn] = useState(""),
     [readOnly, lock] = useState(false),
     [notice, notify] = useState("");
+  const [apiKey, setKey] = useState(""),
+    [settings, showSettings] = useState(false);
   const speech = useSpeech();
   useEffect(() => {
     const now = Date.now(),
@@ -149,13 +157,15 @@ export default function Home() {
         help: true,
       };
     try {
+      setKey(localStorage.getItem("saif-gemini-key") || "");
       const raw = localStorage.getItem(key);
       if (raw) {
         const loaded = JSON.parse(raw);
         if (!loaded.days || !Array.isArray(loaded.cards) || !loaded.start)
           throw Error();
-        set(loaded);
-        if (loaded.clock) select(loaded.clock.id);
+        const migrated = migrate(loaded);
+        set(migrated);
+        if (migrated.clock) select(migrated.clock.id);
       } else {
         const old = parseState(
           localStorage.getItem(STORAGE_KEY),
@@ -176,7 +186,7 @@ export default function Home() {
     const sync = (e) => {
       if (e.key === key && e.newValue) {
         try {
-          set(JSON.parse(e.newValue));
+          set(migrate(JSON.parse(e.newValue)));
         } catch {}
       }
     };
@@ -212,10 +222,11 @@ export default function Home() {
   const step = routine.find((t) => t.id === id),
     left = (t) => remaining(state, date, t.id, now),
     next = routine.find((t) => left(t) > 0);
-  const elapsed = 3600000 - routine.reduce((sum, t) => sum + left(t), 0);
+  const duration = (t) => minutes(state, t.id, date);
+  const total = routine.reduce((sum, t) => sum + duration(t), 0);
+  const elapsed = total * 60000 - routine.reduce((sum, t) => sum + left(t), 0);
   const running = state.clock?.id === id && state.clock.date === date;
-  const notes = day.notes || {},
-    history = Object.entries(state.days).sort(([a], [b]) => b.localeCompare(a));
+  const notes = day.notes || {};
   function note(field, value) {
     set((s) => {
       const d = s.days[date] || {};
@@ -239,9 +250,17 @@ export default function Home() {
     return nav.map(([value, icon, label]) => (
       <button
         key={value}
-        className={tab === value ? "active" : ""}
-        aria-current={tab === value ? "page" : undefined}
-        onClick={() => go(value)}
+        className={
+          tab === "practice" && id === (value === "cards" ? "chunks" : value)
+            ? "active"
+            : ""
+        }
+        aria-current={
+          tab === "practice" && id === (value === "cards" ? "chunks" : value)
+            ? "page"
+            : undefined
+        }
+        onClick={() => go("practice", value === "cards" ? "chunks" : value)}
       >
         <Icon name={icon} />
         <span>{label}</span>
@@ -297,9 +316,9 @@ export default function Home() {
           <span>
             {left(t) === 0
               ? "✓"
-              : left(t) < t.minutes * 60000
+              : left(t) < duration(t) * 60000
                 ? format(left(t))
-                : t.minutes + " min"}
+                : duration(t) + " min"}
           </span>
           <Icon name="chevron" size={16} />
         </button>
@@ -324,6 +343,13 @@ export default function Home() {
         <header className="topbar">
           <Brand />
           <div className="topbar-caption">VOTRE FRANÇAIS, AU QUOTIDIEN</div>
+          <Button
+            tone="secondary"
+            icon="settings"
+            onClick={() => showSettings(true)}
+          >
+            Gemini
+          </Button>
           <button
             className="arabic-toggle"
             aria-pressed={state.help}
@@ -356,11 +382,13 @@ export default function Home() {
               <article className="hero">
                 <div>
                   <div className="hero-label">MA SÉANCE DU JOUR</div>
-                  <h2>{next ? "Une heure de français" : "Séance terminée"}</h2>
+                  <h2>
+                    {next ? total + " minutes de français" : "Séance terminée"}
+                  </h2>
                   <p className="hero-description">
                     {next
-                      ? "De l’écoute à la conversation, avec vos propres expressions."
-                      : "Vos sept techniques sont terminées pour aujourd’hui."}
+                      ? "Écoutez, imitez et retrouvez les expressions de vos lectures."
+                      : "Vos quatre techniques sont terminées pour aujourd’hui."}
                   </p>
                   <Button
                     tone="white"
@@ -368,14 +396,14 @@ export default function Home() {
                     onClick={() =>
                       next
                         ? go("practice", state.clock?.id || next.id)
-                        : go("progress")
+                        : go("practice", "chunks")
                     }
                   >
                     {next
                       ? elapsed
                         ? "Continuer ma séance"
                         : "Commencer ma séance"
-                      : "Voir mon parcours"}
+                      : "Voir mes chunks"}
                   </Button>
                 </div>
                 <div className="hero-art">
@@ -386,10 +414,12 @@ export default function Home() {
                 <div className="routine-heading">
                   <div>
                     <h2>Ma routine</h2>
-                    <p>{Math.floor(elapsed / 60000)} / 60 min</p>
+                    <p>
+                      {Math.floor(elapsed / 60000)} / {total} min
+                    </p>
                   </div>
                   <ProgressRing
-                    value={elapsed / 36000}
+                    value={elapsed / (total * 600)}
                     label="Progression quotidienne"
                   />
                 </div>
@@ -404,7 +434,7 @@ export default function Home() {
                   <div className="eyebrow">SÉANCE DU JOUR</div>
                   <h1>{step.title}</h1>
                 </div>
-                <Pill>{step.minutes} min</Pill>
+                <Pill>{duration(step)} min</Pill>
               </div>
               <label>
                 Technique
@@ -414,7 +444,7 @@ export default function Home() {
                 >
                   {routine.map((t) => (
                     <option key={t.id} value={t.id}>
-                      {t.title} · {t.minutes} min
+                      {t.title} · {duration(t)} min
                     </option>
                   ))}
                 </select>
@@ -437,11 +467,35 @@ export default function Home() {
                       ? "Pause"
                       : !left(step)
                         ? "Terminée"
-                        : left(step) < step.minutes * 60000
+                        : left(step) < duration(step) * 60000
                           ? "Reprendre"
                           : "Démarrer"}
                   </Button>
                 </div>
+                <form
+                  key={id + duration(step)}
+                  className="row wrap"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const v = Number(e.currentTarget.elements.duration.value);
+                    set((s) => resize(s, id, v, Date.now()));
+                  }}
+                >
+                  <label>
+                    Durée en minutes
+                    <input
+                      name="duration"
+                      type="number"
+                      min="1"
+                      max="240"
+                      defaultValue={duration(step)}
+                      required
+                    />
+                  </label>
+                  <Button type="submit" tone="ghost">
+                    Ajuster la durée
+                  </Button>
+                </form>
                 <p>{step.guide}</p>
                 {state.help && <Arabic>{step.ar}</Arabic>}
                 {state.clock && !running && (
@@ -452,39 +506,33 @@ export default function Home() {
                   </p>
                 )}
               </section>
+              {id !== "chunks" && (
+                <label>
+                  Mon niveau de français
+                  <select
+                    value={state.level || "A2"}
+                    onChange={(e) => {
+                      const level = e.target.value;
+                      set((s) => ({ ...s, level }));
+                    }}
+                  >
+                    {["A1", "A2", "B1", "B2", "C1", "C2"].map((l) => (
+                      <option key={l}>{l}</option>
+                    ))}
+                  </select>
+                </label>
+              )}
               <section className="panel routine-stack" key={id}>
                 {["input", "shadow"].includes(id) && (
                   <>
-                    <h2>Mon extrait du jour</h2>
-                    <div className="row wrap">
-                      <Button
-                        icon="volume"
-                        onClick={() =>
-                          speech.playing
-                            ? speech.stop()
-                            : speech.speak(notes.excerpt || sample, {
-                                rate: id === "shadow" ? 0.85 : 1,
-                              })
-                        }
-                      >
-                        {speech.playing
-                          ? "Arrêter la lecture"
-                          : "Écouter l’extrait"}
-                      </Button>
-                    </div>
-                    {speech.error && <p role="alert">{speech.error}</p>}
-                    <details>
-                      <summary>Transcription française</summary>
-                      <p>{notes.excerpt || sample}</p>
-                    </details>
-                    <details>
-                      <summary>Utiliser mon propre extrait</summary>
-                      {field(
-                        "excerpt",
-                        "Transcription de mon podcast ou de ma vidéo",
-                        sample,
-                      )}
-                    </details>
+                    <Listening
+                      apiKey={apiKey}
+                      level={state.level || "A2"}
+                      notes={notes}
+                      note={note}
+                      shadow={id === "shadow"}
+                      speech={speech}
+                    />
                     {id === "shadow" ? (
                       <Recorder />
                     ) : (
@@ -496,177 +544,64 @@ export default function Home() {
                     )}
                   </>
                 )}
+                {id === "reading" && (
+                  <Reading
+                    apiKey={apiKey}
+                    level={state.level || "A2"}
+                    books={state.books || []}
+                    update={(fn) =>
+                      set((s) => ({ ...s, books: fn(s.books || []) }))
+                    }
+                    openChunk={edit}
+                  />
+                )}
                 {id === "chunks" && (
                   <>
-                    <h2>Mes cinq expressions</h2>
-                    <p>
-                      {
-                        state.cards.filter((c) => dayKey(c.createdAt) === date)
-                          .length
-                      }{" "}
-                      ajoutée(s) aujourd’hui · Objectif 5
-                    </p>
-                    <p>
-                      « Je me rends compte que… » → Je me rends compte que je
-                      progresse.
-                    </p>
-                    <Button icon="plus" onClick={add}>
-                      Ajouter un chunk
-                    </Button>
+                    {" "}
+                    <div className="page-header">
+                      <h2>Mes chunks</h2>
+                      <Button icon="plus" onClick={add}>
+                        Ajouter un chunk
+                      </Button>
+                    </div>
+                    <section className="panel routine-stack">{review}</section>
+                    <section className="panel routine-stack">
+                      <h2>Mes expressions · {state.cards.length}</h2>
+                      {state.cards.map((c) => (
+                        <div className="routine-heading chunk-row" key={c.id}>
+                          <div>
+                            <strong>{c.front}</strong>
+                            <p dir="auto">{c.back}</p>
+                            <small>
+                              {c.suspended
+                                ? "En pause"
+                                : new Date(c.dueAt).toLocaleDateString("fr-FR")}
+                            </small>
+                          </div>
+                          <Button tone="ghost" onClick={() => edit(c)}>
+                            Modifier
+                          </Button>
+                        </div>
+                      ))}
+                    </section>
                   </>
                 )}
-                {id === "reading" && (
-                  <>
-                    <h2>Mon carnet de lecture</h2>
-                    <p>
-                      Commencez par une histoire accessible, par exemple Le
-                      Petit Nicolas. Notez où reprendre demain.
-                    </p>
-                    {field(
-                      "book",
-                      "Livre et pages lues",
-                      "Titre · pages 12 à 16",
-                    )}
-                    {field(
-                      "summary",
-                      "Une idée à retenir",
-                      "Résumez le passage en français.",
-                    )}
-                  </>
-                )}
-                {id === "talk" && (
-                  <>
-                    <h2>Mon défi de conversation</h2>
-                    <p>{prompts[new Date(date + "T12:00:00Z").getUTCDay()]}</p>
-                    <Recorder />
-                    {field(
-                      "talk",
-                      "Ce que j’ai voulu dire",
-                      "Une idée, une difficulté ou une expression réutilisée…",
-                    )}
-                  </>
-                )}
-                {id === "feedback" && (
-                  <>
-                    <h2>Mes trois corrections</h2>
-                    <p>
-                      « Hier, je vais au travail » → « Hier, je suis allé au
-                      travail » → « Hier, je suis allé au marché ».
-                    </p>
-                    {[1, 2, 3].map((i) => (
-                      <div key={i}>
-                        {field(
-                          "error" + i,
-                          "Correction " + i,
-                          "Ma phrase → correction → nouvelle phrase",
-                        )}
-                      </div>
-                    ))}
-                  </>
-                )}
-                {id === "review" && review}
               </section>
               <div className="row wrap">
                 <Button
                   tone="secondary"
                   onClick={() => {
                     const index = routine.indexOf(step);
-                    index === 6
+                    index === routine.length - 1
                       ? go("today")
                       : go("practice", routine[index + 1].id);
                   }}
                 >
-                  {id === "review"
+                  {step === routine.at(-1)
                     ? "Retour à ma routine"
                     : "Technique suivante"}
                 </Button>
               </div>
-            </>
-          )}
-          {tab === "cards" && (
-            <>
-              <div className="page-header">
-                <h1>Mes chunks</h1>
-                <Button icon="plus" onClick={add}>
-                  Ajouter un chunk
-                </Button>
-              </div>
-              <section className="panel routine-stack">{review}</section>
-              <section className="panel routine-stack">
-                <h2>Mes expressions · {state.cards.length}</h2>
-                {state.cards.map((c) => (
-                  <div className="routine-heading chunk-row" key={c.id}>
-                    <div>
-                      <strong>{c.front}</strong>
-                      <p dir="auto">{c.back}</p>
-                      <small>
-                        {c.suspended
-                          ? "En pause"
-                          : new Date(c.dueAt).toLocaleDateString("fr-FR")}
-                      </small>
-                    </div>
-                    <Button tone="ghost" onClick={() => edit(c)}>
-                      Modifier
-                    </Button>
-                  </div>
-                ))}
-              </section>
-            </>
-          )}
-          {tab === "progress" && (
-            <>
-              <header className="page-header">
-                <h1>Mon parcours</h1>
-                <Pill>Jour {number} / 400</Pill>
-              </header>
-              <section className="panel routine-stack">
-                <h2>Bilan oral des 30 jours</h2>
-                <p>
-                  Parlez cinq minutes sans lire. Téléchargez votre
-                  enregistrement et comparez-le au précédent. Observez les
-                  pauses, les erreurs récurrentes et votre aisance à expliquer
-                  une idée.
-                </p>
-                <Recorder limit={300} />
-                {field("bilan", "Mon bilan", "Ce qui devient plus facile…")}
-              </section>
-              <section className="panel routine-stack">
-                <h2>Historique quotidien</h2>
-                {!history.length && (
-                  <p>Vos séances et vos notes apparaîtront ici.</p>
-                )}
-                {history.map(([d, entry]) => (
-                  <details key={d}>
-                    <summary>
-                      {d} ·{" "}
-                      {Math.floor(
-                        (3600000 -
-                          routine.reduce(
-                            (sum, t) => sum + remaining(state, d, t.id, now),
-                            0,
-                          )) /
-                          60000,
-                      )}{" "}
-                      min
-                    </summary>
-                    {routine.map((t) => (
-                      <p key={t.id}>
-                        {t.title} ·{" "}
-                        {format(
-                          t.minutes * 60000 - remaining(state, d, t.id, now),
-                        )}
-                      </p>
-                    ))}
-                    {Object.entries(entry.notes || {})
-                      .filter(([, v]) => v)
-                      .map(([k, v]) => (
-                        <p key={k} dir="auto">
-                          {v}
-                        </p>
-                      ))}
-                  </details>
-                ))}
-              </section>
             </>
           )}
           {notice && <p role="status">{notice}</p>}
@@ -675,8 +610,25 @@ export default function Home() {
       <nav className="bottom-nav" aria-label="Navigation mobile">
         {navigate()}
       </nav>
+      {settings && (
+        <GeminiSettings
+          apiKey={apiKey}
+          onClose={() => showSettings(false)}
+          onSave={(value) => {
+            if (value) localStorage.setItem("saif-gemini-key", value);
+            else localStorage.removeItem("saif-gemini-key");
+            setKey(value);
+          }}
+        />
+      )}
       {editor && (
-        <CardEditor card={editor} onClose={() => edit(null)} onSave={save} />
+        <CardEditor
+          apiKey={apiKey}
+          level={state.level || "A2"}
+          card={editor}
+          onClose={() => edit(null)}
+          onSave={save}
+        />
       )}
     </div>
   );
