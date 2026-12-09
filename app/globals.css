@@ -514,3 +514,15 @@
 .chunk-usage {white-space:pre-line}
 .topbar .button { min-width:0 }
 @media(max-width:520px){.topbar {flex-wrap:wrap;justify-content:flex-start}.topbar .brand{margin-right:auto}.topbar .button{padding:6px 10px}.topbar .brand strong{max-width:85px}}
+
+/* French-first chunk cards and touch-friendly controls */
+.chunk-row { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:start; gap:12px; padding:16px 0; }
+.chunk-row strong { font-size:1.1rem; line-height:1.45; }
+.chunk-row details { margin-top:6px; }
+.chunk-row summary { min-height:44px; display:flex; align-items:center; gap:7px; list-style:none; }
+.chunk-row summary::-webkit-details-marker { display:none; }
+.chunk-row details[open] { background:var(--blue-soft); border-radius:12px; padding:0 10px 10px; }
+.chunk-row .icon-button,.sheet .icon-button { min-width:44px; min-height:44px; touch-action:manipulation; }
+.chunk-row .icon-button:active,.sheet .icon-button:active { transform:scale(.95); }
+@media(max-width:520px){ .chunk-row {grid-template-columns:minmax(0,1fr)} .chunk-row > .row {justify-content:flex-end} .sheet input,.sheet textarea,.sheet select {font-size:16px} .sheet-body {padding-bottom:max(20px,env(safe-area-inset-bottom))} }
+@media(prefers-reduced-motion:reduce){.chunk-row .icon-button:active,.sheet .icon-button:active{transform:none}}
