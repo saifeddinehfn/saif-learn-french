@@ -16,7 +16,7 @@ export function CardEditor({ card, onSave, onClose, apiKey, level = "A2" }) {
   const [audio,setAudio]=useState(null);
   const [audioBusy,setAudioBusy]=useState(false);
   useEffect(()=>()=>{if(audio) URL.revokeObjectURL(audio.url)},[audio]);
-  async function pronounce(){setAudioBusy(true);setError("");try{const text=front;const blob=await narrate(apiKey,text);setAudio({text,url:URL.createObjectURL(blob)});}catch(e){setError(e.message)}finally{setAudioBusy(false)}}
+  async function pronounce(text=front){setAudioBusy(true);setError("");try{const blob=await narrate(apiKey,text);setAudio({text,url:URL.createObjectURL(blob)});}catch(e){setError(e.message)}finally{setAudioBusy(false)}}
   async function explain(blob) {
     setBusy(true);
     setError("");
@@ -34,7 +34,8 @@ export function CardEditor({ card, onSave, onClose, apiKey, level = "A2" }) {
       if (blob) setFront(r.transcript);
       else if (r.corrected) setFront(r.corrected);
       setBack(r.translation);
-      setNotes([r.usageFr, r.usageAr, r.example].join("\n\n"));
+      setNotes(["Contexte d’utilisation", r.usageFr, r.usageAr, "Construction de la phrase · بناء الجملة", r.example].join("\n\n"));
+      await pronounce(blob ? r.transcript : (r.corrected || front));
     } catch (e) {
       setError(e.message);
     } finally {
@@ -111,9 +112,9 @@ export function CardEditor({ card, onSave, onClose, apiKey, level = "A2" }) {
           onClick={() => explain(null)}
           disabled={busy || !front.trim()}
         >
-          {busy ? "Traduction…" : "Traduire et expliquer avec Gemini"}
+          {busy ? "Analyse et audio…" : "Traduire et expliquer avec Gemini"}
         </Button>
-        <Button icon="volume" tone="ghost" disabled={audioBusy || busy || !front.trim()} onClick={pronounce}>{audioBusy?"Audio en cours…":"Prononciation Gemini"}</Button>
+        <Button icon="volume" tone="ghost" disabled={audioBusy || busy || !front.trim()} onClick={()=>pronounce()}>{audioBusy?"Audio en cours…":"Prononciation Gemini"}</Button>
         {audio?.text===front && <audio controls src={audio.url} style={{width:"100%"}}/>}
         <label>
           Traduction en arabe standard
@@ -128,12 +129,12 @@ export function CardEditor({ card, onSave, onClose, apiKey, level = "A2" }) {
           />
         </label>
         <label>
-          Contexte, prononciation et grammaire · FR / العربية{" "}
+          Contexte et construction de la phrase · FR / العربية{" "}
           <span className="field-help">Facultatif</span>
           <textarea
             dir="auto"
             maxLength={8000}
-            rows={6}
+            rows={10}
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder="Une expression polie pour appeler un cabinet."
