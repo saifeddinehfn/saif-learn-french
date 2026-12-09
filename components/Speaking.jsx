@@ -1,5 +1,6 @@
 "use client";
 import {useEffect,useState} from "react";
+import SpeedAudio from "./SpeedAudio";
 import {Button,Recorder,Icon} from "./ui";
 import {generate,narrate} from "../lib/gemini.mjs";
 export function Speaking({apiKey,level,history,save,speech}){
@@ -29,7 +30,7 @@ export function Speaking({apiKey,level,history,save,speech}){
   {history.length>1&&<label>Mes séances<select value={result?.id||""} onChange={e=>{select(e.target.value);setAudio(null)}}>{history.map(x=><option key={x.id} value={x.id}>{new Date(x.date).toLocaleString("fr-FR")} · {x.level}</option>)}</select></label>}
   {result&&<div className="routine-stack">
    <section className="panel"><h3>Une façon plus naturelle de le dire</h3><p style={{whiteSpace:"pre-wrap"}}>{result.improved}</p>
-   {audio?.id===result.id?<audio controls src={audio.url}/>:<Button icon="volume" disabled={!!busy} onClick={()=>play(result.improved,result.id)}>Audio Gemini</Button>}
+   {audio?.id===result.id?<SpeedAudio controls src={audio.url}/>:<Button icon="volume" disabled={!!busy} onClick={()=>play(result.improved,result.id)}>Audio Gemini</Button>}
    <Button tone="ghost" icon="volume" onClick={()=>speech.playing?speech.stop():speech.speak(result.improved)}>Voix de l’appareil</Button></section>
    <details><summary>Ma transcription originale</summary><p style={{whiteSpace:"pre-wrap"}}>{result.transcript}</p></details>
    { [["Mes erreurs et règles à étudier",result.mistakes],["Mes erreurs récurrentes",result.recurring],["Mon prochain exercice",result.advice]].map(([title,value])=><section className="panel" key={title}><h3>{title}</h3><p dir="auto" style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{value}</p></section>)}
