@@ -1,11 +1,7 @@
 # Saif Learn French
 
-Une routine personnelle de 60 minutes pendant 400 jours, en français avec des consignes en darija. Sept minuteurs conservent le temps restant entre les visites. Les expressions personnelles se révisent du sens vers le français, selon la difficulté du rappel.
+Quatre ateliers personnels : écoute compréhensible, shadowing, chunks et lecture. Chaque minuteur accepte une durée de 1 à 240 minutes et conserve le temps déjà travaillé. Les cartes existantes et leur calendrier de révision restent disponibles.
 
-Les notes, les cartes et le suivi restent dans le navigateur utilisé. Les cartes personnelles des anciennes versions sont reprises au premier lancement sur la même origine. Les enregistrements audio peuvent être téléchargés sur l’appareil.
+Dans Gemini, enregistrez une clé personnelle sur votre navigateur. Les appels partent directement vers Google uniquement lorsque vous demandez une génération. Le texte, la traduction, les explications et les livres sont enregistrés localement. Vous pouvez écouter un enregistrement avant de l’envoyer pour transcription, vérifier les deux langues avant de sauvegarder une carte et effacer la clé depuis les réglages. Pour un livre, indiquez votre niveau, ajoutez des pages lues, un extrait représentatif et les expressions difficiles.
 
-## Développement
-
-Avec Node 22.14 ou supérieur, lancer `npm ci`, puis `npm run dev`. Vérifier avec `npm test`, `npm run test:ui` et `npm run build`.
-
-Le build exporte le site dans `out/`. La configuration Wrangler cible le Worker Cloudflare existant `saif-flash-cards`. Commandes de déploiement depuis un compte Cloudflare autorisé : `npm run build`, puis `npx wrangler deploy`.
+Avec Node 22.14 ou supérieur, lancer `npm ci`, `npm test`, `npm run test:ui` et `npm run build`. Le Worker Cloudflare saif-flash-cards publie les assets de out/.

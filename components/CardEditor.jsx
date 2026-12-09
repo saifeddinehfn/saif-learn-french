@@ -1,14 +1,40 @@
 "use client";
 import { useState } from "react";
+import { generate } from "../lib/gemini.mjs";
 import { createCard } from "../lib/learning.mjs";
-import { Button, Sheet } from "./ui";
+import { Button, Sheet, Recorder } from "./ui";
 const LEVELS = ["A1", "A2", "B1", "B2", "C1"];
-export function CardEditor({ card, onSave, onClose, level = "A2" }) {
+export function CardEditor({ card, onSave, onClose, apiKey, level = "A2" }) {
   const [front, setFront] = useState(card?.front || ""),
     [back, setBack] = useState(card?.back || ""),
     [notes, setNotes] = useState(card?.notes || ""),
     [cardLevel, setCardLevel] = useState(card?.level || level),
     [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [recording, setRecording] = useState(null);
+  async function explain(blob) {
+    setBusy(true);
+    setError("");
+    try {
+      const r = await generate(
+        apiKey,
+        blob ? "recording" : "chunk",
+        {
+          français: front,
+          contexte: card?.context || card?.sourceAuthor || "",
+          niveau: cardLevel,
+        },
+        blob,
+      );
+      if (blob) setFront(r.transcript);
+      setBack(r.translation);
+      setNotes([r.usageFr, r.usageAr, r.example].join("\n\n"));
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
   function save(e) {
     e.preventDefault();
     try {
@@ -24,12 +50,33 @@ export function CardEditor({ card, onSave, onClose, level = "A2" }) {
     >
       <form className="form-grid" onSubmit={save}>
         <p className="caption">
-          Une phrase utile, un sens clair, un contexte. Écrivez une traduction
-          en arabe ou une explication simple en français.
+          Écrivez ou dictez votre expression avec le clavier. Gemini propose une
+          traduction et des exemples d’usage modifiables.
         </p>
+        <details>
+          <summary>Ajouter un chunk par enregistrement</summary>
+          <div className="routine-stack">
+            <p>
+              Prononcez une expression en français, puis arrêtez le micro. Vous
+              pouvez écouter la prise avant de l’envoyer à Gemini.
+            </p>
+            <Recorder
+              limit={60}
+              onRecorded={({ blob }) => setRecording(blob)}
+            />
+            <Button
+              disabled={busy || !recording}
+              tone="secondary"
+              onClick={() => explain(recording)}
+            >
+              Transcrire et traduire mon enregistrement
+            </Button>
+          </div>
+        </details>
         <label>
           La phrase en français
           <textarea
+            disabled={busy}
             lang="fr"
             dir="ltr"
             required
@@ -40,8 +87,15 @@ export function CardEditor({ card, onSave, onClose, level = "A2" }) {
             placeholder="J’aimerais prendre rendez-vous."
           />
         </label>
+        <Button
+          tone="secondary"
+          onClick={() => explain(null)}
+          disabled={busy || !front.trim()}
+        >
+          {busy ? "Traduction…" : "Traduire et expliquer avec Gemini"}
+        </Button>
         <label>
-          Le sens
+          Traduction en arabe standard
           <textarea
             required
             dir="auto"
@@ -53,7 +107,8 @@ export function CardEditor({ card, onSave, onClose, level = "A2" }) {
           />
         </label>
         <label>
-          Ma phrase personnelle <span className="field-help">Facultatif</span>
+          Quand employer cette expression ? · FR / العربية{" "}
+          <span className="field-help">Facultatif</span>
           <textarea
             dir="auto"
             maxLength={8000}
@@ -79,7 +134,7 @@ export function CardEditor({ card, onSave, onClose, level = "A2" }) {
             {error}
           </p>
         )}
-        <Button type="submit" icon="check">
+        <Button type="submit" disabled={busy} icon="check">
           Enregistrer la carte
         </Button>
       </form>

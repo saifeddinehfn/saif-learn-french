@@ -509,3 +509,8 @@
 .routine-clock { font-size:clamp(2.4rem,8vw,4.5rem); font-variant-numeric:tabular-nums; line-height:1.1; }
 .chunk-row { border-top:1px solid var(--line); padding-top:12px; overflow-wrap:anywhere; }
 .routine-stack summary { cursor:pointer; color:var(--blue-dark); font-weight:700; padding:8px 0; }
+.reading-pages {display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.routine-stack audio {width:100%}
+.chunk-usage {white-space:pre-line}
+.topbar .button { min-width:0 }
+@media(max-width:520px){.topbar {flex-wrap:wrap;justify-content:flex-start}.topbar .brand{margin-right:auto}.topbar .button{padding:6px 10px}.topbar .brand strong{max-width:85px}}
