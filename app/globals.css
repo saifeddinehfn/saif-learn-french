@@ -497,3 +497,15 @@
     .study-select { padding:12px; }
   }
 }
+
+.routine-stack { display:grid; gap:18px; align-content:start; }
+.routine-stack > .button { justify-self:start; }
+.routine-list { display:grid; margin-top:15px; }
+.routine-list button { display:flex; align-items:center; gap:12px; min-height:64px; background:white; border:0; border-top:1px solid var(--line); text-align:left; }
+.routine-list button:hover { background:var(--blue-soft); }
+.routine-list strong { flex:1; }
+.routine-icon { background:var(--blue-soft); color:var(--blue); border-radius:12px; padding:9px; }
+.routine-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.routine-clock { font-size:clamp(2.4rem,8vw,4.5rem); font-variant-numeric:tabular-nums; line-height:1.1; }
+.chunk-row { border-top:1px solid var(--line); padding-top:12px; overflow-wrap:anywhere; }
+.routine-stack summary { cursor:pointer; color:var(--blue-dark); font-weight:700; padding:8px 0; }

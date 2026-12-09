@@ -9,11 +9,11 @@ const arabic = localFont({ src: [
 ], variable: '--font-arabic', display: 'swap' });
 
 export const metadata = {
-  title: 'Learn French · Un peu chaque jour',
+  title: 'Saif Learn French · Un peu chaque jour',
   description: 'Écoutez, imitez, mémorisez et prenez la parole. Votre parcours de français, avec une aide en arabe.',
-  applicationName: 'Learn French',
+  applicationName: 'Saif Learn French',
   manifest: '/manifest.webmanifest',
-  appleWebApp: { capable: true, title: 'Learn French', statusBarStyle: 'default' },
+  appleWebApp: { capable: true, title: 'Saif Learn French', statusBarStyle: 'default' },
   icons: { icon: '/learn-french-logo.png', apple: '/learn-french-logo.png' },
 };
 export const viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover', themeColor: '#ffffff' };
