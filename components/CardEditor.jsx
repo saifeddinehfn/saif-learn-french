@@ -3,7 +3,7 @@ import { useState } from "react";
 import { generate } from "../lib/gemini.mjs";
 import { createCard } from "../lib/learning.mjs";
 import { Button, Sheet, Recorder } from "./ui";
-const LEVELS = ["A1", "A2", "B1", "B2", "C1"];
+const LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"];
 export function CardEditor({ card, onSave, onClose, apiKey, level = "A2" }) {
   const [front, setFront] = useState(card?.front || ""),
     [back, setBack] = useState(card?.back || ""),
@@ -27,6 +27,7 @@ export function CardEditor({ card, onSave, onClose, apiKey, level = "A2" }) {
         blob,
       );
       if (blob) setFront(r.transcript);
+      else if (r.corrected) setFront(r.corrected);
       setBack(r.translation);
       setNotes([r.usageFr, r.usageAr, r.example].join("\n\n"));
     } catch (e) {
@@ -107,7 +108,7 @@ export function CardEditor({ card, onSave, onClose, apiKey, level = "A2" }) {
           />
         </label>
         <label>
-          Quand employer cette expression ? · FR / العربية{" "}
+          Contexte d’utilisation · FR / العربية{" "}
           <span className="field-help">Facultatif</span>
           <textarea
             dir="auto"
