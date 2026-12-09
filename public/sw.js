@@ -1,5 +1,5 @@
 /* Cache only public learning assets; personal progress stays in this browser. */
-const CACHE = 'learn-french-v2-1';
+const CACHE = 'learn-french-routine-1';
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(['/', '/learn-french-logo.png', '/manifest.webmanifest'])));
   self.skipWaiting();
@@ -18,7 +18,7 @@ self.addEventListener('fetch', event => {
     }).catch(() => caches.match('/')));
     return;
   }
-  if (url.pathname.startsWith('/_next/static/') || url.pathname.startsWith('/data/') || url.pathname === '/learn-french-logo.png') {
+  if (url.pathname.startsWith('/_next/static/') || url.pathname === '/learn-french-logo.png') {
     event.respondWith(caches.match(request).then(cached => cached || fetch(request).then(response => {
       if (response.ok) { const copy = response.clone(); event.waitUntil(caches.open(CACHE).then(c => c.put(request, copy))); }
       return response;
