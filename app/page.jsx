@@ -112,10 +112,11 @@ function DeckReview({ cards, now, onRate, onAdd }) {
 
           <div className="row wrap">
             {Object.entries({
-              again: "À revoir",
+              again: "À répéter",
               hard: "Difficile",
               good: "Bien",
               easy: "Facile",
+              veryEasy: "Très facile",
             }).map(([id, label]) => (
               <Button
                 key={id}
