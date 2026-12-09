@@ -57,8 +57,10 @@ export function Listening({ apiKey, notes, note, level, shadow, speech }) {
         const r = await generate(apiKey, "passage", {
           situation: notes.topic,
           niveau: level,
+          duréeMinimumMinutes: 3,
         });
         text = r.passage;
+        if(text.trim().split(/\s+/).length < 500) throw Error("Extrait trop court pour trois minutes. Relancez la génération.");
         note("excerpt", text);
         setBusy("Préparation de l’audio…");
       }
@@ -79,6 +81,7 @@ export function Listening({ apiKey, notes, note, level, shadow, speech }) {
       <h2>{shadow ? "Imiter mon extrait" : "Mon extrait du jour"}</h2>
       {!shadow && (
         <>
+          <p className="caption">Objectif : au moins 3 minutes d’écoute, adaptées à votre niveau.</p>
           <label>
             Sujet ou situation
             <textarea
