@@ -8,7 +8,7 @@ async function run() {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "routine-test-"));
   const file = path.join(tmp, "page.cjs");
   const dom = new JSDOM('<div id="root"></div>', {
-    url: "https://example.test",
+    url: "https://example.test/#edit=" + "a".repeat(64),
   });
   try {
     for (const key of ["document", "window", "localStorage", "navigator"])
@@ -17,6 +17,15 @@ async function run() {
         value: key === "window" ? dom.window : dom.window[key],
       });
     window.scrollTo = () => {};
+    let stored = {version:1,state:{start:"2026-12-10",days:{},cards:[],clock:null,help:true}};
+    globalThis.fetch = async (path, options={}) => {
+      if(path==="/api/share/links")return Response.json({editor:"a".repeat(64),writer:"b".repeat(64)});
+      if(path!=="/api/share/progress")throw Error("Unexpected URL");
+      if(options.method==="PUT") {
+        const {state}=JSON.parse(options.body);stored={state,version:stored.version+1};
+      }
+      return Response.json(stored);
+    };
     // Render with the same React instance as the page.
     buildSync({
       stdin: {
