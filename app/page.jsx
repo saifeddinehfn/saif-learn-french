@@ -36,7 +36,10 @@ import {
   pause,
 } from "../lib/routine.mjs";
 
-const key = "saif-french-routine-v1";
+import Account from "../components/Account";
+import { accountKey, accountRequest } from "../lib/account.mjs";
+
+const guestKey = "saif-french-routine-v1";
 const nav = [
   ["input", "headphones", "Écoute"],
   ["shadow", "mic", "Shadowing"],
@@ -142,6 +145,43 @@ function DeckReview({ cards, now, onRate, onAdd }) {
   );
 }
 export default function Home() {
+  const [session, switchTo] = useState(undefined);
+  const [problem, report] = useState("");
+  function changeAccount(code, version, data, created) {
+    if (code) {
+      const base = JSON.stringify(data);
+      localStorage.setItem('french-progress-' + code, JSON.stringify({ state: data, base, version }));
+      localStorage.setItem(accountKey, code);
+      if (created) sessionStorage.setItem('french-show-code', code);
+      switchTo({ code, version, data, base, mount: crypto.randomUUID() });
+    } else {
+      localStorage.removeItem('french-progress-' + session.code);
+      localStorage.removeItem(accountKey);
+      sessionStorage.removeItem('french-show-code');
+      switchTo(null);
+    }
+    report("");
+  }
+  async function restore() {
+    let code;
+    try { code = localStorage.getItem(accountKey); } catch {}
+    if (!code) { switchTo(null); return; }
+    try {
+      const cached = JSON.parse(localStorage.getItem('french-progress-' + code));
+      if (cached?.state && cached.version) {
+        switchTo({ code, version: cached.version, data: cached.state, base: cached.base }); return;
+      }
+      const remote = await accountRequest(code);
+      changeAccount(code, remote.version, remote.state, false);
+    } catch { report("Connexion au compte impossible."); }
+  }
+  useEffect(() => { restore(); }, []);
+  if (session === undefined) return <main>{problem && <p>{problem} <button onClick={restore}>Réessayer</button></p>}</main>;
+  return <Workspace key={session?.mount || session?.code || "guest"} session={session} changeAccount={changeAccount}/>;
+}
+
+function Workspace({ session, changeAccount }) {
+  const key = guestKey;
   const [state, set] = useState(null),
     [now, tick] = useState(0),
     [tab, setTab] = useState("today"),
@@ -165,7 +205,10 @@ export default function Home() {
     try {
       setKey(localStorage.getItem("saif-gemini-key") || "");
       const raw = localStorage.getItem(key);
-      if (raw) {
+      if (session) {
+        set(migrate(session.data));
+        if (session.data.clock) select(session.data.clock.id);
+      } else if (raw) {
         const loaded = JSON.parse(raw);
         if (!loaded.days || !Array.isArray(loaded.cards) || !loaded.start)
           throw Error();
@@ -190,7 +233,7 @@ export default function Home() {
     tick(now);
     const interval = setInterval(() => tick(Date.now()), 500);
     const sync = (e) => {
-      if (e.key === key && e.newValue) {
+      if (!session && e.key === key && e.newValue) {
         try {
           set(migrate(JSON.parse(e.newValue)));
         } catch {}
@@ -204,7 +247,7 @@ export default function Home() {
     };
   }, []);
   useEffect(() => {
-    if (state && !readOnly)
+    if (state && !readOnly && !session)
       try {
         localStorage.setItem(key, JSON.stringify(state));
       } catch {
@@ -367,6 +410,7 @@ export default function Home() {
           </button>
         </header>
         <main id="main" className="page routine-stack">
+          <Account state={state} set={set} code={session?.code} changeAccount={changeAccount} initialVersion={session?.version} ready={session?.base} />
           {error && (
             <p className="notice error" role="alert">
               {error}

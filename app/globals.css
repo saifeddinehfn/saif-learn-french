@@ -526,3 +526,8 @@
 .chunk-row .icon-button:active,.sheet .icon-button:active { transform:scale(.95); }
 @media(max-width:520px){ .chunk-row {grid-template-columns:minmax(0,1fr)} .chunk-row > .row {justify-content:flex-end} .sheet input,.sheet textarea,.sheet select {font-size:16px} .sheet-body {padding-bottom:max(20px,env(safe-area-inset-bottom))} }
 @media(prefers-reduced-motion:reduce){.chunk-row .icon-button:active,.sheet .icon-button:active{transform:none}}
+
+.account-panel { display:flex; flex-wrap:wrap; gap:.6rem; align-items:center }
+.account-box { flex-basis:100%; display:grid; gap:.7rem; max-width:32rem; padding:1rem; background:white; border:1px solid #ddd; border-radius:1rem }
+.account-box input { width:100%; box-sizing:border-box; padding:.55rem }
+.account-box button { padding:.55rem; border:1px solid #ccc; border-radius:.5rem; background:#f7f7f7; color:#222; cursor:pointer }
