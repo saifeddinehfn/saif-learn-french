@@ -1,14 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import {PrivateLinks} from './SharedView';
 import { accountRequest } from '../lib/account.mjs';
 
 export default function Account({ state, set, code, changeAccount, initialVersion, ready }) {
-  const [links,setLinks]=useState(null);
-  useEffect(()=>{
-    const ctrl=new AbortController();
-    fetch('/api/share/links',{method:'POST',headers:{Authorization:'Bearer '+code},signal:ctrl.signal}).then(async r=>{if(r.ok)setLinks(await r.json());}).catch(()=>{});
-    return ()=>ctrl.abort();
-  },[code]);
   const [message, tell] = useState('');
   const [busy, loading] = useState(false);
   const [conflict, stop] = useState(false);
@@ -41,12 +34,12 @@ export default function Account({ state, set, code, changeAccount, initialVersio
       try {
         if (serialized !== base.current) {
           saving.current = true;
-          const result = await accountRequest(code, { version: version.current, state: snapshot });
+          const result = await accountRequest( { version: version.current, state: snapshot });
           if (!active) return;
           version.current = result.version;
           base.current = serialized;
         } else {
-          const remote = await accountRequest(code);
+          const remote = await accountRequest();
           if (!active || snapshot !== latest.current) return;
           if (remote.version !== version.current) {
             version.current = remote.version;
@@ -61,7 +54,7 @@ export default function Account({ state, set, code, changeAccount, initialVersio
         }
       } catch (e) {
         if (!active) return;
-        if (e.status === 409) { stop(true); tell('Ce compte a changé sur un autre appareil. Choisissez la progression à garder.'); }
+        if (e.status === 409) { stop(true); tell('Le parcours a changé sur un autre appareil. Choisissez la progression à garder.'); }
         else tell(e.status === 413 ? 'Progression trop volumineuse pour être synchronisée.' : 'Synchronisation en attente. Gardez cet onglet ouvert.');
       } finally { working = false; saving.current = false; }
     }
@@ -74,21 +67,21 @@ export default function Account({ state, set, code, changeAccount, initialVersio
   async function resolve(keepLocal) {
     loading(true);
     try {
-      const remote = await accountRequest(code);
+      const remote = await accountRequest();
       const chosen = keepLocal ? {...latest.current} : remote.state;
       if (keepLocal) {
         const original = new Set(JSON.parse(base.current).cards.map(c=>c.id));
         const local = new Set(chosen.cards.map(c=>c.id));
         chosen.cards=[...chosen.cards,...remote.state.cards.filter(c=>!original.has(c.id)&&!local.has(c.id))];
       }
-      const next = keepLocal ? await accountRequest(code, {version:remote.version,state:chosen}) : remote;
+      const next = keepLocal ? await accountRequest( {version:remote.version,state:chosen}) : remote;
       changeAccount(code, next.version, chosen);
     } catch { tell('Impossible de terminer. Réessayez.'); }
     finally { loading(false); }
   }
   return <section className="routine-stack">
-    <small role="status">{message || "Modification privée"}</small>
-    {links && <PrivateLinks links={links}/>}
+    <small role="status">{message || "Parcours partagé"}</small>
+    <details><summary>Connecter ChatGPT Voice</summary><p>Ajoutez l’adresse de ce site comme serveur MCP dans les réglages des plugins ChatGPT, sans authentification. Pendant la pratique du français, demandez à ChatGPT d’enregistrer les corrections dans Mes chunks.</p><code>{window.location.origin}/</code></details>
     {conflict && <div><button disabled={busy} onClick={()=>resolve(false)}>Charger la version synchronisée</button>
     <button disabled={busy} onClick={()=>resolve(true)}>Garder ma version</button></div>}
   </section>;

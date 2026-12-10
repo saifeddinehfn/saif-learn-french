@@ -35,8 +35,7 @@ import {
 } from "../lib/routine.mjs";
 
 import Account from "../components/Account";
-import SharedView from "../components/SharedView";
-import { accountKey, accountRequest } from "../lib/account.mjs";
+import { accountRequest } from "../lib/account.mjs";
 
 
 const nav = [
@@ -180,7 +179,7 @@ function ChunkImport({ cards, onImport, level }) {
 
 export default function Home() {
   const [session, switchTo] = useState(undefined);
-  const [legacy, setLegacy] = useState(null);
+  const [attempt,retry] = useState(0);
   const [problem, report] = useState("");
   function changeAccount(code, version, data) {
     const base = JSON.stringify(data);
@@ -191,28 +190,21 @@ export default function Home() {
     async function restore() {
       const attempt=++generation;
       report(""); switchTo(undefined);
-      const params=new URLSearchParams(window.location.hash.slice(1));
-      if(!params.has('edit')){
-        try {setLegacy(localStorage.getItem(accountKey));} catch {}
-        switchTo(null); return;
-      }
-      const code=params.get('edit');
+      const code='shared-v1';
       try {
-        if(!/^[a-f0-9]{64}$/.test(code)) throw Error();
-        const remote=await accountRequest(code);
+        const remote=await accountRequest();
         if(attempt!==generation)return;
         let cached;
         try { cached=JSON.parse(localStorage.getItem('french-progress-'+code)); } catch {}
         if(cached?.state && cached.base && cached.version && JSON.stringify(cached.state)!==cached.base){
           switchTo({code,version:cached.version,data:cached.state,base:cached.base,mount:crypto.randomUUID()});
         } else changeAccount(code,remote.version,remote.state);
-      } catch {if(attempt===generation)report("Impossible d’ouvrir ce lien privé. Vérifiez le lien et votre connexion.");}
+      } catch {if(attempt===generation)report("Le parcours partagé est indisponible. Réessayez dans un instant.");}
     }
-    restore();window.addEventListener('hashchange',restore);
-    return ()=>{generation++;window.removeEventListener('hashchange',restore);};
-  },[]);
-  if(session===undefined)return <main>{problem||"Chargement…"} {problem&&<a href="/">Vue publique</a>}</main>;
-  if(!session)return <SharedView legacy={legacy}/>;
+    restore();
+    return ()=>{generation++;};
+  },[attempt]);
+  if(session===undefined)return <main>{problem||"Chargement…"} {problem&&<button onClick={()=>retry(i=>i+1)}>Réessayer</button>}</main>;
   return <Workspace key={session.mount} session={session} changeAccount={changeAccount}/>;
 }
 
@@ -620,7 +612,9 @@ function Workspace({ session, changeAccount }) {
                                 : new Date(c.dueAt).toLocaleDateString("fr-FR")}
                             </small>
                           </div>
-                          <div className="row wrap"><IconButton name="volume" label="Écouter le chunk" onClick={() => speech.speak(c.front)}/><IconButton name="edit" label="Modifier le chunk" onClick={() => edit(c)}/></div>
+                          <div className="row wrap"><IconButton name="volume" label="Écouter le chunk" onClick={() => speech.speak(c.front)}/><IconButton name="edit" label="Modifier le chunk" onClick={() => edit(c)}/><button className="text-button" onClick={()=>{
+                            if(window.confirm("Supprimer ce chunk pour tous les appareils ?"))set(s=>({...s,cards:s.cards.filter(card=>card.id!==c.id)}));
+                          }}>Supprimer</button></div>
                         </div>
                       ))}
                     </section>
