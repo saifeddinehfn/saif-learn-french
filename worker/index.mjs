@@ -1,3 +1,4 @@
+import {handleDialogue} from './dialogue.mjs';
 // Preserve the previously deployed namespace.
 export class CoachLimits {
   fetch() { return new Response(null, { status: 404 }); }
@@ -34,6 +35,7 @@ export class LearningAccount {
 export default {
   async fetch(request, env) {
     const path = new URL(request.url).pathname;
+    if (path === '/api/dialogue/transcribe' || path === '/api/dialogue/turn') return handleDialogue(request);
     if (!path.startsWith('/api/')) return env.ASSETS.fetch(request);
     if (path !== '/api/account') return json({}, 404);
     if (!['GET', 'PUT'].includes(request.method)) return json({}, 405);

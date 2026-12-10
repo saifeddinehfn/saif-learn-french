@@ -12,6 +12,8 @@ import {
 import { CardEditor } from "../components/CardEditor";
 import GeminiSettings from "../components/GeminiSettings";
 import { Listening } from "../components/Listening";
+import Dialogue from "../components/Dialogue";
+import { mergeDialogueCards } from "../lib/dialogue.mjs";
 import { Speaking } from "../components/Speaking";
 import { Reading } from "../components/Reading";
 import useSpeech from "../components/useSpeech";
@@ -596,6 +598,7 @@ function Workspace({ session, changeAccount }) {
                     )}
                   </>
                 )}
+                {id === "speaking" && <Dialogue level={state.level || "A2"} speech={speech} onCards={items=>{if(items.length) set(s=>({...s,cards:mergeDialogueCards(s.cards,items)}));}}/>}
                 {id === "speaking" && <Speaking apiKey={apiKey} level={state.level || "A2"} history={state.speakingHistory || []} save={entry=>set(s=>({...s,speakingHistory:[entry,...(s.speakingHistory||[])].slice(0,100)}))} speech={speech}/>}
                 {id === "reading" && (
                   <Reading

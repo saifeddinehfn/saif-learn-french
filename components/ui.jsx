@@ -70,7 +70,7 @@ export function ProgressRing({ value, label, size = 76 }) {
   const bounded = Math.max(0, Math.min(100, value || 0));
   return <div className="progress-ring" style={{ width: size, height: size }} role="img" aria-label={label}><svg width={size} height={size} viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="33" fill="none" stroke="currentColor" strokeWidth="6" opacity=".15"/><circle cx="40" cy="40" r="33" fill="none" stroke="currentColor" strokeWidth="6" pathLength="100" strokeDasharray={bounded + ' 100'} strokeLinecap="round" transform="rotate(-90 40 40)"/></svg><strong>{Math.round(bounded)}<small>%</small></strong></div>;
 }
-export function Recorder({ onRecorded, compact = false, limit = 180 }) {
+export function Recorder({ onRecorded, onStart, compact = false, limit = 180 }) {
   const recorder = useRef(null), stream = useRef(null), chunks = useRef([]), mounted = useRef(true), startTime = useRef(0), objectUrl = useRef('');
   const [status, setStatus] = useState('idle'), [seconds, setSeconds] = useState(0), [url, setUrl] = useState(''), [error, setError] = useState('');
   function release() { stream.current?.getTracks().forEach(t => t.stop()); stream.current = null; }
@@ -89,6 +89,7 @@ export function Recorder({ onRecorded, compact = false, limit = 180 }) {
   async function start() {
     setError('');
     if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) { setError('Le micro nécessite Safari récent et une connexion HTTPS. Vous pouvez aussi parler à voix haute et écrire votre réponse.'); return; }
+    onStart?.();
     setStatus('requesting');
     try {
       const media = await navigator.mediaDevices.getUserMedia({ audio: true });
