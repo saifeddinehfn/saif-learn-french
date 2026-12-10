@@ -24,6 +24,7 @@ import {
   scheduleReview,
   reviewPreview,
   cardFingerprint,
+  createCard,
 } from "../lib/learning.mjs";
 import {
   routine,
@@ -144,6 +145,41 @@ function DeckReview({ cards, now, onRate, onAdd }) {
     </div>
   );
 }
+function ChunkImport({ cards, onImport, level }) {
+  const [raw, setRaw] = useState("");
+  const [preview, setPreview] = useState(null);
+  const [error, setError] = useState("");
+  function inspect() {
+    try {
+      const data = JSON.parse(raw);
+      if (!Array.isArray(data) || !data.length || data.length > 500) throw Error("Collez un tableau JSON de 1 à 500 cartes.");
+      const seen = new Set(cards.map(cardFingerprint));
+      const next = [];
+      for (const item of data) {
+        if (!item || typeof item.front !== "string" || typeof item.back !== "string") throw Error("Chaque carte doit avoir front et back.");
+        const card = createCard({ front: item.front, back: item.back, notes: item.notes, level });
+        const key = cardFingerprint(card);
+        if (!seen.has(key)) { seen.add(key); next.push(card); }
+      }
+      setPreview(next);
+      setError("");
+    } catch (e) { setPreview(null); setError(e.message); }
+  }
+  return <details className="panel routine-stack">
+    <summary>Importer plusieurs chunks</summary>
+    <label>Cartes JSON (front, back, notes)
+      <textarea rows={6} value={raw} onChange={e => { setRaw(e.target.value); setPreview(null); setError(""); }} />
+    </label>
+    <Button onClick={inspect} disabled={!raw.trim()}>Vérifier les cartes</Button>
+    {error && <p role="alert">{error}</p>}
+    {preview && <div className="routine-stack">
+      <p>{preview.length} nouvelles cartes (doublons ignorés).</p>
+      {preview.map(c => <div key={c.id}><strong>{c.front}</strong><p dir="auto">{c.back}</p>{c.notes && <small>{c.notes}</small>}</div>)}
+      <Button disabled={!preview.length} onClick={() => { onImport(preview); setPreview(null); setRaw(""); }}>Ajouter les cartes</Button>
+    </div>}
+  </details>;
+}
+
 export default function Home() {
   const [session, switchTo] = useState(undefined);
   const [problem, report] = useState("");
@@ -617,6 +653,18 @@ function Workspace({ session, changeAccount }) {
                         Ajouter un chunk
                       </Button>
                     </div>
+                    <ChunkImport cards={state.cards} level={state.level || "A2"} onImport={incoming => {
+                      set(s => {
+                        const seen = new Set(s.cards.map(cardFingerprint));
+                        const added = incoming.filter(c => {
+                          const key = cardFingerprint(c);
+                          if (seen.has(key)) return false;
+                          seen.add(key); return true;
+                        });
+                        return { ...s, cards: [...s.cards, ...added] };
+                      });
+                      notify("Import terminé.");
+                    }} />
                     <section className="panel routine-stack">{review}</section>
                     <section className="panel routine-stack">
                       <h2>Mes expressions · {state.cards.length}</h2>
