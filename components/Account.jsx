@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import EmailLogin from './EmailLogin';
 import { accountRequest, newCode } from '../lib/account.mjs';
 
 export default function Account({ state, set, code, changeAccount, initialVersion, ready }) {
@@ -91,6 +92,7 @@ export default function Account({ state, set, code, changeAccount, initialVersio
     <button className="arabic-toggle" aria-expanded={open || Boolean(created)} onClick={() => { if (created) sessionStorage.removeItem('french-show-code'); show(!(open || created)); }}>Mon compte</button>
     {code && <small role="status">{message || 'Compte connecté'}</small>}
     {(open || created) && <div className="account-box">
+      {(!code || !conflict) && <details open={!code}><summary>Connexion par e-mail</summary><EmailLogin state={state} changeAccount={changeAccount} /></details>}
       {code ? <>
         <strong>Mon code personnel</strong>
         <p>Conservez ce code en lieu sûr. Il donne accès à votre progression sur chaque appareil.</p>
