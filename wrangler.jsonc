@@ -5,12 +5,37 @@
   "assets": {
     "directory": "./out",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": [
+      "/api/*"
+    ]
   },
   "durable_objects": {
-    "bindings": [{ "name": "COACH_LIMITS", "class_name": "CoachLimits" }]
+    "bindings": [
+      {
+        "name": "COACH_LIMITS",
+        "class_name": "CoachLimits"
+      },
+      {
+        "name": "ACCOUNTS",
+        "class_name": "LearningAccount"
+      }
+    ]
   },
-  "migrations": [{ "tag": "learn-french-coach-v1", "new_sqlite_classes": ["CoachLimits"] }],
-  "observability": { "enabled": true }
+  "migrations": [
+    {
+      "tag": "learn-french-coach-v1",
+      "new_sqlite_classes": [
+        "CoachLimits"
+      ]
+    },
+    {
+      "tag": "learning-accounts-v1",
+      "new_sqlite_classes": [
+        "LearningAccount"
+      ]
+    }
+  ],
+  "observability": {
+    "enabled": true
+  }
 }
-
