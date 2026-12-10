@@ -16,9 +16,6 @@ import { Speaking } from "../components/Speaking";
 import { Reading } from "../components/Reading";
 import useSpeech from "../components/useSpeech";
 import {
-  STORAGE_KEY,
-  LEGACY_KEY,
-  parseState,
   dayKey,
   computeDue,
   scheduleReview,
@@ -38,9 +35,9 @@ import {
 } from "../lib/routine.mjs";
 
 import Account from "../components/Account";
-import { accountKey, accountRequest } from "../lib/account.mjs";
+import { accountRequest } from "../lib/account.mjs";
 
-const guestKey = "saif-french-routine-v1";
+
 const nav = [
   ["input", "headphones", "Écoute"],
   ["shadow", "mic", "Shadowing"],
@@ -182,116 +179,52 @@ function ChunkImport({ cards, onImport, level }) {
 
 export default function Home() {
   const [session, switchTo] = useState(undefined);
+  const [attempt,retry] = useState(0);
   const [problem, report] = useState("");
-  function changeAccount(code, version, data, created) {
-    if (code) {
-      const base = JSON.stringify(data);
-      localStorage.setItem('french-progress-' + code, JSON.stringify({ state: data, base, version }));
-      localStorage.setItem(accountKey, code);
-      if (created) sessionStorage.setItem('french-show-code', code);
-      switchTo({ code, version, data, base, mount: crypto.randomUUID() });
-    } else {
-      localStorage.removeItem('french-progress-' + session.code);
-      localStorage.removeItem(accountKey);
-      sessionStorage.removeItem('french-show-code');
-      switchTo(null);
+  function changeAccount(code, version, data) {
+    const base = JSON.stringify(data);
+    switchTo({code, version, data, base, mount:crypto.randomUUID()});
+  }
+  useEffect(() => {
+    let generation = 0;
+    async function restore() {
+      const attempt=++generation;
+      report(""); switchTo(undefined);
+      const code='shared-v1';
+      try {
+        const remote=await accountRequest();
+        if(attempt!==generation)return;
+        let cached;
+        try { cached=JSON.parse(localStorage.getItem('french-progress-'+code)); } catch {}
+        if(cached?.state && cached.base && cached.version && JSON.stringify(cached.state)!==cached.base){
+          switchTo({code,version:cached.version,data:cached.state,base:cached.base,mount:crypto.randomUUID()});
+        } else changeAccount(code,remote.version,remote.state);
+      } catch {if(attempt===generation)report("Le parcours partagé est indisponible. Réessayez dans un instant.");}
     }
-    report("");
-  }
-  async function restore() {
-    let code;
-    try { code = localStorage.getItem(accountKey); } catch {}
-    if (!code) { switchTo(null); return; }
-    try {
-      const cached = JSON.parse(localStorage.getItem('french-progress-' + code));
-      if (cached?.state && cached.version) {
-        switchTo({ code, version: cached.version, data: cached.state, base: cached.base }); return;
-      }
-      const remote = await accountRequest(code);
-      changeAccount(code, remote.version, remote.state, false);
-    } catch { report("Connexion au compte impossible."); }
-  }
-  useEffect(() => { restore(); }, []);
-  if (session === undefined) return <main>{problem && <p>{problem} <button onClick={restore}>Réessayer</button></p>}</main>;
-  return <Workspace key={session?.mount || session?.code || "guest"} session={session} changeAccount={changeAccount}/>;
+    restore();
+    return ()=>{generation++;};
+  },[attempt]);
+  if(session===undefined)return <main>{problem||"Chargement…"} {problem&&<button onClick={()=>retry(i=>i+1)}>Réessayer</button>}</main>;
+  return <Workspace key={session.mount} session={session} changeAccount={changeAccount}/>;
 }
 
 function Workspace({ session, changeAccount }) {
-  const key = guestKey;
-  const [state, set] = useState(null),
-    [now, tick] = useState(0),
+  const [state, set] = useState(()=>migrate(session.data)),
+    [now, tick] = useState(()=>Date.now()),
     [tab, setTab] = useState("today"),
-    [id, select] = useState("input");
+    [id, select] = useState(session.data.clock?.id || "input");
   const [editor, edit] = useState(null),
     [error, warn] = useState(""),
-    [readOnly, lock] = useState(false),
     [notice, notify] = useState("");
   const [apiKey, setKey] = useState(""),
     [settings, showSettings] = useState(false);
   const speech = useSpeech();
   useEffect(() => {
-    const now = Date.now(),
-      initial = {
-        start: dayKey(now),
-        days: {},
-        cards: [],
-        clock: null,
-        help: true,
-      };
-    try {
-      setKey(localStorage.getItem("saif-gemini-key") || "");
-      const raw = localStorage.getItem(key);
-      if (session) {
-        set(migrate(session.data));
-        if (session.data.clock) select(session.data.clock.id);
-      } else if (raw) {
-        const loaded = JSON.parse(raw);
-        if (!loaded.days || !Array.isArray(loaded.cards) || !loaded.start)
-          throw Error();
-        const migrated = migrate(loaded);
-        set(migrated);
-        if (migrated.clock) select(migrated.clock.id);
-      } else {
-        const old = parseState(
-          localStorage.getItem(STORAGE_KEY),
-          localStorage.getItem(LEGACY_KEY),
-        );
-        set({ ...initial, cards: old.state.cards });
-        if (old.warnings.length) warn(old.warnings.join(" "));
-      }
-    } catch {
-      lock(true);
-      warn(
-        "Stockage inaccessible. Les changements de cette session resteront temporaires.",
-      );
-      set(initial);
-    }
-    tick(now);
-    const interval = setInterval(() => tick(Date.now()), 500);
-    const sync = (e) => {
-      if (!session && e.key === key && e.newValue) {
-        try {
-          set(migrate(JSON.parse(e.newValue)));
-        } catch {}
-      }
-    };
-    window.addEventListener("storage", sync);
-    navigator.serviceWorker?.register("/sw.js").catch(() => {});
-    return () => {
-      clearInterval(interval);
-      window.removeEventListener("storage", sync);
-    };
-  }, []);
-  useEffect(() => {
-    if (state && !readOnly && !session)
-      try {
-        localStorage.setItem(key, JSON.stringify(state));
-      } catch {
-        warn(
-          "Espace insuffisant. Les dernières modifications ne sont pas sauvegardées.",
-        );
-      }
-  }, [state, readOnly]);
+    try {setKey(localStorage.getItem("saif-gemini-key") || "");} catch {}
+    const interval=setInterval(()=>tick(Date.now()),500);
+    navigator.serviceWorker?.register("/sw.js").catch(()=>{});
+    return ()=>clearInterval(interval);
+  },[]);
   useEffect(() => {
     if (state?.clock && state.clock.end <= now) set((s) => pause(s, now));
   }, [state?.clock, now]);
@@ -679,7 +612,9 @@ function Workspace({ session, changeAccount }) {
                                 : new Date(c.dueAt).toLocaleDateString("fr-FR")}
                             </small>
                           </div>
-                          <div className="row wrap"><IconButton name="volume" label="Écouter le chunk" onClick={() => speech.speak(c.front)}/><IconButton name="edit" label="Modifier le chunk" onClick={() => edit(c)}/></div>
+                          <div className="row wrap"><IconButton name="volume" label="Écouter le chunk" onClick={() => speech.speak(c.front)}/><IconButton name="edit" label="Modifier le chunk" onClick={() => edit(c)}/><button className="text-button" onClick={()=>{
+                            if(window.confirm("Supprimer ce chunk pour tous les appareils ?"))set(s=>({...s,cards:s.cards.filter(card=>card.id!==c.id)}));
+                          }}>Supprimer</button></div>
                         </div>
                       ))}
                     </section>

@@ -1,3 +1,4 @@
+import {share,appendCorrection} from './share.mjs';
 // Preserve the previously deployed namespace.
 export class CoachLimits {
   fetch() { return new Response(null, { status: 404 }); }
@@ -14,6 +15,8 @@ export class LearningAccount {
   }
 
   async fetch(request) {
+    const url = new URL(request.url);
+    if (url.hostname==='internal' && url.pathname==='/correction') return appendCorrection(this.sql,await request.json());
     if (request.method === 'GET') {
       const [row] = this.sql.exec('SELECT version, data FROM progress WHERE id = 1').toArray();
       return row ? json({ version: row.version, state: JSON.parse(row.data) }) : json({}, 404);
@@ -34,7 +37,10 @@ export class LearningAccount {
 export default {
   async fetch(request, env) {
     const path = new URL(request.url).pathname;
+    if(path==='/' && request.method==='POST')return share(request,env);
+    if(path==='/' && request.headers.get('Accept')?.includes('text/event-stream') && !request.headers.get('Accept')?.includes('text/html'))return new Response(null,{status:405});
     if (!path.startsWith('/api/')) return env.ASSETS.fetch(request);
+    if (path.startsWith('/api/share/')) return share(request,env);
     if (path !== '/api/account') return json({}, 404);
     if (!['GET', 'PUT'].includes(request.method)) return json({}, 405);
     const match = /^Bearer ([a-f0-9]{64})$/.exec(request.headers.get('Authorization') || '');
