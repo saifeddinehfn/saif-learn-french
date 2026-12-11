@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Arabic,
   Button,
@@ -12,8 +12,8 @@ import {
 import { CardEditor } from "../components/CardEditor";
 import GeminiSettings from "../components/GeminiSettings";
 import { Listening } from "../components/Listening";
-import { Speaking } from "../components/Speaking";
-import { Reading } from "../components/Reading";
+import Grammar from "../components/Grammar";
+import { completedRules, dailyRule, recordRule, visitGrammar } from "../lib/grammar.mjs";
 import useSpeech from "../components/useSpeech";
 import {
   dayKey,
@@ -42,8 +42,7 @@ const nav = [
   ["input", "headphones", "Écoute"],
   ["shadow", "mic", "Shadowing"],
   ["cards", "cards", "Mes chunks"],
-  ["reading", "book", "Lecture"],
-  ["speaking", "chat", "Oral"],
+  ["grammar", "book", "Règles"],
 ];
 const format = (ms) => {
   const seconds = Math.ceil(ms / 1000);
@@ -212,13 +211,14 @@ function Workspace({ session, changeAccount }) {
   const [state, set] = useState(()=>migrate(session.data)),
     [now, tick] = useState(()=>Date.now()),
     [tab, setTab] = useState("today"),
-    [id, select] = useState(session.data.clock?.id || "input");
+    [id, select] = useState(state.clock?.id || "input");
   const [editor, edit] = useState(null),
     [error, warn] = useState(""),
     [notice, notify] = useState("");
   const [apiKey, setKey] = useState(""),
     [settings, showSettings] = useState(false);
   const speech = useSpeech();
+  const done = useMemo(() => completedRules(state.days), [state.days]);
   useEffect(() => {
     try {setKey(localStorage.getItem("saif-gemini-key") || "");} catch {}
     const interval=setInterval(()=>tick(Date.now()),500);
@@ -228,14 +228,18 @@ function Workspace({ session, changeAccount }) {
   useEffect(() => {
     if (state?.clock && state.clock.end <= now) set((s) => pause(s, now));
   }, [state?.clock, now]);
+  const date = dayKey(now);
+  const daily = useMemo(() => dailyRule(state.days, date), [state.days, date]);
+  useEffect(() => {
+    if (tab === "practice" && id === "grammar") set(s => visitGrammar(s, date));
+  }, [tab, id, date]);
   if (!state)
     return (
       <main className="loading">
         <img src="/learn-french-logo.png" alt="Saif Learn French" />
       </main>
     );
-  const date = dayKey(now),
-    day = state.days[date] || {},
+  const day = state.days[date] || {},
     number = challengeDay(state.start, date);
   const step = routine.find((t) => t.id === id),
     left = (t) => remaining(state, date, t.id, now),
@@ -408,8 +412,8 @@ function Workspace({ session, changeAccount }) {
                   </h2>
                   <p className="hero-description">
                     {next
-                      ? "Écoutez, imitez et retrouvez les expressions de vos lectures."
-                      : "Vos cinq techniques sont terminées pour aujourd’hui."}
+                      ? "Écoutez, imitez, révisez vos chunks et pratiquez la règle du jour."
+                      : "Vos quatre techniques sont terminées pour aujourd’hui."}
                   </p>
                   <Button
                     tone="white"
@@ -431,6 +435,15 @@ function Workspace({ session, changeAccount }) {
                   <img src="/learn-french-logo.png" alt="" />
                 </div>
               </article>
+              <button className="panel daily-rule" onClick={() => go("practice", "grammar")}>
+                <span className="routine-icon"><Icon name="book" /></span>
+                <span>
+                  <span className="eyebrow">{daily.review ? "Révision du jour" : "Règle du jour"} · {daily.lesson.level}</span>
+                  <strong>{daily.lesson.title}</strong>
+                </span>
+                {done.has(daily.lesson.id) && <Pill>✓</Pill>}
+                <Icon name="chevron" size={18} />
+              </button>
               <section className="panel">
                 <div className="routine-heading">
                   <div>
@@ -450,14 +463,14 @@ function Workspace({ session, changeAccount }) {
           )}
           {tab === "practice" && (
             <>
-              <div className="page-header">
+              <div className={id === "grammar" ? "routine-heading" : "page-header"}>
                 <div>
-                  <div className="eyebrow">SÉANCE DU JOUR</div>
+                  {id !== "grammar" && <div className="eyebrow">SÉANCE DU JOUR</div>}
                   <h1>{step.title}</h1>
                 </div>
                 <Pill>{duration(step)} min</Pill>
               </div>
-              <label>
+              {id !== "grammar" && <label>
                 Technique
                 <select
                   value={id}
@@ -469,7 +482,11 @@ function Workspace({ session, changeAccount }) {
                     </option>
                   ))}
                 </select>
-              </label>
+              </label>}
+              {id === "grammar" && (
+                <Grammar key={date} daily={daily} done={done} speech={speech} help={state.help}
+                  onComplete={ruleId => set(s => recordRule(s, date, ruleId))} />
+              )}
               <section className="panel routine-stack">
                 <div className="routine-heading">
                   <strong className="routine-clock" role="timer">
@@ -527,7 +544,7 @@ function Workspace({ session, changeAccount }) {
                   </p>
                 )}
               </section>
-              {(
+              {id !== "grammar" && (
                 <label>
                   Niveau de travail
                   <select
@@ -543,7 +560,7 @@ function Workspace({ session, changeAccount }) {
                   </select>
                 </label>
               )}
-              <section className="panel routine-stack" key={id}>
+              {id !== "grammar" && <section className="panel routine-stack" key={id}>
                 {["input", "shadow"].includes(id) && (
                   <>
                     <Listening
@@ -564,18 +581,6 @@ function Workspace({ session, changeAccount }) {
                       )
                     )}
                   </>
-                )}
-                {id === "speaking" && <Speaking apiKey={apiKey} level={state.level || "A2"} history={state.speakingHistory || []} save={entry=>set(s=>({...s,speakingHistory:[entry,...(s.speakingHistory||[])].slice(0,100)}))} speech={speech}/>}
-                {id === "reading" && (
-                  <Reading
-                    apiKey={apiKey}
-                    level={state.level || "A2"}
-                    books={state.books || []}
-                    update={(fn) =>
-                      set((s) => ({ ...s, books: fn(s.books || []) }))
-                    }
-                    openChunk={edit}
-                  />
                 )}
                 {id === "chunks" && (
                   <>
@@ -620,7 +625,7 @@ function Workspace({ session, changeAccount }) {
                     </section>
                   </>
                 )}
-              </section>
+              </section>}
               <div className="row wrap">
                 <Button
                   tone="secondary"

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { migrate } from "../lib/routine.mjs";
 import { accountRequest } from '../lib/account.mjs';
 
 export default function Account({ state, set, code, changeAccount, initialVersion, ready }) {
@@ -44,8 +45,8 @@ export default function Account({ state, set, code, changeAccount, initialVersio
           if (remote.version !== version.current) {
             version.current = remote.version;
             base.current = JSON.stringify(remote.state);
-            latest.current = remote.state;
-            set(remote.state);
+            latest.current = migrate(remote.state);
+            set(latest.current);
           }
         }
         if (active) {

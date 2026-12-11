@@ -31,12 +31,12 @@ test("four adjustable clocks; switching preserves each elapsed interval", () => 
 
 test("changing a running timer preserves worked time and future preference", () => {
   const s = resize(
-    start({ days: {}, clock: null }, "reading", now),
-    "reading",
+    start({ days: {}, clock: null }, "grammar", now),
+    "grammar",
     20,
     now + 9000,
   );
-  assert.equal(remaining(s, date, "reading", now + 12000), 1188000);
-  assert.equal(remaining(s, "2026-12-10", "reading", now + 12000), 1200000);
+  assert.equal(remaining(s, date, "grammar", now + 12000), 1188000);
+  assert.equal(remaining(s, "2026-12-10", "grammar", now + 12000), 1200000);
   assert.equal(migrate({ ...s, clock: { id: "talk" } }).clock, null);
 });

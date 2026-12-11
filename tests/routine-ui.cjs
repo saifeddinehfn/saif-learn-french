@@ -17,7 +17,7 @@ async function run() {
         value: key === "window" ? dom.window : dom.window[key],
       });
     window.scrollTo = () => {};
-    let stored = {version:1,state:{start:"2026-12-10",days:{},cards:[],clock:null,help:true}};
+    let stored = {version:1,state:{start:"2026-12-10",days:{},cards:[],clock:{id:"reading"},help:true}};
     globalThis.fetch = async (path, options={}) => {
       if(path!=="/api/share/progress")throw Error("Unexpected URL");
       if(options.method==="PUT") {
@@ -57,6 +57,32 @@ async function run() {
     await (await find("Mes chunks")).click();
     await find("Ajouter un chunk");
     assert.match(document.body.textContent, /Votre première expression/);
+    for (const nav of document.querySelectorAll("nav")) {
+      assert.deepEqual([...nav.querySelectorAll("button")].map(b => b.textContent),
+        ["Écoute", "Shadowing", "Mes chunks", "Règles"]);
+    }
+    await (await find("Règles")).click();
+    await find("je bois");
+    const body = () => document.querySelector(".grammar").textContent;
+    assert.equal(document.querySelector(".grammar h2").textContent, "Sujet + verbe + complément");
+    assert.equal(document.querySelectorAll(".grammar option").length, 120);
+    await (await find("moi boire")).click();
+    await new Promise(r => setTimeout(r, 30));
+    assert.match(body(), /Essaie encore/);
+    await (await find("je bois")).click();
+    await new Promise(r => setTimeout(r, 30));
+    assert.match(body(), /réponse correcte/);
+    assert.match(body(), /1 \/ 120 exercices réussis/);
+    await (await find("Suivante")).click();
+    await find("Règle du jour");
+    assert.equal(document.querySelector(".grammar h2").textContent, "Les pronoms sujets");
+    assert.doesNotMatch(body(), /réponse correcte/);
+    await (await find("Règle du jour")).click();
+    await find("je bois");
+    await new Promise(r => setTimeout(r, 650));
+    const day = Object.values(stored.state.days).find(d => d.grammarLesson);
+    assert.equal(day.grammarLesson, "A1-1");
+    assert.deepEqual(day.rules, ["A1-1"]);
     root.unmount();
   } finally {
     dom.window.close();
@@ -65,5 +91,5 @@ async function run() {
 }
 run().catch((e) => {
   console.error(e);
-  process.exitCode = 1;
+  process.exit(1);
 });
