@@ -6,10 +6,20 @@ import { templates, complete } from "../lib/spoken-templates.mjs";
 import { createCard } from "../lib/learning.mjs";
 
 const index = rows => rows.map(m => ({
-  ...m, key: searchKey(m.front), search: searchKey(m.front+" "+m.back+" "+(m.pattern || ""))
+  ...m, key: searchKey(m.front), search: searchKey(m.front+" "+m.back+" "+(m.pattern || "")+" "+(m.usage || ""))
 }));
 const collections = [index(models), index(templates)];
 const size = 20;
+
+export function ChunkAudio({ text, speech }) {
+  const active = speech.playing === text;
+  return <div className="row wrap" role="group" aria-label={"Audio · "+text}>
+    <Button tone="secondary" icon="volume" onClick={() => speech.speak(text)}>Écouter</Button>
+    <Button tone="secondary" onClick={() => speech.speak(text,{rate:0.72})}>Lent</Button>
+    <Button tone="secondary" onClick={() => speech.speak(text,{repeat:3})}>Répéter ×3</Button>
+    {active && <Button tone="secondary" onClick={speech.stop}>Arrêter</Button>}
+  </div>;
+}
 
 function Practice({ model, speak }) {
   const [value, change] = useState("");
@@ -29,7 +39,8 @@ function Practice({ model, speak }) {
   </details>;
 }
 
-export default function ChunkModels({ cards, set, level, speak }) {
+export default function ChunkModels({ cards, set, level, speech }) {
+  const speak = speech.speak;
   const [mode, switchMode] = useState(0);
   const entries = collections[mode];
   const topics = useMemo(() => [...new Set(entries.map(m => m.topic))], [entries]);
@@ -80,22 +91,29 @@ export default function ChunkModels({ cards, set, level, speak }) {
             {fresh.length ? "Ajouter à mes révisions ("+fresh.length+")" : "Page ajoutée"}
           </Button>
         </div>
-        {visible.map(m => <div className="routine-heading chunk-row" key={m.key}>
+        {visible.map(m => <div className="routine-heading chunk-row" key={m.key} style={mode ? {flexWrap:"wrap", alignItems:"flex-start"} : undefined}>
           <div>
             <small>{m.topic}</small>
             {mode===1 ? <>
               <div><strong lang="fr">{m.pattern}</strong></div>
               <p lang="fr">Exemple · {m.front}</p>
+              <ChunkAudio text={m.front} speech={speech} />
+              <div lang="ar" dir="rtl" style={{textAlign:"start", lineHeight:1.75,marginBlock:"0.75rem"}}>
+                <p><strong>معنى المثال</strong> · {m.back}</p>
+                <p><strong>متى تستعمل النموذج؟</strong> {m.usage}.</p>
+                <p><strong>طريقة التركيب</strong> · {m.hint}.</p>
+                <p>الجزء الذي يمكنك تغييره · <bdi lang="fr" dir="ltr">{m.value}</bdi></p>
+              </div>
               <Practice model={m} speak={speak} />
             </> : <div><strong lang="fr">{m.front}</strong></div>}
-            <details>
+            {mode===0 && <details>
               <summary><Icon name="eye" size={16}/> Voir le sens</summary>
               <p lang="ar" dir="rtl">{m.back}</p>
               {mode===0 && <p style={{whiteSpace:"pre-line"}}>{m.notes}</p>}
-            </details>
+            </details>}
           </div>
           <div className="row wrap">
-            <IconButton name="volume" label={"Écouter "+m.front} onClick={() => speak(m.front)}/>
+            {mode===0 && <IconButton name="volume" label={"Écouter "+m.front} onClick={() => speak(m.front)}/>}
             <Button tone="secondary" disabled={saved.has(m.key)} onClick={() => add([m])}>
               {saved.has(m.key) ? "Déjà ajoutée" : "Ajouter"}
             </Button>

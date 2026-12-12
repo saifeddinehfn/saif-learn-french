@@ -14,6 +14,10 @@ test("1000 reusable constructions distinct from the original collection", () => 
     old.add(searchKey(m.front));
     assert.ok(!frames.has(frame(m.pattern)),m.pattern);
     frames.add(frame(m.pattern));
+    assert.match(m.usage,/[ء-ي]/);
+    assert.match(m.hint,/[ء-ي]/);
+    assert.ok(m.notes.includes(m.usage) && m.notes.includes(m.hint));
+    assert.ok(!m.notes.includes("undefined"));
     assert.match(m.back,/[ء-ي]/);
     assert.equal(complete(m.prefix,m.value,m.suffix,m.kind),m.front);
     assert.equal(createCard(m).notes,m.notes);

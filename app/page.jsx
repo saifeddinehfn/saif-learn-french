@@ -9,7 +9,7 @@ import {
   ProgressRing,
   Recorder,
 } from "../components/ui";
-import ChunkModels from "../components/ChunkModels";
+import ChunkModels, { ChunkAudio } from "../components/ChunkModels";
 import { CardEditor } from "../components/CardEditor";
 import GeminiSettings from "../components/GeminiSettings";
 import { Listening } from "../components/Listening";
@@ -78,7 +78,7 @@ function Field({ label, value, onChange, hint }) {
     </label>
   );
 }
-function DeckReview({ cards, now, onRate, onAdd }) {
+function DeckReview({ speech, cards, now, onRate, onAdd }) {
   const [shown, setShown] = useState(null);
   const [repeatId, setRepeatId] = useState(null);
   const queue = computeDue(cards, now),
@@ -104,6 +104,7 @@ function DeckReview({ cards, now, onRate, onAdd }) {
     <div className="routine-stack">
       <Pill>{queue.length} à revoir</Pill>
       <h3 lang="fr">{card.front}</h3>
+      <ChunkAudio text={card.front} speech={speech} />
       <p>Vous souvenez-vous du sens de cette expression ?</p>
       {shown === card.id ? (
         <>
@@ -328,7 +329,7 @@ function Workspace({ session, changeAccount }) {
     />
   );
   const review = (
-    <DeckReview cards={state.cards} now={now} onRate={rate} onAdd={add} />
+    <DeckReview speech={speech} cards={state.cards} now={now} onRate={rate} onAdd={add} />
   );
   const list = (
     <div className="routine-list">
@@ -604,8 +605,9 @@ function Workspace({ session, changeAccount }) {
                       });
                       notify("Import terminé.");
                     }} />
+                    {speech.error && <p role="alert">{speech.error}</p>}
                     <section className="panel routine-stack">{review}</section>
-                    <ChunkModels cards={state.cards} level={state.level || "A2"} set={set} speak={text => speech.speak(text)} />
+                    <ChunkModels cards={state.cards} level={state.level || "A2"} set={set} speech={speech} />
                     <section className="panel routine-stack">
                       <h2>Mes expressions · {state.cards.length}</h2>
                       {state.cards.map((c) => (
