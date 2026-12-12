@@ -9,6 +9,7 @@ import {
   ProgressRing,
   Recorder,
 } from "../components/ui";
+import ChunkModels from "../components/ChunkModels";
 import { CardEditor } from "../components/CardEditor";
 import GeminiSettings from "../components/GeminiSettings";
 import { Listening } from "../components/Listening";
@@ -604,6 +605,7 @@ function Workspace({ session, changeAccount }) {
                       notify("Import terminé.");
                     }} />
                     <section className="panel routine-stack">{review}</section>
+                    <ChunkModels cards={state.cards} level={state.level || "A2"} set={set} speak={text => speech.speak(text)} />
                     <section className="panel routine-stack">
                       <h2>Mes expressions · {state.cards.length}</h2>
                       {state.cards.map((c) => (
