@@ -5,6 +5,11 @@ export default function useSpeech() {
   const [playing, setPlaying] = useState(null), [error, setError] = useState('');
   const [voices, setVoices] = useState([]), [voiceURI, setVoiceURI] = useState('');
   const audio = useRef(null), generation = useRef(0), current = useRef(null);
+  const worker = useRef(null), context = useRef(null), source = useRef(null);
+  useEffect(() => () => {
+    worker.current?.terminate(); worker.current = null;
+    context.current?.close(); context.current = null;
+  }, []);
   useEffect(() => {
     const synth = window.speechSynthesis;
     if (!synth) return () => { generation.current++; audio.current?.pause(); };
@@ -14,6 +19,7 @@ export default function useSpeech() {
   }, []);
   const stop = useCallback(() => {
     generation.current++; audio.current?.pause(); audio.current = null;
+    source.current?.stop(); source.current = null;
     window.speechSynthesis?.cancel(); current.current = null; setPlaying(null);
   }, []);
   const speak = useCallback((text, { id = text, rate = 1, audioUrl = null, repeat = 1 } = {}) => {
@@ -28,9 +34,43 @@ export default function useSpeech() {
       player.play().catch(() => { if (turn === generation.current) { setPlaying(null); setError('Touchez de nouveau Écouter pour lancer le son.'); } });
       return;
     }
-    if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) { setPlaying(null); setError('La lecture vocale est indisponible dans ce navigateur. Essayez Safari.'); return; }
-    const all = window.speechSynthesis.getVoices();
+    const all = window.speechSynthesis?.getVoices() || [];
     const voice = all.find(v => v.voiceURI === voiceURI) || all.find(v => v.lang === 'fr-FR') || all.find(v => /^fr[-_]/i.test(v.lang));
+    function fallback() {
+      if (turn !== generation.current) return;
+      function fail() {
+        if (turn !== generation.current) return;
+        setPlaying(null); setError("Audio indisponible. Vérifiez les autorisations audio du navigateur.");
+        worker.current?.terminate(); worker.current = null;
+      }
+      try {
+        const ac = context.current ||= new (window.AudioContext || window.webkitAudioContext)();
+        const ready = ac.resume();
+        const engine = worker.current ||= new Worker("/voice/fr.js");
+        engine.onerror = fail;
+        engine.onmessage = async ({data}) => {
+          if (data.id !== turn || generation.current !== turn) return;
+          if (data.error) return fail();
+          try {
+            const buffer = await ac.decodeAudioData(data.wav);
+            await ready;
+            function play(n) {
+              if (generation.current !== turn) return;
+              if (!n) {source.current=null; setPlaying(null); return;}
+              const node = ac.createBufferSource();
+              source.current = node;
+              node.buffer = buffer;
+              node.connect(ac.destination);
+              node.onended = () => play(n-1);
+              node.start();
+            }
+            play(Math.min(3,Math.max(1,repeat)));
+          } catch { fail(); }
+        };
+        engine.postMessage({id:turn,text,speed:Math.round(152*Math.max(.6,Math.min(1.2,rate)))});
+      } catch { fail(); }
+    }
+    if (!voice || !window.SpeechSynthesisUtterance) return fallback();
     const units = text.match(/[^.!?\n]+[.!?\n]*/g) || [text];
     const queue = Array.from({ length: Math.max(1, Math.min(3, repeat)) }, () => units).flat();
     function next(index) {
@@ -41,7 +81,11 @@ export default function useSpeech() {
       utterance.lang = 'fr-FR'; utterance.rate = Math.max(.6, Math.min(1.2, rate));
       if (voice) utterance.voice = voice;
       utterance.onend = () => next(index + 1);
-      utterance.onerror = e => { if (generation.current === turn) { setPlaying(null); if (e.error !== 'canceled' && e.error !== 'interrupted') setError('Le son n’a pas démarré. Vérifiez le volume et réessayez.'); } };
+      utterance.onerror = e => {
+        if (generation.current !== turn) return;
+        if (e.error === "canceled" || e.error === "interrupted") setPlaying(null);
+        else fallback();
+      };
       window.speechSynthesis.speak(utterance);
     }
     next(0);
