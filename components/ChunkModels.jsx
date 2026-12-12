@@ -2,15 +2,37 @@
 import { useMemo, useState } from "react";
 import { Button, IconButton, Icon } from "./ui";
 import { models, searchKey } from "../lib/chunk-models.mjs";
+import { templates, complete } from "../lib/spoken-templates.mjs";
 import { createCard } from "../lib/learning.mjs";
 
-const topics = [...new Set(models.map(m => m.topic))];
-const entries = models.map(m => ({
-  ...m, key: searchKey(m.front), search: searchKey(m.front+" "+m.back)
+const index = rows => rows.map(m => ({
+  ...m, key: searchKey(m.front), search: searchKey(m.front+" "+m.back+" "+(m.pattern || ""))
 }));
+const collections = [index(models), index(templates)];
 const size = 20;
 
+function Practice({ model, speak }) {
+  const [value, change] = useState("");
+  const phrase = complete(model.prefix, value, model.suffix, model.kind);
+  return <details>
+    <summary>À toi de compléter</summary>
+    <div className="routine-stack">
+      <label>{model.pattern}
+        <input aria-label={"Compléter "+model.pattern} maxLength={160}
+          placeholder={model.value} value={value} onChange={e => change(e.target.value)} />
+      </label>
+      {value.trim() && <div className="row wrap">
+        <span lang="fr" style={{overflowWrap:"anywhere"}}>{phrase}</span>
+        <IconButton name="volume" label="Écouter ma phrase" onClick={() => speak(phrase)} />
+      </div>}
+    </div>
+  </details>;
+}
+
 export default function ChunkModels({ cards, set, level, speak }) {
+  const [mode, switchMode] = useState(0);
+  const entries = collections[mode];
+  const topics = useMemo(() => [...new Set(entries.map(m => m.topic))], [entries]);
   const [query, search] = useState("");
   const [topic, choose] = useState("");
   const [page, go] = useState(0);
@@ -18,12 +40,12 @@ export default function ChunkModels({ cards, set, level, speak }) {
   const matches = useMemo(() => {
     const key = searchKey(query);
     return entries.filter(m => (!topic || topic === m.topic) && m.search.includes(key));
-  }, [topic, query]);
+  }, [topic, query, entries]);
   const visible = matches.slice(page*size, (page+1)*size);
   const fresh = visible.filter(m => !saved.has(m.key));
   function add(items) {
     const incoming = items.map(m => createCard({
-      front:m.front, back:m.back, notes:m.notes, level, deck:"Français parlé"
+      front:m.front, back:m.back, notes:m.notes, level, deck:mode ? "Modèles à compléter" : "Français parlé"
     }));
     set(s => {
       const seen = new Set(s.cards.map(c => searchKey(c.front)));
@@ -33,7 +55,13 @@ export default function ChunkModels({ cards, set, level, speak }) {
   }
   return (
     <details open className="panel routine-stack">
-      <summary><strong>Français parlé · {models.length.toLocaleString("fr-FR")} phrases modèles</strong></summary>
+      <summary><strong>Français parlé · 4 000 phrases et 1 000 modèles</strong></summary>
+      <div className="row wrap">
+        {["4 000 phrases", "1 000 modèles à compléter"].map((label,i) =>
+          <Button key={label} tone={mode===i ? "primary" : "secondary"} aria-pressed={mode===i}
+            onClick={() => { if(mode!==i){ switchMode(i); choose(""); search(""); go(0); } }}>{label}</Button>)}
+      </div>
+      {mode===1 && <p className="muted">Remplace la partie entre crochets. La traduction et les révisions concernent l’exemple original.</p>}
       <p className="muted">Écoutez les phrases et ajoutez celles que vous voulez travailler à vos révisions.</p>
       <input type="search" dir="auto" aria-label="Rechercher en français ou en arabe"
         placeholder="Rechercher en français ou en arabe" value={query}
@@ -55,11 +83,15 @@ export default function ChunkModels({ cards, set, level, speak }) {
         {visible.map(m => <div className="routine-heading chunk-row" key={m.key}>
           <div>
             <small>{m.topic}</small>
-            <div><strong lang="fr">{m.front}</strong></div>
+            {mode===1 ? <>
+              <div><strong lang="fr">{m.pattern}</strong></div>
+              <p lang="fr">Exemple · {m.front}</p>
+              <Practice model={m} speak={speak} />
+            </> : <div><strong lang="fr">{m.front}</strong></div>}
             <details>
               <summary><Icon name="eye" size={16}/> Voir le sens</summary>
               <p lang="ar" dir="rtl">{m.back}</p>
-              <p style={{whiteSpace:"pre-line"}}>{m.notes}</p>
+              {mode===0 && <p style={{whiteSpace:"pre-line"}}>{m.notes}</p>}
             </details>
           </div>
           <div className="row wrap">
