@@ -4,14 +4,19 @@ import { generate, narrate } from "../lib/gemini.mjs";
 import { encodeWav } from "../lib/voice.mjs";
 test("chunk generation validates structured fields and sends the key only as a header", async (t) => {
   const answer = {
-    translation: "ترجمة",
-    usageFr: "Au bureau.",
-    usageAr: "في المكتب.",
-    example: "Bonjour.",
+    corrected: "Bonjour, vous avez une minute ?",
+    translation: "مرحبًا، هل لديك بعض الوقت؟",
+    usageAr: "لطلب وقت من زميل في العمل بأدب.",
+    howAr: "قل Bonjour ثم اسأل باستعمال vous.",
+    timeAr: "الحاضر (présent) للسؤال عن الوقت المتاح الآن.",
+    example: "Bonjour, je peux vous parler un instant ?",
   };
   t.mock.method(globalThis, "fetch", async (url, req) => {
     assert.equal(new URL(url).hostname, "generativelanguage.googleapis.com");
     assert.equal(req.headers["x-goog-api-key"], "demo-private");
+    const body = JSON.parse(req.body);
+    assert.match(body.systemInstruction.parts[0].text, /sans calque ni traduction mot à mot/);
+    assert.deepEqual(body.generationConfig.responseSchema.required, Object.keys(answer));
     assert.ok(
       !url.includes("demo-private") && !req.body.includes("demo-private"),
     );
@@ -32,8 +37,11 @@ test("recognizes quota errors and a WAV narration", async (t) => {
     async () => new Response(null, { status: 429 }),
   );
   await assert.rejects(narrate("demo", "Bonjour"), /Quota/);
-  mock.mock.mockImplementation(async () =>
-    Response.json({
+  mock.mock.mockImplementation(async (_, req) => {
+    const body = JSON.parse(req.body);
+    assert.match(body.input[0].content[0].annotations[0].style, /vraie conversation/);
+    assert.equal(body.response_format.mime_type, "audio/wav");
+    return Response.json({
       steps: [
         {
           type: "model_output",
@@ -42,9 +50,10 @@ test("recognizes quota errors and a WAV narration", async (t) => {
           ],
         },
       ],
-    }),
-  );
-  assert.equal(await (await narrate("demo", "Bonjour")).text(), "RIFF");
+    });
+  });
+  const clip = await narrate("demo", "Bonjour", { conversational: true });
+  assert.equal(await clip.text(), "RIFF");
 });
 test("voice recordings are encoded as mono 16-bit WAV", async () => {
   const b = await encodeWav(new Float32Array([0, -1, 1]), 16000).arrayBuffer();

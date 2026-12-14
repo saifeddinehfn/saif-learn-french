@@ -213,13 +213,14 @@ function Workspace({ session, changeAccount }) {
   const [state, set] = useState(()=>migrate(session.data)),
     [now, tick] = useState(()=>Date.now()),
     [tab, setTab] = useState("today"),
+    [chunkView, setChunkView] = useState("explore"),
     [id, select] = useState(state.clock?.id || "input");
   const [editor, edit] = useState(null),
     [error, warn] = useState(""),
     [notice, notify] = useState("");
   const [apiKey, setKey] = useState(""),
     [settings, showSettings] = useState(false);
-  const speech = useSpeech();
+  const speech = useSpeech(apiKey);
   const done = useMemo(() => completedRules(state.days), [state.days]);
   useEffect(() => {
     try {setKey(localStorage.getItem("saif-gemini-key") || "");} catch {}
@@ -586,47 +587,56 @@ function Workspace({ session, changeAccount }) {
                 )}
                 {id === "chunks" && (
                   <>
-                    {" "}
                     <div className="page-header">
                       <h2>Mes chunks</h2>
                       <Button icon="plus" onClick={add}>
                         Ajouter un chunk
                       </Button>
                     </div>
-                    <ChunkImport cards={state.cards} level={state.level || "A2"} onImport={incoming => {
-                      set(s => {
-                        const seen = new Set(s.cards.map(cardFingerprint));
-                        const added = incoming.filter(c => {
-                          const key = cardFingerprint(c);
-                          if (seen.has(key)) return false;
-                          seen.add(key); return true;
-                        });
-                        return { ...s, cards: [...s.cards, ...added] };
-                      });
-                      notify("Import terminé.");
-                    }} />
-                    {speech.error && <p role="alert">{speech.error}</p>}
-                    <section className="panel routine-stack">{review}</section>
-                    <ChunkModels cards={state.cards} level={state.level || "A2"} set={set} speech={speech} />
-                    <section className="panel routine-stack">
-                      <h2>Mes expressions · {state.cards.length}</h2>
-                      {state.cards.map((c) => (
-                        <div className="routine-heading chunk-row" key={c.id}>
-                          <div>
-                            <strong>{c.front}</strong>
-                            <details><summary><Icon name="eye" size={16}/> Voir le sens</summary><p lang="ar" dir="rtl">{c.back}</p>{c.notes && <p dir="auto" style={{whiteSpace:"pre-line"}}>{c.notes}</p>}</details>
-                            <small>
-                              {c.suspended
-                                ? "En pause"
-                                : new Date(c.dueAt).toLocaleDateString("fr-FR")}
-                            </small>
-                          </div>
-                          <div className="row wrap"><IconButton name="volume" label="Écouter le chunk" onClick={() => speech.speak(c.front)}/><IconButton name="edit" label="Modifier le chunk" onClick={() => edit(c)}/><button className="text-button" onClick={()=>{
-                            if(window.confirm("Supprimer ce chunk pour tous les appareils ?"))set(s=>({...s,cards:s.cards.filter(card=>card.id!==c.id)}));
-                          }}>Supprimer</button></div>
-                        </div>
+                    <div className="row wrap" role="group" aria-label="Atelier des chunks">
+                      {[["explore", "Explorer"], ["review", "Réviser"], ["saved", "Mes cartes"]].map(([view, label]) => (
+                        <Button key={view} aria-pressed={chunkView === view}
+                          tone={chunkView === view ? "primary" : "secondary"}
+                          onClick={() => { speech.stop(); setChunkView(view); }}>{label}</Button>
                       ))}
-                    </section>
+                    </div>
+                    {speech.error && <p role="alert">{speech.error}</p>}
+                    {chunkView === "explore" && <ChunkModels cards={state.cards} level={state.level || "A2"} set={set} speech={speech} />}
+                    {chunkView === "review" && <section className="panel routine-stack">{review}</section>}
+                    {chunkView === "saved" && <>
+                      <ChunkImport cards={state.cards} level={state.level || "A2"} onImport={incoming => {
+                        set(s => {
+                          const seen = new Set(s.cards.map(cardFingerprint));
+                          const added = incoming.filter(c => {
+                            const key = cardFingerprint(c);
+                            if (seen.has(key)) return false;
+                            seen.add(key); return true;
+                          });
+                          return { ...s, cards: [...s.cards, ...added] };
+                        });
+                        notify("Import terminé.");
+                      }} />
+                      <section className="panel routine-stack">
+                        <h3>Mes expressions · {state.cards.length}</h3>
+                        {!state.cards.length && <p className="muted">Ajoutez une expression du catalogue ou créez votre propre carte.</p>}
+                        {state.cards.map((c) => (
+                          <div className="routine-heading chunk-row" key={c.id}>
+                            <div>
+                              <strong>{c.front}</strong>
+                              <details><summary><Icon name="eye" size={16}/> Voir le sens</summary><p lang="ar" dir="rtl">{c.back}</p>{c.notes && <p dir="auto" style={{whiteSpace:"pre-line"}}>{c.notes}</p>}</details>
+                              <small>
+                                {c.suspended
+                                  ? "En pause"
+                                  : new Date(c.dueAt).toLocaleDateString("fr-FR")}
+                              </small>
+                            </div>
+                            <div className="row wrap"><ChunkAudio text={c.front} id={"saved:" + c.id} speech={speech} compact /><IconButton name="edit" label="Modifier le chunk" onClick={() => edit(c)}/><button className="text-button" onClick={()=>{
+                              if(window.confirm("Supprimer ce chunk pour tous les appareils ?"))set(s=>({...s,cards:s.cards.filter(card=>card.id!==c.id)}));
+                            }}>Supprimer</button></div>
+                          </div>
+                        ))}
+                      </section>
+                    </>}
                   </>
                 )}
               </section>}
@@ -667,10 +677,11 @@ function Workspace({ session, changeAccount }) {
       {editor && (
         <CardEditor
           apiKey={apiKey}
+          speech={speech}
           level={state.level || "A2"}
           card={editor}
-          onClose={() => edit(null)}
-          onSave={save}
+          onClose={() => { speech.stop(); edit(null); }}
+          onSave={card => { speech.stop(); save(card); }}
         />
       )}
     </div>

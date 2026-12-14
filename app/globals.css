@@ -559,3 +559,31 @@
   .grammar-quiz .button { min-height:46px; }
   .bottom-nav button { min-width:0; font-size:clamp(10px,3vw,13px); }
 }
+
+.chunk-library h2, .chunk-library > .caption { margin:0; }
+.chunk-views, .chunk-filters { display:grid; gap:8px; }
+.chunk-views { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.chunk-filters { grid-template-columns:minmax(0,1fr) minmax(0,0.65fr); }
+.chunk-views .button { justify-content:center; white-space:normal; }
+.chunk-filters input, .chunk-filters select { width:100%; min-width:0; font-size:16px; }
+.chunk-results { display:grid; gap:8px; }
+.chunk-entry { border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+.chunk-entry > summary { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:10px 14px; list-style:none; }
+.chunk-entry > summary::-webkit-details-marker { display:none; }
+.chunk-entry > summary:focus-visible { outline-offset:-3px; }
+.chunk-entry > summary > span { display:grid; gap:2px; }
+.chunk-entry > summary small { color:var(--muted); font-weight:500; }
+.chunk-entry[open] > summary { background:var(--blue-soft); }
+.chunk-entry[open] > summary svg { transform:rotate(180deg); }
+.chunk-detail { display:grid; gap:10px; padding:14px; overflow-wrap:anywhere; }
+.chunk-detail p, .chunk-details-list, .chunk-details-list dd { margin:0; }
+.chunk-detail > .button { justify-self:start; }
+.chunk-example { font-weight:700; }
+.chunk-meaning { line-height:1.65; font-size:1.05rem; text-align:start; }
+.chunk-details-list { display:grid; gap:8px; padding-block:10px; border-block:1px solid var(--line); }
+.chunk-details-list dt { font-weight:700; }
+.chunk-details-list dd { line-height:1.65; text-align:right; }
+.chunk-practice { display:grid; gap:8px; }
+.chunk-practice .field-help { display:block; }
+.chunk-audio .icon-button { min-width:44px; min-height:44px; }
+@media(max-width:540px) { .chunk-filters { grid-template-columns:minmax(0,1fr); } }
