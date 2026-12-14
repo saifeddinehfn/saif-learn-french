@@ -579,7 +579,8 @@
 .chunk-detail p, .chunk-details-list, .chunk-details-list dd { margin:0; }
 .chunk-detail > .button { justify-self:start; }
 .chunk-example { font-weight:700; }
-.chunk-meaning { line-height:1.65; font-size:1.05rem; text-align:start; }
+.chunk-guidance > summary { display:flex; align-items:center; gap:7px; min-height:44px; }
+.chunk-guidance > summary::-webkit-details-marker { display:none; }
 .chunk-details-list { display:grid; gap:8px; padding-block:10px; border-block:1px solid var(--line); }
 .chunk-details-list dt { font-weight:700; }
 .chunk-details-list dd { line-height:1.65; text-align:right; }
