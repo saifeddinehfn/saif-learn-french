@@ -9,7 +9,7 @@ import {
   ProgressRing,
   Recorder,
 } from "../components/ui";
-import ChunkModels, { ChunkAudio } from "../components/ChunkModels";
+import ChunkModels, { ChunkAudio, ChunkGuidance } from "../components/ChunkModels";
 import { CardEditor } from "../components/CardEditor";
 import GeminiSettings from "../components/GeminiSettings";
 import { Listening } from "../components/Listening";
@@ -105,13 +105,10 @@ function DeckReview({ speech, cards, now, onRate, onAdd }) {
       <Pill>{queue.length} à revoir</Pill>
       <h3 lang="fr">{card.front}</h3>
       <ChunkAudio text={card.front} speech={speech} />
-      <p>Vous souvenez-vous du sens de cette expression ?</p>
+      <p>Dans quelle situation utiliseriez-vous cette expression ?</p>
       {shown === card.id ? (
         <>
-          <h2 lang="ar" dir="rtl">{card.back}</h2>
-          <p className="chunk-usage" dir="auto">
-            {card.notes}
-          </p>
+          <ChunkGuidance notes={card.notes} />
 
           <div className="row wrap">
             {Object.entries({
@@ -154,8 +151,9 @@ function ChunkImport({ cards, onImport, level }) {
       const seen = new Set(cards.map(cardFingerprint));
       const next = [];
       for (const item of data) {
-        if (!item || typeof item.front !== "string" || typeof item.back !== "string") throw Error("Chaque carte doit avoir front et back.");
-        const card = createCard({ front: item.front, back: item.back, notes: item.notes, level });
+        if (!item || typeof item.front !== "string" || (item.back != null && typeof item.back !== "string"))
+          throw Error("Chaque carte doit avoir une phrase dans front.");
+        const card = createCard({ front: item.front, back: item.back || item.front, notes: item.notes, level });
         const key = cardFingerprint(card);
         if (!seen.has(key)) { seen.add(key); next.push(card); }
       }
@@ -165,14 +163,14 @@ function ChunkImport({ cards, onImport, level }) {
   }
   return <details className="panel routine-stack">
     <summary>Importer plusieurs chunks</summary>
-    <label>Cartes JSON (front, back, notes)
+    <label>Cartes JSON (front, notes)
       <textarea rows={6} value={raw} onChange={e => { setRaw(e.target.value); setPreview(null); setError(""); }} />
     </label>
     <Button onClick={inspect} disabled={!raw.trim()}>Vérifier les cartes</Button>
     {error && <p role="alert">{error}</p>}
     {preview && <div className="routine-stack">
       <p>{preview.length} nouvelles cartes (doublons ignorés).</p>
-      {preview.map(c => <div key={c.id}><strong>{c.front}</strong><p dir="auto">{c.back}</p>{c.notes && <small>{c.notes}</small>}</div>)}
+      {preview.map(c => <div key={c.id}><strong>{c.front}</strong>{c.notes && <ChunkGuidance notes={c.notes} />}</div>)}
       <Button disabled={!preview.length} onClick={() => { onImport(preview); setPreview(null); setRaw(""); }}>Ajouter les cartes</Button>
     </div>}
   </details>;
@@ -601,7 +599,7 @@ function Workspace({ session, changeAccount }) {
                       ))}
                     </div>
                     {speech.error && <p role="alert">{speech.error}</p>}
-                    {chunkView === "explore" && <ChunkModels cards={state.cards} level={state.level || "A2"} set={set} speech={speech} />}
+                    {chunkView === "explore" && <ChunkModels cards={state.cards} set={set} speech={speech} />}
                     {chunkView === "review" && <section className="panel routine-stack">{review}</section>}
                     {chunkView === "saved" && <>
                       <ChunkImport cards={state.cards} level={state.level || "A2"} onImport={incoming => {
@@ -623,7 +621,7 @@ function Workspace({ session, changeAccount }) {
                           <div className="routine-heading chunk-row" key={c.id}>
                             <div>
                               <strong>{c.front}</strong>
-                              <details><summary><Icon name="eye" size={16}/> Voir le sens</summary><p lang="ar" dir="rtl">{c.back}</p>{c.notes && <p dir="auto" style={{whiteSpace:"pre-line"}}>{c.notes}</p>}</details>
+                              <details><summary><Icon name="eye" size={16}/> Voir le sens</summary><ChunkGuidance notes={c.notes} /></details>
                               <small>
                                 {c.suspended
                                   ? "En pause"

@@ -80,12 +80,24 @@ async function run() {
     assert.match(document.body.textContent, /Votre première expression/);
     await (await find("Explorer")).click();
     await (await find("Modèles à compléter")).click();
+    const search = document.querySelector('input[type="search"]');
+    const setInput = (input, value) => {
+      Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set.call(input, value);
+      input.dispatchEvent(new window.Event("input", { bubbles: true }));
+    };
+    setInput(search, "Je viens de rentrer");
+    await new Promise(r => setTimeout(r, 30));
     const match = [...document.querySelectorAll(".chunk-entry")].find(entry =>
       entry.querySelector("summary").textContent.includes("Je viens de"));
     assert.ok(match);
     match.open = true;
-    assert.match(match.textContent, /عدتُ للتوّ/);
-    assert.match(match.textContent, /passé récent/);
+    const guidance = match.querySelector(".chunk-guidance");
+    assert.equal(guidance.open, false);
+    assert.match(guidance.textContent, /Voir le sens/);
+    guidance.open = true;
+    assert.doesNotMatch(match.textContent, /عدتُ للتوّ/);
+    for (const heading of ["متى تستعملها؟", "كيف تستعملها؟", "الزمن", "passé récent"])
+      assert.ok(guidance.textContent.includes(heading), heading);
     await (await find("Lent")).click();
     await new Promise(r => setTimeout(r, 30));
     await (await find("Répéter ×3")).click();
@@ -93,8 +105,7 @@ async function run() {
     assert.deepEqual(audioRequests, ["Je viens de rentrer."]);
     assert.deepEqual(audioRates, [0.72, 1, 1, 1]);
     const input = match.querySelector("input");
-    Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set.call(input, "arriver");
-    input.dispatchEvent(new window.Event("input", { bubbles: true }));
+    setInput(input, "arriver");
     await new Promise(r => setTimeout(r, 30));
     assert.match(match.textContent, /Je viens d’arriver\./);
     [...match.querySelectorAll("button")].find(button => button.textContent === "Ajouter aux révisions").click();

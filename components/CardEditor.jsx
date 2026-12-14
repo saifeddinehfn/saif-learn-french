@@ -1,15 +1,15 @@
 "use client";
 import { useState } from "react";
 import { generate } from "../lib/gemini.mjs";
-import { chunkNotes } from "../lib/everyday-chunks.mjs";
+import { chunkNotes, readChunkNotes } from "../lib/chunk-guidance.mjs";
 import { ChunkAudio } from "./ChunkModels";
 import { createCard } from "../lib/learning.mjs";
 import { Button, Sheet, Recorder, IconButton } from "./ui";
 const LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"];
 export function CardEditor({ card, onSave, onClose, apiKey, speech, level = "A2" }) {
   const [front, setFront] = useState(card?.front || ""),
-    [back, setBack] = useState(card?.back || ""),
-    [notes, setNotes] = useState(card?.notes || ""),
+    [guidance, setGuidance] = useState(() => readChunkNotes(card?.notes)),
+    [legacyNotes, setLegacyNotes] = useState(() => readChunkNotes(card?.notes).previous || ""),
     [cardLevel, setCardLevel] = useState(card?.level || level),
     [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -32,8 +32,7 @@ export function CardEditor({ card, onSave, onClose, apiKey, speech, level = "A2"
       );
       setTranscript(blob ? r.transcript : "");
       setFront(r.corrected);
-      setBack(r.translation);
-      setNotes(chunkNotes({ usage: r.usageAr, how: r.howAr, time: r.timeAr, front: r.example }));
+      setGuidance({ usage: r.usageAr, how: r.howAr, time: r.timeAr });
     } catch (e) {
       setError(e.message);
     } finally {
@@ -43,6 +42,8 @@ export function CardEditor({ card, onSave, onClose, apiKey, speech, level = "A2"
   function save(e) {
     e.preventDefault();
     try {
+      const notes = chunkNotes(guidance, legacyNotes);
+      const back = card?.back && card.back !== card.front ? card.back : front;
       onSave(createCard({ ...card, front, back, notes, level: cardLevel }));
     } catch (err) {
       setError(err.message);
@@ -66,7 +67,7 @@ export function CardEditor({ card, onSave, onClose, apiKey, speech, level = "A2"
           </select>
         </label>
         <p className="caption">
-          Saisissez une expression. Gemini propose une phrase naturelle, le sens en arabe standard et des conseils d’usage.
+          Saisissez une expression. Gemini propose une phrase naturelle et explique son usage, sa construction et son temps en arabe standard.
         </p>
         <div className="row wrap" style={{justifyContent:"space-between"}}><strong>Français</strong><IconButton name="mic" label="Ajouter un chunk par enregistrement" aria-expanded={showMic} onClick={() => setShowMic(v => !v)} disabled={busy}/></div>
         {showMic && (
@@ -114,30 +115,23 @@ export function CardEditor({ card, onSave, onClose, apiKey, speech, level = "A2"
         </Button>
         {front.trim() && !busy && <ChunkAudio id="card-editor" text={front} speech={speech} />}
         {speech.error && <p className="notice error" role="alert">{speech.error}</p>}
-        <label>
-          Sens en arabe standard
-          <textarea
-            required
-            dir="auto"
-            maxLength={5000}
-            rows={3}
-            value={back}
-            onChange={(e) => setBack(e.target.value)}
-            placeholder="أودّ حجز موعد."
-          />
-        </label>
-        <label>
-          Usage, construction et temps{" "}
-          <span className="field-help">Facultatif</span>
-          <textarea
-            dir="auto"
-            maxLength={8000}
-            rows={10}
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            placeholder="تُستعمل هذه العبارة لطلب موعد بأدب."
-          />
-        </label>
+        {[
+          ["usage", "Quand l’employer ?"],
+          ["how", "Comment l’employer ?"],
+          ["time", "Quel temps employer ?"],
+        ].map(([field, label]) => (
+          <label key={field}>
+            {label}
+            <textarea dir="auto" maxLength={2000} rows={2} disabled={busy}
+              value={guidance[field] || ""}
+              onChange={e => setGuidance(values => ({ ...values, [field]: e.target.value }))} />
+          </label>
+        ))}
+        {legacyNotes && <details>
+          <summary>Notes précédentes</summary>
+          <textarea aria-label="Notes précédentes" dir="auto" maxLength={8000} rows={4}
+            value={legacyNotes} onChange={e => setLegacyNotes(e.target.value)} />
+        </details>}
         {error && (
           <p className="notice error" role="alert">
             {error}
