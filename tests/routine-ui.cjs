@@ -17,8 +17,27 @@ async function run() {
         value: key === "window" ? dom.window : dom.window[key],
       });
     window.scrollTo = () => {};
+    localStorage.setItem("saif-gemini-key", "mock-key");
+    const audioRequests = [], audioRates = [];
+    window.AudioContext = class {
+      resume() { return Promise.resolve(); }
+      close() { return Promise.resolve(); }
+      decodeAudioData(buffer) { return Promise.resolve(buffer); }
+      createBufferSource() {
+        return {
+          playbackRate: { value: 1 }, connect() {}, stop() {},
+          start() { audioRates.push(this.playbackRate.value); queueMicrotask(() => this.onended()); },
+        };
+      }
+    };
     let stored = {version:1,state:{start:"2026-12-10",days:{},cards:[],clock:{id:"reading"},help:true}};
     globalThis.fetch = async (path, options={}) => {
+      if (path === "https://generativelanguage.googleapis.com/v1beta/interactions") {
+        audioRequests.push(JSON.parse(options.body).input[0].content[0].text);
+        return Response.json({ steps: [{ type: "model_output", content: [
+          { type: "audio", mime_type: "audio/wav", data: "UklGRg==" },
+        ] }] });
+      }
       if(path!=="/api/share/progress")throw Error("Unexpected URL");
       if(options.method==="PUT") {
         const {state}=JSON.parse(options.body);stored={state,version:stored.version+1};
@@ -56,7 +75,33 @@ async function run() {
     await find("Reprendre");
     await (await find("Mes chunks")).click();
     await find("Ajouter un chunk");
+    await (await find("Réviser")).click();
+    await find("Ajouter un chunk");
     assert.match(document.body.textContent, /Votre première expression/);
+    await (await find("Explorer")).click();
+    await (await find("Modèles à compléter")).click();
+    const match = [...document.querySelectorAll(".chunk-entry")].find(entry =>
+      entry.querySelector("summary").textContent.includes("Je viens de"));
+    assert.ok(match);
+    match.open = true;
+    assert.match(match.textContent, /عدتُ للتوّ/);
+    assert.match(match.textContent, /passé récent/);
+    await (await find("Lent")).click();
+    await new Promise(r => setTimeout(r, 30));
+    await (await find("Répéter ×3")).click();
+    await new Promise(r => setTimeout(r, 30));
+    assert.deepEqual(audioRequests, ["Je viens de rentrer."]);
+    assert.deepEqual(audioRates, [0.72, 1, 1, 1]);
+    const input = match.querySelector("input");
+    Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set.call(input, "arriver");
+    input.dispatchEvent(new window.Event("input", { bubbles: true }));
+    await new Promise(r => setTimeout(r, 30));
+    assert.match(match.textContent, /Je viens d’arriver\./);
+    [...match.querySelectorAll("button")].find(button => button.textContent === "Ajouter aux révisions").click();
+    await find("Dans mes révisions");
+    await (await find("Mes cartes")).click();
+    await find("Supprimer");
+    assert.match(document.body.textContent, /Je viens de rentrer\./);
     for (const nav of document.querySelectorAll("nav")) {
       assert.deepEqual([...nav.querySelectorAll("button")].map(b => b.textContent),
         ["Écoute", "Shadowing", "Mes chunks", "Règles"]);

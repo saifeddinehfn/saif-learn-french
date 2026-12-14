@@ -1,11 +1,12 @@
 "use client";
-import { useState, useEffect } from "react";
-import SpeedAudio from "./SpeedAudio";
-import { generate, narrate } from "../lib/gemini.mjs";
+import { useState } from "react";
+import { generate } from "../lib/gemini.mjs";
+import { chunkNotes } from "../lib/everyday-chunks.mjs";
+import { ChunkAudio } from "./ChunkModels";
 import { createCard } from "../lib/learning.mjs";
 import { Button, Sheet, Recorder, IconButton } from "./ui";
 const LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"];
-export function CardEditor({ card, onSave, onClose, apiKey, level = "A2" }) {
+export function CardEditor({ card, onSave, onClose, apiKey, speech, level = "A2" }) {
   const [front, setFront] = useState(card?.front || ""),
     [back, setBack] = useState(card?.back || ""),
     [notes, setNotes] = useState(card?.notes || ""),
@@ -14,10 +15,7 @@ export function CardEditor({ card, onSave, onClose, apiKey, level = "A2" }) {
   const [busy, setBusy] = useState(false);
   const [recording, setRecording] = useState(null);
   const [showMic, setShowMic] = useState(false);
-  const [audio,setAudio]=useState(null);
-  const [audioBusy,setAudioBusy]=useState(false);
-  useEffect(()=>()=>{if(audio) URL.revokeObjectURL(audio.url)},[audio]);
-  async function pronounce(text=front){setAudioBusy(true);setError("");try{const blob=await narrate(apiKey,text);setAudio({text,url:URL.createObjectURL(blob)});}catch(e){setError(e.message)}finally{setAudioBusy(false)}}
+  const [transcript, setTranscript] = useState("");
   async function explain(blob) {
     setBusy(true);
     setError("");
@@ -32,11 +30,10 @@ export function CardEditor({ card, onSave, onClose, apiKey, level = "A2" }) {
         },
         blob,
       );
-      if (blob) setFront(r.transcript);
-      else if (r.corrected) setFront(r.corrected);
+      setTranscript(blob ? r.transcript : "");
+      setFront(r.corrected);
       setBack(r.translation);
-      setNotes(["Contexte d’utilisation", r.usageFr, r.usageAr, "Construction de la phrase · بناء الجملة", r.example].join("\n\n"));
-      await pronounce(blob ? r.transcript : (r.corrected || front));
+      setNotes(chunkNotes({ usage: r.usageAr, how: r.howAr, time: r.timeAr, front: r.example }));
     } catch (e) {
       setError(e.message);
     } finally {
@@ -69,8 +66,7 @@ export function CardEditor({ card, onSave, onClose, apiKey, level = "A2" }) {
           </select>
         </label>
         <p className="caption">
-          Écrivez ou dictez votre expression avec le clavier. Gemini propose une
-          traduction et des exemples d’usage modifiables.
+          Saisissez une expression. Gemini propose une phrase naturelle, le sens en arabe standard et des conseils d’usage.
         </p>
         <div className="row wrap" style={{justifyContent:"space-between"}}><strong>Français</strong><IconButton name="mic" label="Ajouter un chunk par enregistrement" aria-expanded={showMic} onClick={() => setShowMic(v => !v)} disabled={busy}/></div>
         {showMic && (
@@ -89,10 +85,11 @@ export function CardEditor({ card, onSave, onClose, apiKey, level = "A2" }) {
               tone="secondary"
               onClick={() => explain(recording)}
             >
-              Transcrire et traduire mon enregistrement
+              Transcrire et reformuler
             </Button>
           </div>
         )}
+        {transcript && <p className="caption" lang="fr">Transcription · {transcript}</p>}
         <label>
           La phrase en français
           <textarea
@@ -113,12 +110,12 @@ export function CardEditor({ card, onSave, onClose, apiKey, level = "A2" }) {
           onClick={() => explain(null)}
           disabled={busy || !front.trim()}
         >
-          {busy ? "Analyse et audio…" : "Traduire et expliquer avec Gemini"}
+          {busy ? "Analyse…" : "Reformuler et expliquer"}
         </Button>
-        <Button icon="volume" tone="ghost" disabled={audioBusy || busy || !front.trim()} onClick={()=>pronounce()}>{audioBusy?"Audio en cours…":"Écouter le chunk"}</Button>
-        {audio?.text===front && <SpeedAudio controls src={audio.url} style={{width:"100%"}}/>}
+        {front.trim() && !busy && <ChunkAudio id="card-editor" text={front} speech={speech} />}
+        {speech.error && <p className="notice error" role="alert">{speech.error}</p>}
         <label>
-          Traduction en arabe standard
+          Sens en arabe standard
           <textarea
             required
             dir="auto"
@@ -130,7 +127,7 @@ export function CardEditor({ card, onSave, onClose, apiKey, level = "A2" }) {
           />
         </label>
         <label>
-          Contexte et construction de la phrase · FR / العربية{" "}
+          Usage, construction et temps{" "}
           <span className="field-help">Facultatif</span>
           <textarea
             dir="auto"
@@ -138,7 +135,7 @@ export function CardEditor({ card, onSave, onClose, apiKey, level = "A2" }) {
             rows={10}
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            placeholder="Une expression polie pour appeler un cabinet."
+            placeholder="تُستعمل هذه العبارة لطلب موعد بأدب."
           />
         </label>
         {error && (
