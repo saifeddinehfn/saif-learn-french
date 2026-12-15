@@ -11,7 +11,7 @@ import {
 } from "../components/ui";
 import ChunkModels, { ChunkAudio, ChunkGuidance } from "../components/ChunkModels";
 import { CardEditor } from "../components/CardEditor";
-import GeminiSettings from "../components/GeminiSettings";
+import { Sheet } from "../components/ui";
 import { Listening } from "../components/Listening";
 import Grammar from "../components/Grammar";
 import { completedRules, dailyRule, recordRule, visitGrammar } from "../lib/grammar.mjs";
@@ -217,15 +217,15 @@ function Workspace({ session, changeAccount }) {
   const [editor, edit] = useState(null),
     [error, warn] = useState(""),
     [notice, notify] = useState("");
-  const [apiKey, setKey] = useState(""),
-    [settings, showSettings] = useState(false);
-  const [provider, setProvider] = useState("ChatGPT");
-  const chatGPT = provider === "ChatGPT";
-  const speech = useSpeech(chatGPT ? "" : apiKey);
+  const [settings, showSettings] = useState(false);
+  const speech = useSpeech();
   const done = useMemo(() => completedRules(state.days), [state.days]);
   useEffect(() => {
-    try { if (localStorage.getItem("saif-provider") === "Gemini") setProvider("Gemini"); } catch {}
-    try {setKey(localStorage.getItem("saif-gemini-key") || "");} catch {}
+    // Remove the retired integration's local settings without touching learning data.
+    try {
+      localStorage.removeItem("saif-gemini-key");
+      localStorage.removeItem("saif-provider");
+    } catch {}
     const interval=setInterval(()=>tick(Date.now()),500);
     navigator.serviceWorker?.register("/sw.js").catch(()=>{});
     return ()=>clearInterval(interval);
@@ -377,10 +377,10 @@ function Workspace({ session, changeAccount }) {
           <div className="topbar-caption">VOTRE FRANÇAIS, AU QUOTIDIEN</div>
           <Button
             tone="secondary"
-            icon="settings"
+            icon="spark"
             onClick={() => showSettings(true)}
           >
-            {provider}
+            ChatGPT
           </Button>
           <button
             className="arabic-toggle"
@@ -572,8 +572,7 @@ function Workspace({ session, changeAccount }) {
               {id !== "grammar" && <section className="panel routine-stack" key={id}>
                 {["input", "shadow"].includes(id) && (
                   <>
-                    <Listening key={provider} chatGPT={chatGPT}
-                      apiKey={apiKey}
+                    <Listening
                       level={state.level || "A2"}
                       notes={notes}
                       note={note}
@@ -678,23 +677,18 @@ function Workspace({ session, changeAccount }) {
         {navigate()}
       </nav>
       {settings && (
-        <GeminiSettings provider={provider} onProvider={name => {
-          localStorage.setItem("saif-provider", name);
-          speech.stop();
-          setProvider(name);
-        }}
-          apiKey={apiKey}
-          onClose={() => showSettings(false)}
-          onSave={(value) => {
-            if (value) { localStorage.setItem("saif-gemini-key", value); navigator.storage?.persist?.().catch(()=>{}); }
-            else localStorage.removeItem("saif-gemini-key");
-            setKey(value);
-          }}
-        />
+        <Sheet title="Pratiquer avec ChatGPT" onClose={() => showSettings(false)}>
+          <div className="routine-stack">
+            <p>Dans Mes chunks, ouvre une carte ou écris une phrase. Dans Écoute, choisis un sujet. Utilise le bouton ChatGPT pour préparer ta demande.</p>
+            <p>Sur ordinateur, dans le navigateur intégré de ChatGPT, demande « Lis l’exercice de français et remplis le brouillon avec les outils du site » si ces outils sont disponibles.</p>
+            <p>Sur mobile ou dans un autre navigateur, copie la consigne, colle-la dans ChatGPT puis colle sa réponse dans le brouillon. Vérifie la proposition avant de l’appliquer.</p>
+            <small>Aucune clé API à fournir. La lecture utilise les sons déjà enregistrés ou la voix de l’appareil.</small>
+            <a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">Ouvrir ChatGPT ↗</a>
+          </div>
+        </Sheet>
       )}
       {editor && (
-        <CardEditor chatGPT={chatGPT}
-          apiKey={apiKey}
+        <CardEditor
           speech={speech}
           level={state.level || "A2"}
           card={editor}

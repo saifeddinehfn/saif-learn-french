@@ -1,3 +1,4 @@
+import { encodeWav } from "../lib/voice.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { exercise, parseDraft } from "../lib/chatgpt.mjs";
@@ -18,3 +19,12 @@ test("Single-field answers also accept plain text", () => {
     assert.throws(() => parseDraft(spec, "a".repeat(10001)));
   }
 });
+
+test("voice recordings are encoded as mono 16-bit WAV", async () => {
+  const b = await encodeWav(new Float32Array([0, -1, 1]), 16000).arrayBuffer();
+  const v = new DataView(b);
+  assert.equal(v.getUint32(24, true), 16000);
+  assert.equal(v.getUint32(40, true), 6);
+  assert.equal(v.getInt16(46, true), -32768);
+});
+

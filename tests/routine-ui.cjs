@@ -21,33 +21,19 @@ async function run() {
     window.HTMLDialogElement.prototype.close = function () { this.open = false; };
     globalThis.requestAnimationFrame = fn => setTimeout(fn, 0);
     globalThis.cancelAnimationFrame = clearTimeout;
-    localStorage.setItem("saif-provider", "Gemini");
-    localStorage.setItem("saif-gemini-key", "mock-key");
-    const audioRequests = [], audioRates = [];
-    window.AudioContext = class {
-      resume() { return Promise.resolve(); }
-      close() { return Promise.resolve(); }
-      decodeAudioData(buffer) { return Promise.resolve(buffer); }
-      createBufferSource() {
-        return {
-          playbackRate: { value: 1 }, connect() {}, stop() {},
-          start() { audioRates.push(this.playbackRate.value); queueMicrotask(() => this.onended()); },
-        };
+    const audioRates = [];
+    window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } };
+    window.speechSynthesis = {
+      getVoices: () => [{lang:"fr-FR", voiceURI:"test"}],
+      addEventListener() {}, removeEventListener() {}, cancel() {},
+      speak(utterance) {
+        assert.equal(utterance.text, "Je viens de rentrer.");
+        audioRates.push(utterance.rate);
+        queueMicrotask(() => utterance.onend());
       }
     };
     let stored = {version:1,state:{start:"2026-12-10",days:{},cards:[],clock:{id:"reading"},help:true}};
     globalThis.fetch = async (path, options={}) => {
-      if (path.endsWith(":generateContent")) {
-        const request = JSON.parse(options.body);
-        assert.deepEqual(request.generationConfig.responseSchema.required, ["pronunciation"]);
-        return Response.json({candidates:[{content:{parts:[{text:JSON.stringify({pronunciation:"/ʒə vjɛ̃ də ʁɑ̃.tʁe/"})}]}}]});
-      }
-      if (path === "https://generativelanguage.googleapis.com/v1beta/interactions") {
-        audioRequests.push(JSON.parse(options.body).input[0].content[0].text);
-        return Response.json({ steps: [{ type: "model_output", content: [
-          { type: "audio", mime_type: "audio/wav", data: "UklGRg==" },
-        ] }] });
-      }
       if(path!=="/api/share/progress")throw Error("Unexpected URL");
       if(options.method==="PUT") {
         const {state}=JSON.parse(options.body);stored={state,version:stored.version+1};
@@ -112,7 +98,6 @@ async function run() {
     await new Promise(r => setTimeout(r, 30));
     await (await find("Répéter ×3")).click();
     await new Promise(r => setTimeout(r, 30));
-    assert.deepEqual(audioRequests, ["Je viens de rentrer."]);
     assert.deepEqual(audioRates, [0.72, 1, 1, 1]);
     const input = match.querySelector("input");
     setInput(input, "arriver");
@@ -136,31 +121,12 @@ async function run() {
     assert.doesNotMatch(document.body.textContent, /Je viens de rentrer/);
     await (await find("Tous les niveaux (1)")).click();
     await find("Supprimer");
-    document.querySelector('[aria-label="Modifier le chunk"]').click();
-    await (await find("Générer la prononciation audio")).click();
-    await new Promise(r => setTimeout(r, 60));
-    assert.deepEqual(audioRequests, ["Je viens de rentrer.", "Je viens de rentrer."]);
-    await (await find("Générer la phonétique")).click();
-    await new Promise(r => setTimeout(r, 60));
-    assert.match(document.querySelector("dialog").textContent, /Prononciation écrite/);
-    await (await find("Enregistrer la carte")).click();
-    await new Promise(r => setTimeout(r, 60));
-    assert.match(document.body.textContent, /ʒə vjɛ̃/);
-    assert.match(document.body.textContent, /passé récent/);
     const tools = new Map();
     document.modelContext = {registerTool(tool, {signal}) {
       tools.set(tool.name, tool);
       signal.addEventListener("abort", () => tools.delete(tool.name));
     }};
-    await (await find("Gemini")).click();
-    await find("Utiliser Gemini");
-    const provider = document.querySelector("dialog select");
-    provider.value = "ChatGPT";
-    provider.dispatchEvent(new window.Event("change", { bubbles:true }));
-    await (await find("Utiliser ChatGPT")).click();
     await find("ChatGPT");
-    assert.equal(localStorage.getItem("saif-provider"), "ChatGPT");
-    assert.equal(localStorage.getItem("saif-gemini-key"), "mock-key");
     document.querySelector('[aria-label="Modifier le chunk"]').click();
     await (await find("Corriger et expliquer avec ChatGPT")).click();
     await find("Copier la consigne");
@@ -181,8 +147,20 @@ async function run() {
     document.querySelector('dialog [aria-label="Fermer"]').click();
     await pause();
     assert.match(document.body.textContent, /Je viens de rentrer/);
-    assert.equal(audioRequests.length,2);
     delete document.modelContext;
+    document.querySelector('[aria-label="Modifier le chunk"]').click();
+    await (await find("Phonétique seule")).click();
+    await find("Copier la consigne");
+    const field = document.querySelector('textarea[placeholder^="Colle ici"]');
+    Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, "value").set.call(field, "/ʒə vjɛ̃/");
+    field.dispatchEvent(new window.Event("input", { bubbles:true }));
+    await pause();
+    await (await find("Appliquer à la carte")).click();
+    await pause();
+    await (await find("Enregistrer la carte")).click();
+    await pause();
+    assert.match(document.body.textContent, /ʒə vjɛ̃/);
+    assert.match(document.body.textContent, /passé récent/);
 
     await (await find("B1 (0)")).click();
     await new Promise(r => setTimeout(r, 35));
@@ -243,6 +221,26 @@ async function run() {
     await (await find("Continuer A1")).click();
     await new Promise(r => setTimeout(r, 35));
     assert.equal(document.querySelector(".grammar h2").textContent, "Les pronoms sujets");
+    await (await find("Écoute")).click();
+    await find("Préparer le texte avec ChatGPT");
+    const topicInput = document.querySelector("textarea[placeholder*='changement']");
+    const typeText = (field, value) => {
+      Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype,"value").set.call(field, value);
+      field.dispatchEvent(new window.Event("input", { bubbles:true }));
+    };
+    typeText(topicInput, "Une journée à Rabat");
+    await pause();
+    await (await find("Préparer le texte avec ChatGPT")).click();
+    await find("Copier la consigne");
+    typeText(document.querySelector('textarea[placeholder^="Colle ici"]'), "Un matin à Rabat, je suis sorti.");
+    await pause();
+    await (await find("Utiliser et synchroniser le texte")).click();
+    await pause();
+    assert.match(document.body.textContent,/Un matin à Rabat/);
+    await (await find("Shadowing")).click();
+    await pause();
+    assert.match(document.body.textContent,/Un matin à Rabat/);
+    assert.ok(await find("Voix de l’appareil"));
     root.unmount();
   } finally {
     dom.window.close();
