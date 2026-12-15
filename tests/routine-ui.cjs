@@ -21,6 +21,7 @@ async function run() {
     window.HTMLDialogElement.prototype.close = function () { this.open = false; };
     globalThis.requestAnimationFrame = fn => setTimeout(fn, 0);
     globalThis.cancelAnimationFrame = clearTimeout;
+    localStorage.setItem("saif-provider", "Gemini");
     localStorage.setItem("saif-gemini-key", "mock-key");
     const audioRequests = [], audioRates = [];
     window.AudioContext = class {
@@ -146,6 +147,43 @@ async function run() {
     await new Promise(r => setTimeout(r, 60));
     assert.match(document.body.textContent, /ʒə vjɛ̃/);
     assert.match(document.body.textContent, /passé récent/);
+    const tools = new Map();
+    document.modelContext = {registerTool(tool, {signal}) {
+      tools.set(tool.name, tool);
+      signal.addEventListener("abort", () => tools.delete(tool.name));
+    }};
+    await (await find("Gemini")).click();
+    await find("Utiliser Gemini");
+    const provider = document.querySelector("dialog select");
+    provider.value = "ChatGPT";
+    provider.dispatchEvent(new window.Event("change", { bubbles:true }));
+    await (await find("Utiliser ChatGPT")).click();
+    await find("ChatGPT");
+    assert.equal(localStorage.getItem("saif-provider"), "ChatGPT");
+    assert.equal(localStorage.getItem("saif-gemini-key"), "mock-key");
+    document.querySelector('[aria-label="Modifier le chunk"]').click();
+    await (await find("Corriger et expliquer avec ChatGPT")).click();
+    await find("Copier la consigne");
+    const pause = () => new Promise(r => setTimeout(r, 40));
+    await pause();
+    const prompt = tools.get("read_french_exercise").execute().content[0].text;
+    assert.match(prompt,/Je viens de rentrer/);
+    assert.doesNotMatch(prompt,/mock-key|passé récent/);
+    const inputDraft = tools.get("draft_french_answer");
+    inputDraft.execute({corrected:"Je rentre tout juste.", usage:"السياق", how:"التركيب", time:"الحاضر", pronunciation:"/ʒə/"});
+    await pause();
+    assert.equal(document.querySelector('dialog textarea[lang="fr"]').value, "Je viens de rentrer.");
+    await (await find("Appliquer à la carte")).click();
+    await pause();
+    assert.equal(document.querySelector('dialog textarea[lang="fr"]').value, "Je rentre tout juste.");
+    assert.equal(tools.size,0);
+    assert.throws(() => inputDraft.execute({}), /fermé/);
+    document.querySelector('dialog [aria-label="Fermer"]').click();
+    await pause();
+    assert.match(document.body.textContent, /Je viens de rentrer/);
+    assert.equal(audioRequests.length,2);
+    delete document.modelContext;
+
     await (await find("B1 (0)")).click();
     await new Promise(r => setTimeout(r, 35));
     assert.doesNotMatch(document.body.textContent, /Je viens de rentrer/);

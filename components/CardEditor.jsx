@@ -1,12 +1,13 @@
 "use client";
 import { useState } from "react";
+import ChatGPTDraft from "./ChatGPTDraft";
 import { generate } from "../lib/gemini.mjs";
 import { chunkNotes, readChunkNotes } from "../lib/chunk-guidance.mjs";
 import { ChunkAudio } from "./ChunkModels";
 import { createCard } from "../lib/learning.mjs";
 import { Button, Sheet, Recorder, IconButton } from "./ui";
 const LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"];
-export function CardEditor({ card, onSave, onClose, apiKey, speech, level = "A2" }) {
+export function CardEditor({ chatGPT, card, onSave, onClose, apiKey, speech, level = "A2" }) {
   const [front, setFront] = useState(card?.front || ""),
     [guidance, setGuidance] = useState(() => readChunkNotes(card?.notes)),
     [legacyNotes, setLegacyNotes] = useState(() => readChunkNotes(card?.notes).previous || ""),
@@ -84,10 +85,11 @@ export function CardEditor({ card, onSave, onClose, apiKey, speech, level = "A2"
           </select>
         </label>
         <p className="caption">
-          Saisissez une expression. Gemini propose une phrase naturelle et explique son usage, sa construction et son temps en arabe standard.
+          {chatGPT ? "Écris une phrase ou une idée. Prépare la demande, puis vérifie la proposition de ChatGPT avant d’enregistrer."
+            : "Saisissez une expression. Gemini propose une phrase naturelle et explique son usage, sa construction et son temps en arabe standard."}
         </p>
-        <div className="row wrap" style={{justifyContent:"space-between"}}><strong>Français</strong><IconButton name="mic" label="Ajouter un chunk par enregistrement" aria-expanded={showMic} onClick={() => setShowMic(v => !v)} disabled={busy}/></div>
-        {showMic && (
+        <div className="row wrap" style={{justifyContent:"space-between"}}><strong>Français</strong>{!chatGPT && <IconButton name="mic" label="Ajouter un chunk par enregistrement" aria-expanded={showMic} onClick={() => setShowMic(v => !v)} disabled={busy}/>}</div>
+        {!chatGPT && showMic && (
           <div className="routine-stack">
             <p>
               Prononcez une expression en français, puis arrêtez le micro. Vous
@@ -122,16 +124,24 @@ export function CardEditor({ card, onSave, onClose, apiKey, speech, level = "A2"
             placeholder="J’aimerais prendre rendez-vous."
           />
         </label>
-        <Button
+        {chatGPT ? <ChatGPTDraft text={front} level={cardLevel} onApply={result => {
+          speech.stop();
+          const { corrected, ...fields } = result;
+          if (corrected) setFront(corrected);
+          setSpokenText(corrected || front);
+          setGuidance(old => ({ ...old, ...fields }));
+          setError("");
+        }} /> : <Button
           tone="secondary"
           icon="spark"
           onClick={() => explain(null)}
           disabled={busy || phonetics || !front.trim()}
         >
           {busy ? "Analyse…" : "Reformuler et expliquer"}
-        </Button>
+        </Button>}
         {front.trim() && !busy && <ChunkAudio id="card-editor" text={front} speech={speech} />}
         <div className="stack-sm">
+          {chatGPT ? <small>Écoute la phrase avec la voix de l’appareil ou un son déjà enregistré.</small> : <>
           <strong>Prononciation · Gemini</strong>
           <div className="row wrap">
             <Button icon={speaking ? "stop" : "volume"} tone="secondary"
@@ -147,6 +157,7 @@ export function CardEditor({ card, onSave, onClose, apiKey, speech, level = "A2"
               onClick={transcribeSounds}>{phonetics ? "Transcription…" : "Générer la phonétique"}</Button>
           </div>
           <small>Gemini reçoit la phrase seule. Le son reste sur cet appareil. Enregistre la carte pour conserver la phonétique et les conseils en darija.</small>
+          </>}
           {guidance.pronunciation && spokenText !== front && <small role="status">Phrase modifiée. Régénère la phonétique avant d’enregistrer pour la garder.</small>}
           {guidance.pronunciation && spokenText === front && <label>Prononciation écrite
             <textarea dir="auto" rows={4} maxLength={2000} disabled={phonetics || busy}

@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import ChatGPTDraft from "./ChatGPTDraft";
 import SpeedAudio from "./SpeedAudio";
 import { Button } from "./ui";
 import { generate, narrate } from "../lib/gemini.mjs";
@@ -17,7 +18,7 @@ async function cacheSlot(text) {
     path: "/__audio/" + hash,
   };
 }
-export function Listening({ apiKey, notes, note, level, shadow, speech }) {
+export function Listening({ chatGPT, apiKey, notes, note, level, shadow, speech }) {
   const [busy, setBusy] = useState(""),
     [error, fail] = useState(""),
     [audio, setAudio] = useState(null);
@@ -92,12 +93,15 @@ export function Listening({ apiKey, notes, note, level, shadow, speech }) {
               placeholder="Par exemple, demander un changement d’horaire au travail"
             />
           </label>
-          <Button
+          {chatGPT ? <ChatGPTDraft text={notes.topic || ""} level={level} passage onApply={({passage}) => {
+            speech.stop();
+            note("excerpt", passage);
+          }} /> : <Button
             disabled={!!busy || !notes.topic?.trim()}
             onClick={() => produce(true)}
           >
             Créer le texte et l’audio avec Gemini
-          </Button>
+          </Button>}
         </>
       )}
       {busy && <p role="status">{busy}</p>}
@@ -107,11 +111,11 @@ export function Listening({ apiKey, notes, note, level, shadow, speech }) {
           key={url}
           controls
           src={url}
-          aria-label="Écouter la narration Gemini"
+          aria-label="Écouter la narration enregistrée"
         />
       )}
       <div className="row wrap">
-        {!url && (
+        {!chatGPT && !url && (
           <Button
             disabled={!!busy}
             tone="secondary"

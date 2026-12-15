@@ -219,9 +219,12 @@ function Workspace({ session, changeAccount }) {
     [notice, notify] = useState("");
   const [apiKey, setKey] = useState(""),
     [settings, showSettings] = useState(false);
-  const speech = useSpeech(apiKey);
+  const [provider, setProvider] = useState("ChatGPT");
+  const chatGPT = provider === "ChatGPT";
+  const speech = useSpeech(chatGPT ? "" : apiKey);
   const done = useMemo(() => completedRules(state.days), [state.days]);
   useEffect(() => {
+    try { if (localStorage.getItem("saif-provider") === "Gemini") setProvider("Gemini"); } catch {}
     try {setKey(localStorage.getItem("saif-gemini-key") || "");} catch {}
     const interval=setInterval(()=>tick(Date.now()),500);
     navigator.serviceWorker?.register("/sw.js").catch(()=>{});
@@ -377,7 +380,7 @@ function Workspace({ session, changeAccount }) {
             icon="settings"
             onClick={() => showSettings(true)}
           >
-            Gemini
+            {provider}
           </Button>
           <button
             className="arabic-toggle"
@@ -569,7 +572,7 @@ function Workspace({ session, changeAccount }) {
               {id !== "grammar" && <section className="panel routine-stack" key={id}>
                 {["input", "shadow"].includes(id) && (
                   <>
-                    <Listening
+                    <Listening key={provider} chatGPT={chatGPT}
                       apiKey={apiKey}
                       level={state.level || "A2"}
                       notes={notes}
@@ -675,7 +678,11 @@ function Workspace({ session, changeAccount }) {
         {navigate()}
       </nav>
       {settings && (
-        <GeminiSettings
+        <GeminiSettings provider={provider} onProvider={name => {
+          localStorage.setItem("saif-provider", name);
+          speech.stop();
+          setProvider(name);
+        }}
           apiKey={apiKey}
           onClose={() => showSettings(false)}
           onSave={(value) => {
@@ -686,7 +693,7 @@ function Workspace({ session, changeAccount }) {
         />
       )}
       {editor && (
-        <CardEditor
+        <CardEditor chatGPT={chatGPT}
           apiKey={apiKey}
           speech={speech}
           level={state.level || "A2"}
