@@ -51,6 +51,9 @@
           "class_name": "LearningAccount"
         }
       ]
+    },
+    "vars": {
+      "ISOLATED_PREVIEW": "1"
     }
   }
 }
