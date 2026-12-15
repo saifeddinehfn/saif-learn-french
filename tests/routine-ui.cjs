@@ -34,6 +34,15 @@ async function run() {
     };
     let stored = {version:1,state:{start:"2026-12-10",days:{},cards:[],clock:{id:"reading"},help:true}};
     globalThis.fetch = async (path, options={}) => {
+      if(path==="/api/generate") {
+        assert.equal(options.headers.Authorization,"Bearer demo-code-123456789");
+        const payload = JSON.parse(options.body);
+        assert.deepEqual(Object.keys(payload).sort(),["level","task","text"]);
+        if(payload.task==="passage") return Response.json({passage:"Un matin à Rabat, je suis sorti."});
+        assert.equal(payload.text,"Je viens de rentrer.");
+        if(payload.task==="pronunciation") return Response.json({pronunciation:"/ʒə vjɛ̃/"});
+        return Response.json({corrected:"Je rentre tout juste.",usage:"السياق",how:"التركيب",time:"الحاضر",pronunciation:"/ʒə/"});
+      }
       if(path!=="/api/share/progress")throw Error("Unexpected URL");
       if(options.method==="PUT") {
         const {state}=JSON.parse(options.body);stored={state,version:stored.version+1};
@@ -121,41 +130,24 @@ async function run() {
     assert.doesNotMatch(document.body.textContent, /Je viens de rentrer/);
     await (await find("Tous les niveaux (1)")).click();
     await find("Supprimer");
-    const tools = new Map();
-    document.modelContext = {registerTool(tool, {signal}) {
-      tools.set(tool.name, tool);
-      signal.addEventListener("abort", () => tools.delete(tool.name));
-    }};
+    const pause = () => new Promise(r => setTimeout(r, 50));
     await find("ChatGPT");
     document.querySelector('[aria-label="Modifier le chunk"]').click();
+    await pause();
+    const code = document.querySelector('dialog input[type=password]');
+    Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,"value").set.call(code, "demo-code-123456789");
+    code.dispatchEvent(new window.Event("input", { bubbles:true }));
+    await pause();
     await (await find("Corriger et expliquer avec ChatGPT")).click();
-    await find("Copier la consigne");
-    const pause = () => new Promise(r => setTimeout(r, 40));
-    await pause();
-    const prompt = tools.get("read_french_exercise").execute().content[0].text;
-    assert.match(prompt,/Je viens de rentrer/);
-    assert.doesNotMatch(prompt,/mock-key|passé récent/);
-    const inputDraft = tools.get("draft_french_answer");
-    inputDraft.execute({corrected:"Je rentre tout juste.", usage:"السياق", how:"التركيب", time:"الحاضر", pronunciation:"/ʒə/"});
-    await pause();
-    assert.equal(document.querySelector('dialog textarea[lang="fr"]').value, "Je viens de rentrer.");
-    await (await find("Appliquer à la carte")).click();
     await pause();
     assert.equal(document.querySelector('dialog textarea[lang="fr"]').value, "Je rentre tout juste.");
-    assert.equal(tools.size,0);
-    assert.throws(() => inputDraft.execute({}), /fermé/);
     document.querySelector('dialog [aria-label="Fermer"]').click();
     await pause();
     assert.match(document.body.textContent, /Je viens de rentrer/);
-    delete document.modelContext;
     document.querySelector('[aria-label="Modifier le chunk"]').click();
-    await (await find("Phonétique seule")).click();
-    await find("Copier la consigne");
-    const field = document.querySelector('textarea[placeholder^="Colle ici"]');
-    Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, "value").set.call(field, "/ʒə vjɛ̃/");
-    field.dispatchEvent(new window.Event("input", { bubbles:true }));
     await pause();
-    await (await find("Appliquer à la carte")).click();
+    await find("Générer la prononciation audio IA");
+    await (await find("Phonétique seule")).click();
     await pause();
     await (await find("Enregistrer la carte")).click();
     await pause();
@@ -222,7 +214,7 @@ async function run() {
     await new Promise(r => setTimeout(r, 35));
     assert.equal(document.querySelector(".grammar h2").textContent, "Les pronoms sujets");
     await (await find("Écoute")).click();
-    await find("Préparer le texte avec ChatGPT");
+    await find("Générer le texte avec ChatGPT");
     const topicInput = document.querySelector("textarea[placeholder*='changement']");
     const typeText = (field, value) => {
       Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype,"value").set.call(field, value);
@@ -230,11 +222,7 @@ async function run() {
     };
     typeText(topicInput, "Une journée à Rabat");
     await pause();
-    await (await find("Préparer le texte avec ChatGPT")).click();
-    await find("Copier la consigne");
-    typeText(document.querySelector('textarea[placeholder^="Colle ici"]'), "Un matin à Rabat, je suis sorti.");
-    await pause();
-    await (await find("Utiliser et synchroniser le texte")).click();
+    await (await find("Générer le texte avec ChatGPT")).click();
     await pause();
     assert.match(document.body.textContent,/Un matin à Rabat/);
     await (await find("Shadowing")).click();

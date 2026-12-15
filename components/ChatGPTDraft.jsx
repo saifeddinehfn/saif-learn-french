@@ -1,104 +1,84 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
-import { exercise, parseDraft } from "../lib/chatgpt.mjs";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "./ui";
 
-function Request({ spec, apply, close }) {
-  const [answer, setAnswer] = useState("");
+const storageKey = "french-ai-access";
+export default function ChatGPTDraft({ text, level, speech, passage = false, onApply }) {
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
   const [status, report] = useState("");
-  const [connected, ready] = useState(false);
-  const [error, fail] = useState("");
+  const active = useRef(null);
   useEffect(() => {
-    const context = document.modelContext || navigator.modelContext;
-    if (!context?.registerTool) return;
+    try { setCode(window.sessionStorage.getItem(storageKey) || ""); } catch {}
+  }, []);
+  useEffect(() => {
+    setBusy(false);
+    setError("");
+    report("");
+    return () => { active.current?.abort(); active.current = null; };
+  }, [text, level, passage]);
+
+  async function run(task) {
+    if (active.current) return;
     const controller = new AbortController();
-    const { signal } = controller;
-    const tools = [
-      {
-        name: "read_french_exercise",
-        description: "Read the French exercise explicitly prepared in this tab. No other cards are included.",
-        inputSchema: { type:"object", properties:{}, additionalProperties:false },
-        annotations: { readOnlyHint:true },
-        execute() {
-          if (signal.aborted) throw Error("Exercice fermé");
-          return { content:[{ type:"text", text:spec.prompt }] };
-        },
-      },
-      {
-        name: "draft_french_answer",
-        description: "Fill in a draft answer to the current French exercise for review. The user chooses whether to apply it.",
-        inputSchema: spec.inputSchema,
-        execute(data) {
-          if (signal.aborted) throw Error("Exercice fermé");
-          const draft = parseDraft(spec, JSON.stringify(data));
-          setAnswer(JSON.stringify(draft, null, 2));
-          fail(""); report("Proposition reçue. Vérifie-la avant de l’appliquer.");
-          return { content:[{type:"text", text:"Brouillon proposé, sans enregistrement."}] };
-        },
-      },
-    ];
-    async function register() {
-      try {
-        for (const tool of tools) {
-          if (signal.aborted) return;
-          await context.registerTool(tool, { signal });
-        }
-        if (!signal.aborted) ready(true);
-      } catch { controller.abort(); }
-    }
-    register();
-    return () => {
-      controller.abort();
-      if (context === navigator.modelContext && context.unregisterTool) {
-        for (const tool of tools) {
-          try { context.unregisterTool(tool.name); } catch {}
-        }
-      }
-    };
-  }, [spec]);
-
-  async function copy() {
+    active.current = controller;
+    setBusy(true);
+    setError("");
+    report("");
     try {
-      await navigator.clipboard.writeText(spec.prompt);
-      report("Consigne copiée. Colle-la dans ChatGPT, puis reviens avec la réponse.");
-    } catch { report("Sélectionne et copie la consigne ci-dessous."); }
+      const response = await fetch("/api/generate", {
+        method:"POST", signal:controller.signal, redirect:"error",
+        headers:{"Content-Type":"application/json", Authorization:"Bearer " + code.trim()},
+        body:JSON.stringify({task, level, text:text.trim()}),
+      });
+      const audio = task === "audio" && response.ok;
+      const data = audio ? await response.blob() : await response.json();
+      if (controller.signal.aborted) return;
+      if (!response.ok) {
+        if (response.status === 401) {
+          setCode("");
+          try { window.sessionStorage.removeItem(storageKey); } catch {}
+        }
+        setError(data.error || "Génération indisponible.");
+        return;
+      }
+      try { window.sessionStorage.setItem(storageKey, code.trim()); } catch {}
+      if (audio) {
+        if (!data.size || !data.type.startsWith("audio/")) return setError("Son indisponible.");
+        try { await speech.saveAudio(text, data); }
+        catch { return setError("Impossible de mémoriser le son sur cet appareil."); }
+        if (controller.signal.aborted) return;
+        report("Voix IA enregistrée sur cet appareil. Utilise Écouter pour la rejouer.");
+        speech.speak(text, {id:"card-editor", natural:true});
+      } else onApply(data);
+    } catch {
+      if (!controller.signal.aborted) setError("Connexion impossible. Réessaie.");
+    } finally {
+      if (active.current === controller) { active.current = null; setBusy(false); }
+    }
   }
-  return <div className="routine-stack">
-    {connected && <p>Dans le navigateur de ChatGPT sur ordinateur, demande à ChatGPT « Lis l’exercice de français et remplis le brouillon avec les outils du site. »</p>}
-    <div className="row wrap">
-      <Button tone="secondary" onClick={copy}>Copier la consigne</Button>
-      <a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">Ouvrir ChatGPT ↗</a>
-    </div>
-    <details><summary>Voir la consigne</summary>
-      <textarea readOnly rows={6} value={spec.prompt} aria-label="Consigne à copier" onFocus={e => e.target.select()} />
-    </details>
-    <label>Réponse de ChatGPT
-      <textarea dir="auto" rows={5} maxLength={30000} value={answer} placeholder="Colle ici la réponse de ChatGPT."
-        onChange={e => { setAnswer(e.target.value); fail(""); report(""); }} />
-    </label>
-    {status && <small role="status">{status}</small>}
-    {error && <p role="alert">{error}</p>}
-    <div className="row wrap">
-      <Button disabled={!answer.trim()} onClick={() => {
-        try { apply(parseDraft(spec, answer)); close(); } catch (err) { fail(err.message); }
-      }}>{spec.task === "passage" ? "Utiliser et synchroniser le texte" : "Appliquer à la carte"}</Button>
-      <Button tone="ghost" onClick={close}>Fermer le brouillon</Button>
-    </div>
-  </div>;
-}
-
-export default function ChatGPTDraft({ text, level, passage = false, onApply }) {
-  const [task, choose] = useState("");
-  const spec = useMemo(() => task ? exercise(task, text, level) : null, [task, text, level]);
+  const disabled = busy || !text.trim() || !code.trim();
   return <div className="stack-sm">
-    <div className="row wrap">
-      <Button tone="secondary" icon="spark" disabled={!text.trim()}
-        onClick={() => choose(passage ? "passage" : "card")}>
-        {passage ? "Préparer le texte avec ChatGPT" : "Corriger et expliquer avec ChatGPT"}
-      </Button>
-      {!passage && <Button tone="ghost" disabled={!text.trim()}
-        onClick={() => choose("pronunciation")}>Phonétique seule</Button>}
+    <div className="stack-sm">
+      <label>Code personnel Cloudflare
+        <input type="password" autoComplete="off" disabled={busy} value={code}
+          onChange={e => setCode(e.target.value)} placeholder="Code privé du site" />
+      </label>
+      <small>Jamais ta clé API. Le code reste dans cet onglet après la première génération.</small>
     </div>
-    {spec && text.trim() && <Request key={spec.prompt} spec={spec} apply={onApply} close={() => choose("")} />}
+    <div className="row wrap">
+      <Button tone="secondary" icon="spark" disabled={disabled}
+        onClick={() => run(passage ? "passage" : "card")}>
+        {passage ? "Générer le texte avec ChatGPT" : "Corriger et expliquer avec ChatGPT"}
+      </Button>
+      {!passage && <Button tone="ghost" disabled={disabled}
+        onClick={() => run("pronunciation")}>Phonétique seule</Button>}
+      {speech && <Button tone="secondary" icon="volume" disabled={disabled}
+        onClick={() => run("audio")}>Générer la prononciation audio IA</Button>}
+    </div>
+    {status && <small role="status">{status}</small>}
+    {busy && <small role="status">Génération en cours…</small>}
+    {error && <p role="alert">{error}</p>}
   </div>;
 }

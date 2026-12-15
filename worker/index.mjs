@@ -1,3 +1,4 @@
+import {generate} from "./generate.mjs";
 import {share,appendCorrection} from './share.mjs';
 // Preserve the previously deployed namespace.
 export class CoachLimits {
@@ -37,6 +38,7 @@ export class LearningAccount {
 export default {
   async fetch(request, env) {
     const path = new URL(request.url).pathname;
+    if (path === '/api/generate') return generate(request, env);
     if(path==='/' && request.method==='POST')return share(request,env);
     if(path==='/' && request.headers.get('Accept')?.includes('text/event-stream') && !request.headers.get('Accept')?.includes('text/html'))return new Response(null,{status:405});
     if (!path.startsWith('/api/')) return env.ASSETS.fetch(request);
@@ -49,3 +51,4 @@ export default {
     return env.ACCOUNTS.get(id).fetch(request);
   },
 };
+
