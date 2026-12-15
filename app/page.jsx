@@ -212,6 +212,7 @@ function Workspace({ session, changeAccount }) {
     [now, tick] = useState(()=>Date.now()),
     [tab, setTab] = useState("today"),
     [chunkView, setChunkView] = useState("explore"),
+    [onlyCurrent, filterSaved] = useState(false),
     [id, select] = useState(state.clock?.id || "input");
   const [editor, edit] = useState(null),
     [error, warn] = useState(""),
@@ -329,6 +330,7 @@ function Workspace({ session, changeAccount }) {
   );
   const chunkLevel = state.level || "A2";
   const levelCards = state.cards.filter(card => (card.level || "A2") === chunkLevel);
+  const savedCards = onlyCurrent ? levelCards : state.cards;
   const review = (
     <DeckReview key={chunkLevel} speech={speech} cards={levelCards} now={now} onRate={rate} onAdd={add} />
   );
@@ -618,12 +620,20 @@ function Workspace({ session, changeAccount }) {
                         notify("Import terminé.");
                       }} />
                       <section className="panel routine-stack">
-                        <h3>Mes expressions · {levelCards.length}</h3>
-                        {!levelCards.length && <p className="muted">Ajoutez une expression du catalogue ou créez votre propre carte.</p>}
-                        {levelCards.map((c) => (
+                        <h3>Mes expressions · {savedCards.length}</h3>
+                        <div className="row wrap" role="group" aria-label="Filtrer mes cartes">
+                          <Button tone={onlyCurrent ? "secondary" : "primary"} aria-pressed={!onlyCurrent}
+                            onClick={() => { speech.stop(); filterSaved(false); }}>Tous les niveaux ({state.cards.length})</Button>
+                          <Button tone={onlyCurrent ? "primary" : "secondary"} aria-pressed={onlyCurrent}
+                            onClick={() => { speech.stop(); filterSaved(true); }}>{chunkLevel} ({levelCards.length})</Button>
+                        </div>
+                        {!savedCards.length && <p className="muted">{state.cards.length
+                          ? "Aucune carte à ce niveau. Sélectionnez Tous les niveaux."
+                          : "Ajoutez une expression du catalogue ou créez votre propre carte."}</p>}
+                        {savedCards.map((c) => (
                           <div className="routine-heading chunk-row" key={c.id}>
                             <div>
-                              <strong>{c.front}</strong>
+                              <strong>{c.front}</strong> <small>{c.level || "A2"}</small>
                               <details><summary><Icon name="eye" size={16}/> Voir le sens</summary><ChunkGuidance notes={c.notes} /></details>
                               <small>
                                 {c.suspended
