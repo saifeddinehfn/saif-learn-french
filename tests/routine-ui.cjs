@@ -113,6 +113,38 @@ async function run() {
     await (await find("Mes cartes")).click();
     await find("Supprimer");
     assert.match(document.body.textContent, /Je viens de rentrer\./);
+    const changeLevel = async level => {
+      const selector = [...document.querySelectorAll("label")].find(l => l.textContent.includes("Niveau de travail")).querySelector("select");
+      selector.value = level;
+      selector.dispatchEvent(new window.Event("change", { bubbles: true }));
+      await new Promise(r => setTimeout(r, 35));
+    };
+    await changeLevel("B1");
+    assert.doesNotMatch(document.body.textContent, /Je viens de rentrer/);
+    await (await find("Réviser")).click();
+    await new Promise(r => setTimeout(r, 35));
+    assert.match(document.body.textContent, /Votre première expression/);
+    await (await find("Explorer")).click();
+    await find("Expressions");
+    for (const level of ["B1", "A1", "C1"]) {
+      await changeLevel(level);
+      const shown = [...document.querySelectorAll(".chunk-results summary small")];
+      assert.equal(shown.length, 10);
+      assert.ok(shown.every(item => item.textContent.startsWith(level + " ·")));
+      assert.match(document.querySelector(".chunk-library").textContent, /800 expressions/);
+    }
+    const oral = document.querySelector(".chunk-library > details");
+    oral.open = true;
+    await new Promise(r => setTimeout(r, 35));
+    assert.equal(document.querySelector(".chunk-results"), null);
+    assert.equal(oral.querySelector(".chunk-example"), null);
+    await (await find("Voir une réponse")).click();
+    await find("Autre situation");
+    await new Promise(r => setTimeout(r, 35));
+    assert.ok(oral.querySelector(".chunk-example"));
+    await (await find("Autre situation")).click();
+    await find("Voir une réponse");
+    assert.equal(oral.querySelector(".chunk-example"), null);
     for (const nav of document.querySelectorAll("nav")) {
       assert.deepEqual([...nav.querySelectorAll("button")].map(b => b.textContent),
         ["Écoute", "Shadowing", "Mes chunks", "Règles"]);
@@ -139,6 +171,12 @@ async function run() {
     const day = Object.values(stored.state.days).find(d => d.grammarLesson);
     assert.equal(day.grammarLesson, "A1-1");
     assert.deepEqual(day.rules, ["A1-1"]);
+    await (await find("Commencer C1")).click();
+    await new Promise(r => setTimeout(r, 35));
+    assert.equal(document.querySelector(".grammar h2").textContent, "Les hypothèses mixtes");
+    await (await find("Continuer A1")).click();
+    await new Promise(r => setTimeout(r, 35));
+    assert.equal(document.querySelector(".grammar h2").textContent, "Les pronoms sujets");
     root.unmount();
   } finally {
     dom.window.close();
