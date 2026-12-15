@@ -8,9 +8,9 @@ Le parcours contient 120 leçons de niveau progressif, de A1 à C2. Les niveaux 
 
 La première ouverture de l’atelier dans la journée fixe la règle du jour. Le calendrier suit l’heure de Casablanca. Les jours sans ouverture ne font pas avancer le parcours. Après la dernière leçon, les révisions reprennent au début. Toutes les leçons restent accessibles. Le journal partagé conserve la règle du jour et les identifiants des exercices réussis avec les autres données de la journée. Les livres et l’historique de l’ancien atelier oral sont conservés.
 
-## ChatGPT sans clé API
+## ChatGPT en un clic
 
-Ouvrir un brouillon dans une carte ou dans Écoute. Le navigateur intégré de ChatGPT peut utiliser les outils du site quand ils sont disponibles. Seule la demande active est exposée. La réponse reste un brouillon. Dans tout autre navigateur, copier la consigne et coller la réponse. La lecture utilise la synthèse locale ou un enregistrement existant. Le site ne réalise aucun appel facturé à une API de génération.
+Dans Cloudflare Workers, définir deux secrets de production OPENAI_API_KEY et AI_ACCESS_CODE (code privé aléatoire de 32 caractères ASCII, distinct de la clé API). Le code donne accès aux appels facturés. Ne pas le partager. Ne jamais saisir la clé API dans le site. Le navigateur conserve le code dans la session de l’onglet. Le Worker refuse les appels sans configuration ou sans code valide. La génération utilise gpt-4.1-mini et la voix IA utilise gpt-4o-mini-tts. Le son reste dans IndexedDB sur cet appareil et les anciens enregistrements sont conservés. Chaque demande envoie le texte choisi, la tâche et le niveau.
 
 ## Développement
 

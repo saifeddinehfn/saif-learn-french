@@ -65,7 +65,7 @@ export function CardEditor({ card, onSave, onClose, speech, level = "A2" }) {
             placeholder="J’aimerais prendre rendez-vous."
           />
         </label>
-        <ChatGPTDraft text={front} level={cardLevel} onApply={result => {
+        <ChatGPTDraft speech={speech} text={front} level={cardLevel} onApply={result => {
           speech.stop();
           const { corrected, ...fields } = result;
           if (corrected) setFront(corrected);
@@ -75,7 +75,7 @@ export function CardEditor({ card, onSave, onClose, speech, level = "A2" }) {
         }} />
         {front.trim() && <ChunkAudio id="card-editor" text={front} speech={speech} />}
         <div className="stack-sm">
-          <small>Écoute la phrase avec la voix de l’appareil ou un son déjà enregistré.</small>
+          <small>Écouter utilise la prononciation générée sur cet appareil si elle existe.</small>
           {guidance.pronunciation && spokenText !== front && <small role="status">Phrase modifiée. Régénère la phonétique avant d’enregistrer pour la garder.</small>}
           {guidance.pronunciation && spokenText === front && <label>Prononciation écrite
             <textarea dir="auto" rows={4} maxLength={2000}

@@ -679,11 +679,9 @@ function Workspace({ session, changeAccount }) {
       {settings && (
         <Sheet title="Pratiquer avec ChatGPT" onClose={() => showSettings(false)}>
           <div className="routine-stack">
-            <p>Dans Mes chunks, ouvre une carte ou écris une phrase. Dans Écoute, choisis un sujet. Utilise le bouton ChatGPT pour préparer ta demande.</p>
-            <p>Sur ordinateur, dans le navigateur intégré de ChatGPT, demande « Lis l’exercice de français et remplis le brouillon avec les outils du site » si ces outils sont disponibles.</p>
-            <p>Sur mobile ou dans un autre navigateur, copie la consigne, colle-la dans ChatGPT puis colle sa réponse dans le brouillon. Vérifie la proposition avant de l’appliquer.</p>
-            <small>Aucune clé API à fournir. La lecture utilise les sons déjà enregistrés ou la voix de l’appareil.</small>
-            <a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">Ouvrir ChatGPT ↗</a>
+            <p>Entre ton code personnel une fois par onglet. Dans Mes chunks, clique sur « Corriger et expliquer avec ChatGPT » ou « Phonétique seule ». Vérifie la proposition avant de sauvegarder.</p>
+            <p>Dans Écoute, indique le sujet puis génère le texte. Il sera aussi disponible dans Shadowing.</p>
+            <small>Seuls le texte, le niveau et la tâche sont envoyés pour la génération. Le serveur utilise l’API payante OpenAI. La lecture utilise les sons enregistrés ou la voix de l’appareil.</small>
           </div>
         </Sheet>
       )}

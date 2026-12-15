@@ -1,0 +1,43 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {generate} from "../worker/generate.mjs";
+const env={OPENAI_API_KEY:"dummy",AI_ACCESS_CODE:"test-passphrase-123"};
+const req=(task,code=env.AI_ACCESS_CODE)=>new Request("https://example.org/api/generate",{method:"POST",
+  headers:{Origin:"https://example.org",Authorization:"Bearer "+code,"Content-Type":"application/json"},
+  body:JSON.stringify({task,level:"B1",text:"Bonjour.",cards:["private"]})});
+test("No upstream call for missing config, wrong code or invalid request",async()=>{
+  let calls=0;
+  const send=()=>{calls++};
+  assert.equal((await generate(req("card"),{},send)).status,503);
+  assert.equal((await generate(req("card","wrong"),env,send)).status,401);
+  assert.equal((await generate(req("unknown"),env,send)).status,400);
+  assert.equal(calls,0);
+});
+test("Only selected text reaches OpenAI and only requested fields return",async()=>{
+  const res=await generate(req("pronunciation"),env,async(url,init)=>{
+    assert.equal(url,"https://api.openai.com/v1/chat/completions");
+    assert.equal(init.headers.Authorization,"Bearer dummy");
+    assert.doesNotMatch(init.body,/private|test-passphrase/);
+    assert.match(init.body,/Bonjour/);
+    return Response.json({choices:[{finish_reason:"stop",message:{content:'{"pronunciation":"/bɔ̃.ʒuʁ/","extra":"ignore"}'}}]});
+  });
+  assert.deepEqual(await res.json(),{pronunciation:"/bɔ̃.ʒuʁ/"});
+});
+test("Invalid output and throttling return safe errors",async()=>{
+  for(const status of [200,401,429]){
+    const res=await generate(req("card"),env,async()=>Response.json({error:"dummy"},{status}));
+    assert.equal(res.status,status===429?429:502);
+    assert.doesNotMatch(await res.text(),/dummy/);
+  }
+});
+test("Speech is generated from the exact sentence and returned as audio",async()=>{
+  const response=await generate(req("audio"),env,async(url,init)=>{
+    assert.equal(url,"https://api.openai.com/v1/audio/speech");
+    const payload=JSON.parse(init.body);
+    assert.equal(payload.input,"Bonjour.");
+    assert.equal(payload.model,"gpt-4o-mini-tts");
+    return new Response(new Uint8Array([1,2,3]),{headers:{"Content-Type":"audio/mpeg"}});
+  });
+  assert.equal(response.headers.get("content-type"),"audio/mpeg");
+  assert.equal((await response.arrayBuffer()).byteLength,3);
+});

@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 // Keep explicitly generated recordings out of the shared progress document.
-async function localRecording(text) {
+async function localRecording(text, blob) {
   const db = await new Promise((resolve, reject) => {
     const open = indexedDB.open("saif-french-voice", 1);
     open.onupgradeneeded = () => open.result.createObjectStore("pronunciations");
@@ -11,10 +11,12 @@ async function localRecording(text) {
   });
   try {
     return await new Promise((resolve, reject) => {
-      const tx = db.transaction("pronunciations", "readonly");
+      const tx = db.transaction("pronunciations", blob ? "readwrite" : "readonly");
       const store = tx.objectStore("pronunciations");
-      const operation = store.get(text);
-      tx.oncomplete = () => resolve(operation.result);
+      const operation = blob ? store.put(blob, ["openai", text]) : store.get(["openai", text]);
+      let previous;
+      if (!blob) operation.onsuccess = () => { if (!operation.result) previous = store.get(text); };
+      tx.oncomplete = () => resolve(operation.result || previous?.result);
       tx.onabort = () => reject(tx.error);
     });
   } finally {
@@ -149,5 +151,9 @@ export default function useSpeech() {
     }
     void playLocal();
   }, [stop, voiceURI]);
-  return { speak, stop, playing, loading, error, voices, voiceURI, setVoiceURI };
+  async function saveAudio(text, blob) {
+    await localRecording(text.trim(), blob);
+    cache.current.delete(text.trim());
+  }
+  return { speak, saveAudio, stop, playing, loading, error, voices, voiceURI, setVoiceURI };
 }
