@@ -58,7 +58,17 @@ export async function share(request,env){
     return mcp(request,db);
   }
   if(path!=='/api/share/progress')return ok({},404);
-  if(request.method==='GET')return db.fetch('https://internal/progress');
+  if(request.method==='GET'){
+    const current = await db.fetch('https://internal/progress');
+    if (env.ISOLATED_PREVIEW !== '1' || current.status !== 404) return current;
+    // Previews have an isolated namespace and no pre-existing shared journal.
+    const state = {start:new Date().toISOString().slice(0,10), days:{}, cards:[], clock:null, help:true, level:'A2'};
+    const created = await db.fetch('https://internal/progress', {
+      method:'PUT', body:JSON.stringify({version:0,state})
+    });
+    if (!created.ok && created.status !== 409) return created;
+    return db.fetch('https://internal/progress');
+  }
   if(request.method!=='PUT')return ok({},405);
   let edit;try{edit=await request.json();}catch{return ok({},400);}
   if(!Number.isSafeInteger(edit?.version)||edit.version<1||!edit.state||!Array.isArray(edit.state.cards)

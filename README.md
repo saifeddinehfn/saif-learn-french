@@ -14,7 +14,22 @@ Avec Node 22.14 ou supérieur, exécuter `npm ci`, `npm test`, `npm run test:ui`
 
 ## Chunks et modèles
 
-Le catalogue s’étudie du plus simple au plus avancé. Les niveaux sont des repères pédagogiques inspirés de l’[inventaire des contenus du CECRL](https://www.france-education-international.fr/document/cecrl). À chaque niveau, la priorité combine la fréquence du vocabulaire et la présence de groupes de mots dans des corpus oraux. Les exemples pédagogiques comprennent des variantes utiles, et l’ordre alterne leurs constructions. Les scores ne représentent pas la fréquence exacte de chaque phrase.
+Dans Mes chunks, le niveau de travail sélectionne exactement un niveau pour le catalogue, les révisions et les cartes enregistrées. Les 4 000 exemples (800 par niveau de A1 à C1) se travaillent aussi sous forme de 424 modèles. Les deux vues partagent les mêmes exemples. Les fiches C2 existantes restent hors de ce décompte.
+
+Chaque bloc dans `lib/oral-*.mjs` associe une situation à des compléments et à des intentions de communication. La consigne et le complément servent de déclencheurs dans « Réflexe oral ». La réponse reste cachée pendant l’essai. Le parcours fait un tour complet sans répétition tant que les filtres ne changent pas. Les tests vérifient les textes normalisés et les couples intention–complément. Des constructions grammaticales reviennent volontairement dans plusieurs contextes. Les niveaux sont des repères pédagogiques.
+
+Dans Règles, la feuille de route propose une mission orale par étape et reprend au premier exercice non réussi du niveau choisi. Les missions sont des autoévaluations. Elles ne constituent pas une certification.
+
+Repères pour les objectifs de communication et de progression
+
+- [Inventaire linguistique du CECRL](https://www.france-education-international.fr/document/cecrl)
+- [Aspects qualitatifs de l’oral · Conseil de l’Europe](https://www.coe.int/fr/web/common-european-framework-reference-languages/table-3-cefr-3.3-common-reference-levels-qualitative-aspects-of-spoken-language-use)
+- [Interaction au DELF B1](https://www.france-education-international.fr/en/node/105) et [argumentation au DELF B2](https://www.france-education-international.fr/en/diplome/delf-tout-public/niveau-b2)
+- [Exposé et débat au DALF C1](https://www.france-education-international.fr/document/dalfc1-tp-espacepro-ex4-examinateur-sc)
+
+### Ancien catalogue et crédits
+
+Le catalogue historique, conservé pour les scripts de classement, s’étudie du plus simple au plus avancé. Les niveaux sont des repères pédagogiques inspirés de l’[inventaire des contenus du CECRL](https://www.france-education-international.fr/document/cecrl). À chaque niveau, la priorité combine la fréquence du vocabulaire et la présence de groupes de mots dans des corpus oraux. Les exemples pédagogiques comprennent des variantes utiles, et l’ordre alterne leurs constructions. Les scores ne représentent pas la fréquence exacte de chaque phrase.
 
 Les repères proviennent de [Rhapsodie](https://github.com/UniversalDependencies/UD_French-Rhapsodie), de [ParisStories](https://github.com/UniversalDependencies/UD_French-ParisStories) et du [lexique FrequencyWords 2018](https://github.com/hermitdave/FrequencyWords) issu de [OpenSubtitles2018](https://opus.nlpl.eu/OpenSubtitles2018.php). Les corpus et le lexique sont sous CC BY-SA 4.0. Seuls les scores dérivés sont intégrés au catalogue. L’[aide de TV5MONDE sur les propositions](https://apprendre.tv5monde.com/fr/aides/vocabulaire-accepter-une-proposition) et les [phrases du quotidien de Français avec Pierre](https://www.francaisavecpierre.com/phrases-du-quotidien/) servent de repères pour le registre oral.
 

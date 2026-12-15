@@ -327,8 +327,10 @@ function Workspace({ session, changeAccount }) {
       onChange={(v) => note(name, v)}
     />
   );
+  const chunkLevel = state.level || "A2";
+  const levelCards = state.cards.filter(card => (card.level || "A2") === chunkLevel);
   const review = (
-    <DeckReview speech={speech} cards={state.cards} now={now} onRate={rate} onAdd={add} />
+    <DeckReview key={chunkLevel} speech={speech} cards={levelCards} now={now} onRate={rate} onAdd={add} />
   );
   const list = (
     <div className="routine-list">
@@ -552,6 +554,7 @@ function Workspace({ session, changeAccount }) {
                     value={state.level || "A2"}
                     onChange={(e) => {
                       const level = e.target.value;
+                      speech.stop();
                       set((s) => ({ ...s, level }));
                     }}
                   >
@@ -599,7 +602,7 @@ function Workspace({ session, changeAccount }) {
                       ))}
                     </div>
                     {speech.error && <p role="alert">{speech.error}</p>}
-                    {chunkView === "explore" && <ChunkModels cards={state.cards} set={set} speech={speech} />}
+                    {chunkView === "explore" && <ChunkModels key={chunkLevel} level={chunkLevel} cards={state.cards} set={set} speech={speech} />}
                     {chunkView === "review" && <section className="panel routine-stack">{review}</section>}
                     {chunkView === "saved" && <>
                       <ChunkImport cards={state.cards} level={state.level || "A2"} onImport={incoming => {
@@ -615,9 +618,9 @@ function Workspace({ session, changeAccount }) {
                         notify("Import terminé.");
                       }} />
                       <section className="panel routine-stack">
-                        <h3>Mes expressions · {state.cards.length}</h3>
-                        {!state.cards.length && <p className="muted">Ajoutez une expression du catalogue ou créez votre propre carte.</p>}
-                        {state.cards.map((c) => (
+                        <h3>Mes expressions · {levelCards.length}</h3>
+                        {!levelCards.length && <p className="muted">Ajoutez une expression du catalogue ou créez votre propre carte.</p>}
+                        {levelCards.map((c) => (
                           <div className="routine-heading chunk-row" key={c.id}>
                             <div>
                               <strong>{c.front}</strong>

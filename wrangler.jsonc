@@ -38,5 +38,22 @@
   ],
   "observability": {
     "enabled": true
+  },
+  "previews": {
+    "durable_objects": {
+      "bindings": [
+        {
+          "name": "COACH_LIMITS",
+          "class_name": "CoachLimits"
+        },
+        {
+          "name": "ACCOUNTS",
+          "class_name": "LearningAccount"
+        }
+      ]
+    },
+    "vars": {
+      "ISOLATED_PREVIEW": "1"
+    }
   }
 }
