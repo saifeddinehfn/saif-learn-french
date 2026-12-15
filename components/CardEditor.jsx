@@ -13,6 +13,23 @@ export function CardEditor({ card, onSave, onClose, apiKey, speech, level = "A2"
     [cardLevel, setCardLevel] = useState(card?.level || level),
     [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [phonetics, setPhonetics] = useState(false);
+  const [spokenText, setSpokenText] = useState(front);
+  const voiceId = "gemini-pronunciation";
+  const speaking = speech.playing === voiceId;
+  async function transcribeSounds() {
+    setError("");
+    setPhonetics(true);
+    try {
+      const result = await generate(apiKey, "pronunciation", { français: front.trim() });
+      setGuidance(old => ({ ...old, pronunciation: result.pronunciation }));
+      setSpokenText(front);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setPhonetics(false);
+    }
+  }
   const [recording, setRecording] = useState(null);
   const [showMic, setShowMic] = useState(false);
   const [transcript, setTranscript] = useState("");
@@ -32,7 +49,7 @@ export function CardEditor({ card, onSave, onClose, apiKey, speech, level = "A2"
       );
       setTranscript(blob ? r.transcript : "");
       setFront(r.corrected);
-      setGuidance({ usage: r.usageAr, how: r.howAr, time: r.timeAr });
+      setGuidance(old => ({ ...old, usage: r.usageAr, how: r.howAr, time: r.timeAr }));
     } catch (e) {
       setError(e.message);
     } finally {
@@ -42,7 +59,7 @@ export function CardEditor({ card, onSave, onClose, apiKey, speech, level = "A2"
   function save(e) {
     e.preventDefault();
     try {
-      const notes = chunkNotes(guidance, legacyNotes);
+      const notes = chunkNotes({ ...guidance, pronunciation: front === spokenText ? guidance.pronunciation : "" }, legacyNotes);
       const back = card?.back && card.back !== card.front ? card.back : front;
       onSave(createCard({ ...card, front, back, notes, level: cardLevel }));
     } catch (err) {
@@ -82,7 +99,7 @@ export function CardEditor({ card, onSave, onClose, apiKey, speech, level = "A2"
               onRecorded={({ blob }) => setRecording(blob)}
             />
             <Button
-              disabled={busy || !recording}
+              disabled={busy || phonetics || !recording}
               tone="secondary"
               onClick={() => explain(recording)}
             >
@@ -94,14 +111,14 @@ export function CardEditor({ card, onSave, onClose, apiKey, speech, level = "A2"
         <label>
           La phrase en français
           <textarea
-            disabled={busy}
+            disabled={busy || phonetics}
             lang="fr"
             dir="ltr"
             required
             maxLength={3000}
             rows={3}
             value={front}
-            onChange={(e) => setFront(e.target.value)}
+            onChange={(e) => { speech.stop(); setFront(e.target.value); }}
             placeholder="J’aimerais prendre rendez-vous."
           />
         </label>
@@ -109,11 +126,34 @@ export function CardEditor({ card, onSave, onClose, apiKey, speech, level = "A2"
           tone="secondary"
           icon="spark"
           onClick={() => explain(null)}
-          disabled={busy || !front.trim()}
+          disabled={busy || phonetics || !front.trim()}
         >
           {busy ? "Analyse…" : "Reformuler et expliquer"}
         </Button>
         {front.trim() && !busy && <ChunkAudio id="card-editor" text={front} speech={speech} />}
+        <div className="stack-sm">
+          <strong>Prononciation · Gemini</strong>
+          <div className="row wrap">
+            <Button icon={speaking ? "stop" : "volume"} tone="secondary"
+              disabled={busy || phonetics || !front.trim()} onClick={() => {
+                setError("");
+                if (speaking) return speech.stop();
+                if (!apiKey) return setError("Ajoutez votre clé dans Réglages Gemini.");
+                speech.speak(front.trim(), { id: voiceId, natural: true, regenerate: true });
+              }}>
+              {speaking ? speech.loading ? "Annuler la génération" : "Arrêter" : "Générer la prononciation audio"}
+            </Button>
+            <Button icon="spark" tone="secondary" disabled={busy || phonetics || !front.trim()}
+              onClick={transcribeSounds}>{phonetics ? "Transcription…" : "Générer la phonétique"}</Button>
+          </div>
+          <small>Gemini reçoit la phrase seule. Le son reste sur cet appareil. Enregistre la carte pour conserver la phonétique et les conseils en darija.</small>
+          {guidance.pronunciation && spokenText !== front && <small role="status">Phrase modifiée. Régénère la phonétique avant d’enregistrer pour la garder.</small>}
+          {guidance.pronunciation && spokenText === front && <label>Prononciation écrite
+            <textarea dir="auto" rows={4} maxLength={2000} disabled={phonetics || busy}
+              value={guidance.pronunciation}
+              onChange={e => setGuidance(old => ({...old, pronunciation:e.target.value}))} />
+          </label>}
+        </div>
         {speech.error && <p className="notice error" role="alert">{speech.error}</p>}
         {[
           ["usage", "Quand l’employer ?"],
@@ -137,7 +177,7 @@ export function CardEditor({ card, onSave, onClose, apiKey, speech, level = "A2"
             {error}
           </p>
         )}
-        <Button type="submit" disabled={busy} icon="check">
+        <Button type="submit" disabled={busy || phonetics || (speaking && speech.loading)} icon="check">
           Enregistrer la carte
         </Button>
       </form>

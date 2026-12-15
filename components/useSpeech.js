@@ -2,6 +2,27 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { narrate } from '../lib/gemini.mjs';
 
+// Keep explicitly generated recordings out of the shared progress document.
+async function localRecording(text, blob) {
+  const db = await new Promise((resolve, reject) => {
+    const open = indexedDB.open("saif-french-voice", 1);
+    open.onupgradeneeded = () => open.result.createObjectStore("pronunciations");
+    open.onsuccess = () => resolve(open.result);
+    open.onerror = open.onblocked = () => reject(new Error("Stockage indisponible"));
+  });
+  try {
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction("pronunciations", blob ? "readwrite" : "readonly");
+      const store = tx.objectStore("pronunciations");
+      const operation = blob ? store.put(blob, text) : store.get(text);
+      tx.oncomplete = () => resolve(operation.result);
+      tx.onabort = () => reject(tx.error);
+    });
+  } finally {
+    db.close();
+  }
+}
+
 export default function useSpeech(apiKey = "") {
   const [playing, setPlaying] = useState(null), [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -31,7 +52,7 @@ export default function useSpeech(apiKey = "") {
     cache.current.clear();
     stop();
   }, [apiKey, stop]);
-  const speak = useCallback((text, { id = text, rate = 1, audioUrl = null, repeat = 1, natural = false } = {}) => {
+  const speak = useCallback((text, { id = text, rate = 1, audioUrl = null, repeat = 1, natural = false, regenerate = false } = {}) => {
     stop(); setError('');
     if (!text?.trim()) return;
     const turn = generation.current;
@@ -109,7 +130,7 @@ export default function useSpeech(apiKey = "") {
       }
       next(0);
     }
-    if (!natural || !apiKey) return deviceVoice();
+    if (!natural || (!apiKey && !window.indexedDB)) return deviceVoice();
 
     async function playGemini() {
       const controller = new AbortController();
@@ -119,22 +140,38 @@ export default function useSpeech(apiKey = "") {
         // Start audio while the browser still has the user's click, before the network request.
         const ac = context.current ||= new (window.AudioContext || window.webkitAudioContext)();
         const resume = ac.resume();
-        const cached = cache.current.get(text);
-        const [, blob] = await Promise.all([
+        const phrase = text.trim();
+        const [, cached] = await Promise.all([
           resume,
-          cached || narrate(apiKey, text, { conversational: true, signal: controller.signal }),
+          regenerate ? null : cache.current.get(phrase) || localRecording(phrase).catch(() => null),
         ]);
+        if (generation.current !== turn) return;
+        if (!cached && !apiKey) return deviceVoice();
+        const blob = cached || await narrate(apiKey, phrase, { conversational: true, signal: controller.signal });
         if (generation.current !== turn) return;
         const buffer = await ac.decodeAudioData(await blob.arrayBuffer());
         if (generation.current !== turn) return;
-        if (!cached && blob.size <= 1_000_000) {
+        if (regenerate) {
+          try {
+            await localRecording(phrase, blob);
+          } catch {
+            if (generation.current === turn) setError("Son généré, mais le stockage local est indisponible.");
+          }
+          if (generation.current !== turn) return;
+          cache.current.delete(phrase);
+        }
+        if (!cache.current.has(phrase) && blob.size <= 1_000_000) {
           if (cache.current.size >= 12) cache.current.delete(cache.current.keys().next().value);
-          cache.current.set(text, blob);
+          cache.current.set(phrase, blob);
         }
         playBuffer(ac, buffer, times, speed);
-      } catch {
+      } catch (err) {
         controller.abort();
-        deviceVoice();
+        if (generation.current !== turn) return;
+        if (regenerate) {
+          setPlaying(null);
+          setError(err.message || "Impossible de générer la prononciation.");
+        } else deviceVoice();
       } finally {
         if (generation.current === turn) {
           request.current = null;

@@ -17,6 +17,10 @@ async function run() {
         value: key === "window" ? dom.window : dom.window[key],
       });
     window.scrollTo = () => {};
+    window.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+    window.HTMLDialogElement.prototype.close = function () { this.open = false; };
+    globalThis.requestAnimationFrame = fn => setTimeout(fn, 0);
+    globalThis.cancelAnimationFrame = clearTimeout;
     localStorage.setItem("saif-gemini-key", "mock-key");
     const audioRequests = [], audioRates = [];
     window.AudioContext = class {
@@ -32,6 +36,11 @@ async function run() {
     };
     let stored = {version:1,state:{start:"2026-12-10",days:{},cards:[],clock:{id:"reading"},help:true}};
     globalThis.fetch = async (path, options={}) => {
+      if (path.endsWith(":generateContent")) {
+        const request = JSON.parse(options.body);
+        assert.deepEqual(request.generationConfig.responseSchema.required, ["pronunciation"]);
+        return Response.json({candidates:[{content:{parts:[{text:JSON.stringify({pronunciation:"/ʒə vjɛ̃ də ʁɑ̃.tʁe/"})}]}}]});
+      }
       if (path === "https://generativelanguage.googleapis.com/v1beta/interactions") {
         audioRequests.push(JSON.parse(options.body).input[0].content[0].text);
         return Response.json({ steps: [{ type: "model_output", content: [
@@ -120,6 +129,25 @@ async function run() {
       await new Promise(r => setTimeout(r, 35));
     };
     await changeLevel("B1");
+    assert.match(document.body.textContent, /Je viens de rentrer/);
+    await (await find("B1 (0)")).click();
+    await new Promise(r => setTimeout(r, 35));
+    assert.doesNotMatch(document.body.textContent, /Je viens de rentrer/);
+    await (await find("Tous les niveaux (1)")).click();
+    await find("Supprimer");
+    document.querySelector('[aria-label="Modifier le chunk"]').click();
+    await (await find("Générer la prononciation audio")).click();
+    await new Promise(r => setTimeout(r, 60));
+    assert.deepEqual(audioRequests, ["Je viens de rentrer.", "Je viens de rentrer."]);
+    await (await find("Générer la phonétique")).click();
+    await new Promise(r => setTimeout(r, 60));
+    assert.match(document.querySelector("dialog").textContent, /Prononciation écrite/);
+    await (await find("Enregistrer la carte")).click();
+    await new Promise(r => setTimeout(r, 60));
+    assert.match(document.body.textContent, /ʒə vjɛ̃/);
+    assert.match(document.body.textContent, /passé récent/);
+    await (await find("B1 (0)")).click();
+    await new Promise(r => setTimeout(r, 35));
     assert.doesNotMatch(document.body.textContent, /Je viens de rentrer/);
     await (await find("Réviser")).click();
     await new Promise(r => setTimeout(r, 35));
