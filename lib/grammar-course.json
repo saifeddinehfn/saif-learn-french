@@ -4,368 +4,424 @@
     "goal": "Construire ses premières phrases",
     "lessons": [
       {
-        "title": "Sujet + verbe + complément",
-        "rule": "Pour dire ce que tu fais, nomme le sujet, conjugue le verbe et ajoute un complément.",
-        "darija": "بدا بشكون كيدير الفعل، من بعد الفعل مصرّف، وزيد شنو كيدير.",
-        "example": "Je parle français.",
-        "question": "Le matin, ___ du thé.",
-        "answer": "je bois",
+        "title": "Décrire une action",
+        "rule": "Cherche d’abord qui agit, puis ce que cette personne fait. Dans « je prépare le dîner », je commande l’accord de prépare et le dîner répond à « quoi ? ». Avec nous, le verbe change mais le complément reste en place.",
+        "ar": "ابدأ بالفاعل ثم صرّف الفعل معه وأضف ما يتمّم المعنى. اطرح سؤالين متتاليين لتحديد ترتيب الكلمات، من يتكلّم أو يقوم بالفعل؟ وماذا يفعل؟ قد تكتمل الجملة بالفعل وحده كما في Je dors.",
+        "topic": "sujet",
+        "example": "Je prépare le dîner.",
+        "question": "Nous ___ le repas.",
+        "answer": "préparons",
         "alternatives": [
-          "bois je",
-          "moi boire"
+          "prépare",
+          "préparer"
         ],
-        "practice": "Dis ce que tu manges le matin."
+        "practice": "Reprends le modèle avec un détail de ta journée. Adresse ensuite ta phrase à un ami.",
+        "whyAr": "في Je prépare le dîner يدلّ Je على المتكلّم وprépare على ما يفعله وle dîner على ما يُحضّره. عند الانتقال إلى Nous تتغيّر النهاية إلى ons ويبقى المفعول كما هو."
       },
       {
-        "title": "Les pronoms sujets",
-        "rule": "Je parle de moi, tu de la personne en face. Il ou elle remplace un nom. Au pluriel, utilise nous, vous, ils ou elles.",
-        "darija": "عوض ما تعاود الاسم، استعمل الضمير المناسب. إلا كانوا غير عيالات كنقولو elles.",
-        "example": "Sara travaille ici. Elle habite à Salé.",
-        "question": "Lina et Aya arrivent. ___ sont là.",
+        "title": "Remplacer un groupe de personnes",
+        "rule": "Pour éviter de répéter deux noms, vérifie le nombre puis le genre. Deux femmes donnent elles. Un groupe mixte donne ils. Même quand la terminaison ne s’entend pas, le verbe se met au pluriel.",
+        "ar": "استبدل الاسم بضمير يناسب العدد والجنس. استعمل elles لجماعة من الإناث.",
+        "topic": "pronom",
+        "example": "Elles prennent le train.",
+        "question": "Lina et Sara arrivent. ___ ont faim.",
         "answer": "Elles",
         "alternatives": [
           "Elle",
-          "Il"
+          "Ils"
         ],
-        "practice": "Présente deux amies en deux phrases."
+        "practice": "Imagine une conversation au téléphone. Garde la structure, change une information puis invente la réponse.",
+        "whyAr": "الاسمان Lina وSara يدلّان على شخصين مؤنثين، لذلك نختار Elles. أمّا إذا تحدّثنا عن Lina وحدها فسنقول Elle a faim."
       },
       {
-        "title": "Être au présent",
-        "rule": "Je suis, tu es, il est, nous sommes, vous êtes, ils sont. Utilise être pour te décrire ou te situer.",
-        "darija": "باش تقول شكون نتا ولا فين نتا، خاصك تصرّف être حتى إلا ما كاينش الفعل فالدارجة.",
-        "example": "Je suis à Rabat.",
-        "question": "Vous ___ en vacances ?",
-        "answer": "êtes",
+        "title": "Se situer avec être",
+        "rule": "Pour donner un lieu ou un état, place être entre la personne et l’information. Au téléphone, « vous êtes où ? » demande une position. Pour un déplacement, on choisirait aller. La forme êtes reste la même pour une personne vouvoyée ou plusieurs.",
+        "ar": "احفظ تصريف être للحالة والمهنة والمكان. je suis، tu es، il est، nous sommes، vous êtes، ils sont.",
+        "topic": "present",
+        "example": "Vous êtes en avance.",
+        "question": "Nous ___ près du quai.",
+        "answer": "sommes",
         "alternatives": [
-          "suis",
-          "sommes"
-        ],
-        "practice": "Dis où tu es et comment tu te sens."
-      },
-      {
-        "title": "Avoir et l’âge",
-        "rule": "J’ai, tu as, elle a, nous avons, vous avez, ils ont. On a un âge, faim, soif ou froid.",
-        "darija": "فالسن والجوع والعطش والبرد كنستعملو avoir.",
-        "example": "J’ai vingt ans et j’ai déjà un travail.",
-        "question": "Tu ___ quel âge ?",
-        "answer": "as",
-        "alternatives": [
-          "es",
-          "est"
-        ],
-        "practice": "Dis ton âge et demande celui d’un ami."
-      },
-      {
-        "title": "Tu ou vous",
-        "rule": "Utilise tu avec un proche, vous avec plusieurs personnes ou pour parler poliment à une personne.",
-        "darija": "مع صاحبك قول tu، ومع جماعة ولا شي واحد كتخاطبو باحترام قول vous.",
-        "example": "Bonjour madame, vous avez un instant ?",
-        "question": "Les enfants, vous ___ prêts ?",
-        "answer": "êtes",
-        "alternatives": [
-          "es",
+          "êtes",
           "sont"
         ],
-        "practice": "Salue un ami puis une cliente."
+        "practice": "Change le sujet de la phrase corrigée et adapte les accords. Prononce les deux versions.",
+        "whyAr": "تدلّ près du quai على المكان. ابحث عن الفاعل Nous أولًا واختر صيغته sommes. لو خاطبتَ المسافر لقلت Vous êtes près du quai."
       },
       {
-        "title": "Un, une, des",
-        "rule": "Pour présenter quelque chose, utilise un au masculin, une au féminin et des au pluriel. Apprends chaque nom avec son article.",
-        "darija": "حفظ كل اسم مع الأداة ديالو. فالجمع استعمل des للجوج.",
-        "example": "J’ai un frère et une sœur.",
-        "question": "On cherche ___ boulangerie.",
+        "title": "Donner son âge",
+        "rule": "En français, l’âge se construit comme une possession. Pars de « j’ai », ajoute le nombre puis ans. À la troisième personne, ai devient a. Pour poser la question, conserve avoir dans « Tu as quel âge ? ».",
+        "ar": "عبّر عن العمر بفعل avoir متبوعًا بالعدد وكلمة ans.",
+        "topic": "auxiliaire",
+        "example": "Ma sœur a vingt ans.",
+        "question": "Mon fils ___ neuf ans.",
+        "answer": "a",
+        "alternatives": [
+          "est",
+          "as"
+        ],
+        "practice": "Crée une réplique avec cette construction. Répète-la sans lire, puis explique la même idée autrement.",
+        "whyAr": "الفاعل هو الابن لا المتكلّم، لذلك نختار صيغة il a. من الأخطاء الشائعة ترجمة التعبير حرفيًا باستعمال être."
+      },
+      {
+        "title": "S’adresser à un inconnu",
+        "rule": "Avec un adulte que tu ne connais pas, commence par vous. Le verbe prend la forme du pluriel même si une seule personne écoute. Entre proches, passe à tu et change aussi la terminaison du verbe.",
+        "ar": "خاطب صديقًا بضمير tu، واستعمل vous للجمع أو للاحترام مع شخص واحد.",
+        "topic": "politesse",
+        "example": "Vous habitez ici ?",
+        "question": "Madame, vous ___ la gare ?",
+        "answer": "cherchez",
+        "alternatives": [
+          "cherche",
+          "cherches"
+        ],
+        "practice": "Reprends le modèle avec un détail de ta journée. Adresse ensuite ta phrase à un ami.",
+        "whyAr": "كلمة Madame توضّح أنّ المخاطَبة شخص واحد، لكن ضمير الاحترام vous يفرض النهاية ez. مع صديقة تقول Tu cherches la gare ?"
+      },
+      {
+        "title": "Introduire un objet",
+        "rule": "Quand ton interlocuteur ignore encore de quel objet tu parles, choisis un ou une selon le nom. Pour plusieurs objets, des convient aux deux genres. Une fois l’objet identifié, reprends-le avec le ou la.",
+        "ar": "للاسم غير المحدّد استعمل un للمذكر وune للمؤنث وdes للجمع.",
+        "topic": "article",
+        "example": "Il cherche une pharmacie.",
+        "question": "Je cherche ___ boulangerie.",
         "answer": "une",
         "alternatives": [
           "un",
           "des"
         ],
-        "practice": "Nomme trois objets autour de toi."
+        "practice": "Imagine une conversation au téléphone. Garde la structure, change une information puis invente la réponse.",
+        "whyAr": "المخبز غير معيّن وboulangerie اسم مؤنث مفرد. إذا أشرت إلى مخبز يعرفه السامع فستقول la boulangerie."
       },
       {
-        "title": "Le, la, les",
-        "rule": "Pour désigner une chose connue ou parler en général, utilise le, la ou les. Après aimer, garde cet article.",
-        "darija": "إلا الحاجة معروفة ولا كتهضر على شي حاجة عموماً، استعمل الأداة المعرّفة.",
-        "example": "J’aime le café et les fraises.",
-        "question": "Tu aimes ___ musique ?",
+        "title": "Désigner un objet connu",
+        "rule": "Si chacun sait de quoi tu parles, utilise un article défini. La fenêtre peut être celle de la pièce où vous êtes. Au pluriel, le et la deviennent les. Compare « un taxi arrive » et « le taxi attend ».",
+        "ar": "للتعريف استعمل le للمذكر وla للمؤنث وles للجمع.",
+        "topic": "article",
+        "example": "Je ferme la fenêtre.",
+        "question": "Voici ta clé. Ferme ___ porte.",
         "answer": "la",
         "alternatives": [
           "le",
           "les"
         ],
-        "practice": "Dis quels sports tu aimes."
+        "practice": "Change le sujet de la phrase corrigée et adapte les accords. Prononce les deux versions.",
+        "whyAr": "وجود المفتاح وسياق الطلب يجعلان الباب المقصود معروفًا. ابحث بعد ذلك عن جنس porte وهو مؤنث مفرد."
       },
       {
-        "title": "L’élision",
-        "rule": "Devant une voyelle ou un h muet, je, le et la perdent leur voyelle. On écrit j’ ou l’.",
-        "darija": "قبل صوت متحرك ولا h ساكتة كنحيدو الحركة وكنربطو الكلمتين.",
-        "example": "J’habite près de l’école.",
-        "question": "Je cherche ___.",
-        "answer": "l’adresse",
+        "title": "Relier les voyelles",
+        "rule": "Écoute le début du nom. Devant une voyelle ou un h muet, enlève la voyelle de le ou la et écris une apostrophe sans espace. Le genre ne change pas. Un h aspiré bloque cette liaison entre les mots, comme dans le héros.",
+        "ar": "قبل حرف متحرّك أو h صامتة تختصر le وla إلى l’.",
+        "topic": "article",
+        "example": "J’attends devant l’hôtel.",
+        "question": "Tu connais ___ principale ?",
+        "answer": "l’entrée",
         "alternatives": [
-          "la adresse",
-          "le adresse"
+          "la entrée",
+          "le entrée"
         ],
-        "practice": "Dis où tu habites avec « j’habite »."
+        "practice": "Crée une réplique avec cette construction. Répète-la sans lire, puis explique la même idée autrement.",
+        "whyAr": "اسم entrée مؤنث، لكنّه يبدأ بصوت متحرّك. تتحول la إلى l’ وتلتصق بالاسم. قارنه مع la sortie حيث لا يحدث حذف."
       },
       {
-        "title": "Le pluriel des noms",
-        "rule": "Ajoute souvent un s écrit. Les noms en eau prennent généralement x. À l’oreille, écoute surtout le déterminant.",
-        "darija": "فالجمع غالباً كنزيدو s ما كتنطقش. سمع مزيان الفرق بين le و les.",
-        "example": "Un bateau arrive. Deux bateaux repartent.",
-        "question": "J’ai deux ___ pour le concert.",
-        "answer": "billets",
+        "title": "Compter plusieurs objets",
+        "rule": "Un nombre supérieur à un entraîne le pluriel. Dans deux cafés, le s est visible mais silencieux. Écoute donc le nombre ou le déterminant. Les noms déjà terminés par s, x ou z gardent leur forme, comme deux prix.",
+        "ar": "أضف غالبًا s في الجمع. لا تُنطق عادة، فانتبه إلى أداة الجمع.",
+        "topic": "pluriel",
+        "example": "Je voudrais deux cafés.",
+        "question": "Je prends trois ___.",
+        "answer": "tickets",
         "alternatives": [
-          "billet",
-          "billetx"
+          "ticket",
+          "ticketes"
         ],
-        "practice": "Passe de « un cadeau » à deux."
+        "practice": "Reprends le modèle avec un détail de ta journée. Adresse ensuite ta phrase à un ami.",
+        "whyAr": "العدد trois يدلّ على أكثر من تذكرة. أضف s كتابةً دون أن تُضيف صوتًا جديدًا عند النطق."
       },
       {
-        "title": "Les verbes en -er",
-        "rule": "Pour parler, enlève -er et ajoute -e, -es, -e, -ons, -ez, -ent. Les formes parle, parles et parlent se prononcent pareil.",
-        "darija": "حيد er وزيد النهاية على حساب الضمير. رد بالك للنطق ديال nous و vous.",
-        "example": "Je travaille ici et vous travaillez là-bas.",
-        "question": "Nous ___ français.",
-        "answer": "parlons",
+        "title": "Parler de ses habitudes",
+        "rule": "Pour habiter, garde habit- et ajoute e, es, e, ons, ez ou ent. Les formes je, tu, il et ils se ressemblent à l’oreille. Prononce distinctement la fin de nous habitons et vous habitez. Aller suit un autre modèle.",
+        "ar": "في الأفعال المنتظمة المنتهية بـ er احذف النهاية وأضف e أو es أو e أو ons أو ez أو ent بحسب الفاعل.",
+        "topic": "present",
+        "example": "Nous habitons à Rabat.",
+        "question": "Vous ___ ici ?",
+        "answer": "travaillez",
         "alternatives": [
-          "parlez",
-          "parlent"
+          "travaillons",
+          "travailler"
         ],
-        "practice": "Décris ton travail et celui de tes amis."
+        "practice": "Imagine une conversation au téléphone. Garde la structure, change une information puis invente la réponse.",
+        "whyAr": "جذر travailler هو travaill بعد حذف er. أضف ez لأنّ الفاعل vous. مع nous تقول travaillons وتسمع اختلاف النهاية."
       },
       {
-        "title": "On pour dire nous",
-        "rule": "Dans la conversation, on remplace souvent nous. Le verbe reste à la troisième personne du singulier.",
-        "darija": "فالهضرة on كتجي بمعنى حنا، والفعل كيتصرّف بحال مع il.",
-        "example": "Avec mes amis, on regarde un film.",
-        "question": "Ce soir, on ___ ensemble ?",
-        "answer": "mange",
+        "title": "Proposer une sortie avec on",
+        "rule": "Entre amis, on remplace souvent nous. Garde la forme verbale de il même si plusieurs personnes participent. « Nous rentrons » devient « on rentre ». Pour en faire une proposition, fais monter la voix à la fin.",
+        "ar": "في المحادثة تعني on غالبًا نحن، لكنّ الفعل يبقى بصيغة الغائب المفرد.",
+        "topic": "present",
+        "example": "On rentre ensemble ?",
+        "question": "On ___ à huit heures ?",
+        "answer": "part",
         "alternatives": [
-          "mangeons",
-          "mangent"
+          "partons",
+          "partent"
         ],
-        "practice": "Invite un ami à sortir avec « on »."
+        "practice": "Change le sujet de la phrase corrigée et adapte les accords. Prononce les deux versions.",
+        "whyAr": "قد تشمل الدعوة مجموعة كاملة، لكنّ on يتطلّب صيغة il part. استعمل partons فقط إذا استبدلتَ on بالضمير nous في هذه الجملة."
       },
       {
-        "title": "Aller et les destinations",
-        "rule": "Je vais, tu vas, il va, nous allons, vous allez, ils vont. Pour une ville, utilise à.",
-        "darija": "مع المدن كنقولو à. حفظ تصريف aller حيث ماشي بحال parler.",
-        "example": "Je vais à Tanger.",
-        "question": "Demain, ils ___ à Fès.",
+        "title": "Annoncer une destination",
+        "rule": "Apprends aller en blocs sonores, je vais, tu vas, il va, nous allons, vous allez, ils vont. Ajoute ensuite à la, à l’, au ou aux selon la destination. Avec un infinitif à la place du lieu, tu annonces un projet.",
+        "ar": "احفظ تصريف aller في الحاضر. je vais، tu vas، il va، nous allons، vous allez، ils vont. أضف حرف الجر المناسب للمكان. إذا تبع الفعل مصدر فهو يدلّ على المستقبل القريب.",
+        "topic": "present",
+        "example": "Ils vont au marché.",
+        "question": "Mes amis ___ à la plage.",
         "answer": "vont",
         "alternatives": [
           "va",
           "allez"
         ],
-        "practice": "Demande à quelqu’un où il va."
+        "practice": "Crée une réplique avec cette construction. Répète-la sans lire, puis explique la même idée autrement.",
+        "whyAr": "يمكن تعويض Mes amis بالضمير ils، فتصبح صيغة aller هي vont. تليها à la لأنّ plage مؤنث مفرد."
       },
       {
-        "title": "À et de avec les articles",
-        "rule": "À + le donne au, à + les donne aux. De + le donne du, de + les donne des. Garde à la et de la.",
-        "darija": "دمج à و de مع le ولا les. مع la خليهوم مفروقين.",
-        "example": "Je vais au marché et je reviens du marché.",
-        "question": "Je parle ___ enfants.",
-        "answer": "aux",
+        "title": "Trajet aller et retour",
+        "rule": "Pour la destination, à + le donne au et à + les donne aux. Au retour, de + le donne du et de + les donne des. Devant la ou l’, garde les deux éléments séparés. Compare au bureau et de la gare.",
+        "ar": "يدمج حرف الجر مع أداة التعريف. à مع le تصبح au ومع les تصبح aux، وde معهما تصبح du وdes.",
+        "topic": "preposition",
+        "example": "Je reviens du travail.",
+        "question": "Nous revenons ___ stade.",
+        "answer": "du",
         "alternatives": [
-          "à les",
-          "au"
+          "de le",
+          "de la"
         ],
-        "practice": "Dis où tu vas et d’où tu reviens."
+        "practice": "Reprends le modèle avec un détail de ta journée. Adresse ensuite ta phrase à un ami.",
+        "whyAr": "المغادرة من الملعب تستدعي de. وبما أنّنا نقول le stade فإنّ de وle تندمجان في du. في الاتجاه الآخر نقول au stade."
       },
       {
-        "title": "Villes et pays",
-        "rule": "Dis à Paris, en France, au Maroc, aux Pays-Bas. Utilise en devant un pays féminin ou commençant par une voyelle.",
-        "darija": "مع المدينة à، مع البلاد المؤنثة ولا اللي كتبدا بصوت متحرك en، ومع المذكر اللي كيبدا بساكن au.",
-        "example": "J’habite au Maroc et je travaille à Rabat.",
-        "question": "Ma sœur vit ___ Espagne.",
+        "title": "Voyager entre deux pays",
+        "rule": "Distingue la ville du pays. On va à Fès, en Espagne, au Canada ou aux Pays-Bas. La plupart des noms de pays en e sont féminins, avec des exceptions comme le Mexique. Devant une voyelle, dis en Iran.",
+        "ar": "استعمل à للمدن، وen للدول المؤنثة أو التي تبدأ بصوت متحرّك، وau للمذكر وaux للجمع.",
+        "topic": "pays",
+        "example": "Je vis au Maroc.",
+        "question": "Elle travaille ___ Italie.",
         "answer": "en",
         "alternatives": [
           "au",
-          "aux"
+          "à la"
         ],
-        "practice": "Situe deux villes dans deux pays."
+        "practice": "Imagine une conversation au téléphone. Garde la structure, change une information puis invente la réponse.",
+        "whyAr": "نقول en Italie لأنّ اسم البلد مؤنث ويبدأ بصوت متحرّك. لو ذكرتَ المدينة لقلت à Rome."
       },
       {
-        "title": "C’est ou il est",
-        "rule": "Présente une personne avec c’est + déterminant + nom. Pour sa profession après il est ou elle est, omets en général l’article.",
-        "darija": "باش تعرّف بشي حد قول c’est، وللمهنة بوحدها من بعد il est ما كتحتاجش أداة.",
-        "example": "C’est ma sœur. Elle est médecin.",
-        "question": "___ mon voisin.",
-        "answer": "C’est",
+        "title": "Présenter un collègue",
+        "rule": "Pour identifier quelqu’un, commence par c’est et ajoute un groupe nominal, par exemple « c’est ma voisine ». Pour indiquer sa profession, emploie elle est suivi du métier seul. L’article revient dans « c’est une excellente médecin ».",
+        "ar": "للتعريف بشخص استعمل c’est مع اسم محدّد بأداة، ولذكر مهنته استعمل il est أو elle est دون أداة.",
+        "topic": "auxiliaire",
+        "example": "Elle est médecin.",
+        "question": "Voici Adam. Il est ___.",
+        "answer": "architecte",
         "alternatives": [
-          "Il est",
-          "Ce sont"
+          "un architectes",
+          "une architecte"
         ],
-        "practice": "Présente une personne et son métier."
+        "practice": "Change le sujet de la phrase corrigée et adapte les accords. Prononce les deux versions.",
+        "whyAr": "بعد تحديد هوية آدم نذكر مهنته وحدها بلا أداة. إذا بدأتَ بـ C’est فقل C’est un architecte."
       },
       {
-        "title": "Il y a",
-        "rule": "Utilise il y a pour signaler une présence, au singulier comme au pluriel.",
-        "darija": "باش تقول كاين ولا كاينين، نفس التعبير كيخدم للمفرد والجمع.",
-        "example": "Il y a une pharmacie près d’ici.",
-        "question": "Dans ma rue, il y ___ deux cafés.",
+        "title": "Signaler une présence",
+        "rule": "Pour annoncer ce qui existe dans un lieu, commence par il y a. Le il ne désigne personne et a reste au singulier même devant plusieurs objets. Pour localiser un objet déjà connu, dis plutôt « la clé est ici ».",
+        "ar": "للدلالة على وجود شيء استعمل il y a مع المفرد والجمع.",
+        "topic": "auxiliaire",
+        "example": "Il y a trois places.",
+        "question": "Il y ___ deux clients dehors.",
         "answer": "a",
         "alternatives": [
           "ont",
           "est"
         ],
-        "practice": "Décris ce qu’il y a dans ton quartier."
+        "practice": "Crée une réplique avec cette construction. Répète-la sans lire, puis explique la même idée autrement.",
+        "whyAr": "العملاء اثنان لكنّ الصيغة الثابتة هي il y a. إذا أردت تحديد مكان عميلين معروفين فقل Les deux clients sont dehors."
       },
       {
-        "title": "L’accord de l’adjectif",
-        "rule": "Accorde l’adjectif avec le nom. Souvent, ajoute e au féminin et s au pluriel. Certaines formes changent, comme sportif et sportive.",
-        "darija": "الصفة كتتبع الاسم فالمذكر والمؤنث وفالعدد. مرات حتى النطق كيتبدل.",
-        "example": "Mon frère est sportif. Mes sœurs sont sportives.",
-        "question": "Les portes sont ___.",
-        "answer": "ouvertes",
+        "title": "Accorder une description",
+        "rule": "Repère le nom décrit, même quand être le sépare de l’adjectif. Dans « les rues sont calmes », rues impose le pluriel. Calme finit déjà par e au masculin, seul le s s’ajoute. Compare petit, petite et petites.",
+        "ar": "طابق الصفة مع الاسم في التذكير والتأنيث والإفراد والجمع.",
+        "topic": "adjectif",
+        "example": "Les rues sont calmes.",
+        "question": "Les fenêtres sont ___.",
+        "answer": "fermées",
         "alternatives": [
-          "ouverte",
-          "ouverts"
+          "fermé",
+          "fermée"
         ],
-        "practice": "Décris un ami et deux amies."
+        "practice": "Reprends le modèle avec un détail de ta journée. Adresse ensuite ta phrase à un ami.",
+        "whyAr": "ترتبط الصفة بـ fenêtres وهي جمع مؤنث. أضف e للتأنيث ثم s للجمع، حتى لو لم تسمع الفرق بين fermé وfermées."
       },
       {
-        "title": "La place de l’adjectif",
-        "rule": "La couleur suit le nom. Des adjectifs fréquents comme petit, grand, beau et bon le précèdent souvent.",
-        "darija": "اللون كيجي من بعد الاسم، وصفات بحال petit غالباً كتجي قبلو.",
-        "example": "J’ai un petit sac noir.",
-        "question": "Elle porte ___.",
-        "answer": "une robe bleue",
+        "title": "Placer la couleur",
+        "rule": "Commence par l’objet puis précise sa couleur. Dans une petite voiture rouge, petite précède le nom et rouge le suit. Une couleur simple comme vert s’accorde. Une couleur composée comme bleu clair reste invariable.",
+        "ar": "تأتي الألوان عادة بعد الاسم، وتسبقه بعض الصفات الشائعة مثل petit وgrand.",
+        "topic": "adjectif",
+        "example": "Il porte une chemise verte.",
+        "question": "Elle choisit ___.",
+        "answer": "un sac noir",
         "alternatives": [
-          "une bleue robe",
-          "un robe bleu"
+          "un noir sac",
+          "une sac noire"
         ],
-        "practice": "Décris ta tenue en donnant la couleur."
+        "practice": "Imagine une conversation au téléphone. Garde la structure, change une information puis invente la réponse.",
+        "whyAr": "نقول le sac، لذلك نختار un ونضع noir بعد الاسم. مع une veste تصبح الصفة noire."
       },
       {
-        "title": "Mon, ta, ses",
-        "rule": "Choisis le possessif selon la personne qui possède, puis selon le nom. Devant une voyelle, dis mon amie, ton idée, son école.",
-        "darija": "شوف شكون المالك، ومن بعد جنس وعدد الحاجة. كنقولو mon amie باش يسهل النطق.",
-        "example": "Sa mère et son père habitent ici.",
-        "question": "Je te présente ___ amie Leïla.",
+        "title": "Dire à qui cela appartient",
+        "rule": "Identifie le propriétaire puis regarde le nom possédé. Pour moi, on dit mon sac, ma clé et mes clés. Devant une voyelle ou un h muet, ma devient mon pour faciliter la prononciation, même avec un nom féminin.",
+        "ar": "اختر صفة الملكية حسب المالك ثم جنس المملوك وعدده. قبل صوت متحرّك نقول mon amie.",
+        "topic": "possession",
+        "example": "Voici mon adresse.",
+        "question": "Je retrouve ___ amie demain.",
         "answer": "mon",
         "alternatives": [
           "ma",
           "mes"
         ],
-        "practice": "Présente un membre de ta famille."
+        "practice": "Change le sujet de la phrase corrigée et adapte les accords. Prononce les deux versions.",
+        "whyAr": "رغم أنّ amie مؤنث فإنّها تبدأ بصوت متحرّك، فنقول mon amie. إذا أضفتَ صفة تبدأ بساكن فستقول ma meilleure amie."
       },
       {
-        "title": "Ce, cet, cette, ces",
-        "rule": "Devant un masculin singulier, mets ce ou cet devant une voyelle ou un h muet. Cette est féminin et ces est pluriel.",
-        "darija": "باش تشير لشي حاجة، اختار على حساب الاسم والصوت اللي كيبدا به.",
-        "example": "Ce bus passe devant cet hôtel.",
-        "question": "Je prends ___ place.",
-        "answer": "cette",
+        "title": "Montrer ce que l’on veut",
+        "rule": "Utilise ce devant un nom masculin, cet devant un masculin qui commence par une voyelle ou un h muet. Cette reste au féminin, même devant une voyelle. Au pluriel, utilise ces. Ajoute -ci ou -là pour opposer deux objets.",
+        "ar": "للإشارة استعمل ce للمذكر وcet قبْل صوت متحرّك للمذكر وcette للمؤنث وces للجمع.",
+        "topic": "adjectif",
+        "example": "Je prends cet autobus.",
+        "question": "Je préfère ___ hôtel.",
+        "answer": "cet",
         "alternatives": [
           "ce",
-          "cet"
+          "cette"
         ],
-        "practice": "Montre trois choses dans la pièce."
+        "practice": "Crée une réplique avec cette construction. Répète-la sans lire, puis explique la même idée autrement.",
+        "whyAr": "الهاء في hôtel صامتة والاسم مذكّر، لذلك نختار cet. قارن cet hôtel مع cette auberge المؤنثة."
       },
       {
-        "title": "Ne… pas",
-        "rule": "Encadre le verbe conjugué avec ne et pas. Ne devient n’ devant une voyelle. En conversation familière, ne tombe souvent.",
-        "darija": "فالنفي دير الفعل بين ne و pas. فالهضرة العادية غتسمع حتى je sais pas.",
-        "example": "Je ne comprends pas. Je n’ai pas le temps.",
-        "question": "Elle ___ ici.",
-        "answer": "ne travaille pas",
+        "title": "Refuser ou nier",
+        "rule": "Encadre le verbe conjugué avec ne et pas. Devant une voyelle, ne devient n’. « Je n’aime pas » devient souvent « j’aime pas » à l’oral familier. Conserve les deux éléments dans un message soigné.",
+        "ar": "في النفي ضع ne قبل الفعل المصرف وpas بعده. كثيرًا ما تُحذف ne في الحديث اليومي.",
+        "topic": "negation",
+        "example": "Je ne comprends pas.",
+        "question": "Nous ___ ce soir.",
+        "answer": "ne sortons pas",
         "alternatives": [
-          "ne pas travaille",
-          "travaille ne pas"
+          "ne pas sortons",
+          "sortons ne pas"
         ],
-        "practice": "Dis deux choses que tu ne fais pas."
+        "practice": "Reprends le modèle avec un détail de ta journée. Adresse ensuite ta phrase à un ami.",
+        "whyAr": "الفعل المصرّف هو sortons. ضع ne قبله وpas بعده، واترك ce soir خارج النفي. في الكلام اليومي قد تسمع On sort pas."
       },
       {
-        "title": "Poser une question",
-        "rule": "Pour une réponse oui ou non, monte la voix en fin de phrase ou mets est-ce que devant le sujet.",
-        "darija": "باش تسول، طلّع الصوت فالآخر ولا بدا بـ est-ce que وخلي ترتيب الجملة كيف هو.",
-        "example": "Tu viens demain ? Est-ce que tu viens demain ?",
-        "question": "Est-ce que ___ faim ?",
-        "answer": "tu as",
+        "title": "Obtenir une réponse oui ou non",
+        "rule": "À l’oral, conserve l’ordre habituel et monte la voix sur la fin. Pour une question neutre, ajoute est-ce que au début. Devant il ou elle, que devient qu’. Évite de combiner cette tournure avec l’inversion.",
+        "ar": "للسؤال ارفع النبرة في نهاية الجملة أو ضع est-ce que قبل الفاعل والفعل.",
+        "topic": "question",
+        "example": "Est-ce que tu viens ?",
+        "question": "Est-ce ___ reste du pain ?",
+        "answer": "qu’il",
         "alternatives": [
-          "as-tu",
-          "tu avoir"
+          "que il",
+          "il que"
         ],
-        "practice": "Demande à un ami s’il a le temps."
+        "practice": "Imagine une conversation au téléphone. Garde la structure, change une information puis invente la réponse.",
+        "whyAr": "يبدأ il بصوت متحرّك، لذلك نحذف e من que. الصيغة المحكية الأقصر هي Il reste du pain؟ مع رفع النبرة."
       },
       {
-        "title": "Où, quand, comment, pourquoi",
-        "rule": "Choisis le mot selon l’information cherchée. En conversation, où, quand et comment peuvent aussi venir à la fin.",
-        "darija": "فين للمكان، فوقاش للوقت، كيفاش للطريقة وعلاش للسبب.",
-        "example": "Tu pars quand ? Comment tu vas ?",
-        "question": "___ est la gare ? Juste en face.",
-        "answer": "Où",
+        "title": "Chercher la bonne information",
+        "rule": "Anticipe la réponse. Un lieu appelle où, un moment appelle quand, une manière appelle comment et une raison appelle pourquoi. Entre amis, tu peux garder le mot interrogatif à la fin, comme dans « Tu vas où ? ».",
+        "ar": "للمكان اسأل بـ où وللزمان بـ quand وللكيفية بـ comment وللسبب بـ pourquoi.",
+        "topic": "question",
+        "example": "Pourquoi tu souris ?",
+        "question": "___ tu pars ? Parce que je suis fatigué.",
+        "answer": "Pourquoi",
         "alternatives": [
-          "Quand",
-          "Pourquoi"
+          "Combien de",
+          "Quel"
         ],
-        "practice": "Demande le lieu et l’heure d’un rendez-vous."
+        "practice": "Change le sujet de la phrase corrigée et adapte les accords. Prononce les deux versions.",
+        "whyAr": "يبدأ الردّ بـ Parce que ممّا يدلّ على ذكر سبب. لو كان الجواب demain لطلبنا الوقت باستعمال Quand."
       },
       {
-        "title": "Quel, quelle et combien",
-        "rule": "Accorde quel avec le nom. Pour une quantité, utilise combien de ou combien d’.",
-        "darija": "quel كتتبدل على حساب الاسم. للعدد سول بـ combien de.",
-        "example": "Quelle heure est-il ? Combien de temps on a ?",
-        "question": "___ jours êtes-vous libre ?",
-        "answer": "Quels",
+        "title": "Demander un choix ou un prix",
+        "rule": "Quel accompagne un nom et s’accorde avec lui. Les quatre formes quel, quelle, quels et quelles se prononcent pareil. Pour demander le prix, dis « ça coûte combien ? ». Pour compter des objets, emploie combien de.",
+        "ar": "طابق quel مع الاسم في الجنس والعدد. للسؤال عن الكمّ استعمل combien de قبل الاسم.",
+        "topic": "question",
+        "example": "Quelle heure est-il ?",
+        "question": "___ chaussures préfères-tu ?",
+        "answer": "Quelles",
         "alternatives": [
           "Quel",
-          "Quelles"
+          "Quels"
         ],
-        "practice": "Demande le prix et la taille d’un vêtement."
+        "practice": "Crée une réplique avec cette construction. Répète-la sans lire, puis explique la même idée autrement.",
+        "whyAr": "كلمة chaussures مؤنثة جمع، لذلك تجتمع e وs في Quelles. لن تسمع الفرق عن Quel، فاعتمد على الاسم عند الكتابة."
       },
       {
-        "title": "Du, de la, de l’",
-        "rule": "Pour une quantité non précisée, utilise du, de la ou de l’ devant une voyelle ou un h muet.",
-        "darija": "إلا ما حددتيش الكمية، اختار الأداة على حساب الاسم بحال فالمكلة والشرب.",
-        "example": "Je prends du pain et de la soupe.",
-        "question": "Tu veux ___ ?",
-        "answer": "de l’eau",
+        "title": "Commander une portion",
+        "rule": "Quand tu demandes une quantité non précisée, choisis du au masculin, de la au féminin et de l’ devant une voyelle. Distingue « je bois du café » et « je commande un café », qui désigne une tasse.",
+        "ar": "لجزء غير محدّد استعمل du أو de la أو de l’ قبل صوت متحرّك.",
+        "topic": "article",
+        "example": "Je voudrais du pain.",
+        "question": "Elle prend ___ soupe.",
+        "answer": "de la",
         "alternatives": [
-          "du eau",
-          "de la eau"
+          "du",
+          "de le"
         ],
-        "practice": "Commande ton petit déjeuner."
+        "practice": "Reprends le modèle avec un détail de ta journée. Adresse ensuite ta phrase à un ami.",
+        "whyAr": "الحساء هنا كمية غير محدّدة من اسم مؤنث. لطلب وعاء محدّد يمكنك أن تقول un bol de soupe."
       },
       {
-        "title": "Les quantités et la négation",
-        "rule": "Après beaucoup, un peu, une bouteille ou une négation simple de quantité, utilise de ou d’. Après être, garde l’article.",
-        "darija": "من بعد الكمية ولا باش تنفي وجود شي حاجة، غالباً كتستعمل de.",
-        "example": "On a beaucoup de lait mais pas de sucre.",
-        "question": "Je ne bois pas ___ café.",
+        "title": "Préciser une quantité",
+        "rule": "Dans un kilo de pommes, la mesure remplace l’article. Même principe avec beaucoup de ou peu de. Une négation totale donne souvent « je n’ai pas de pain ». Après être, conserve l’article dans « ce n’est pas du pain ».",
+        "ar": "بعد عبارة كمية أو نفي تام استعمل غالبًا de أو d’ قبل الاسم.",
+        "topic": "quantite",
+        "example": "Je bois beaucoup d’eau.",
+        "question": "Il reste un peu ___ lait.",
         "answer": "de",
         "alternatives": [
           "du",
           "des"
         ],
-        "practice": "Dis ce qu’il reste dans le frigo."
+        "practice": "Imagine une conversation au téléphone. Garde la structure, change une information puis invente la réponse.",
+        "whyAr": "التعبير un peu يحدّد الكمية، ثم يصل de بينه وبين lait. من دون تحديد تقول Il reste du lait."
       },
       {
-        "title": "Faire au présent",
-        "rule": "Je fais, tu fais, on fait, nous faisons, vous faites, ils font. Utilise faire de pour de nombreuses activités.",
-        "darija": "باش تهضر على نشاط، صرّف faire وزيد de مع الأداة المناسبة.",
-        "example": "Je fais du sport. Vous faites de la natation ?",
-        "question": "Mes amis ___ du vélo.",
-        "answer": "font",
+        "title": "Demander ce que fait quelqu’un",
+        "rule": "Mémorise je fais, tu fais, il fait, nous faisons, vous faites et ils font. On prononce le début de faisons comme « fe ». Réutilise faire avec une activité, par exemple faire du sport, ou avec la météo, comme il fait beau.",
+        "ar": "احفظ صيغ faire الشائعة، وانتبه خصوصًا إلى vous faites وils font.",
+        "topic": "present",
+        "example": "Vous faites quoi ce soir ?",
+        "question": "Que ___-vous demain ?",
+        "answer": "faites",
         "alternatives": [
-          "fait",
-          "faisons"
+          "faisez",
+          "font"
         ],
-        "practice": "Parle de tes loisirs du week-end."
+        "practice": "Change le sujet de la phrase corrigée et adapte les accords. Prononce les deux versions.",
+        "whyAr": "الفاعل vous يأتي بعد الفعل بسبب السؤال. أعده إلى مكانه المعتاد فتجد vous faites، ثم اقلب الترتيب وضع الشرطة."
       },
       {
-        "title": "Le futur proche",
-        "rule": "Conjugue aller au présent et garde le deuxième verbe à l’infinitif pour annoncer un projet.",
-        "darija": "باش تقول شنو غادي تدير، صرّف aller وخلي الفعل الثاني فالمصدر.",
-        "example": "Ce soir, je vais cuisiner.",
-        "question": "On va ___ après le dîner.",
-        "answer": "sortir",
+        "title": "Annoncer un projet",
+        "rule": "Choisis la forme de aller qui correspond au sujet. Ajoute directement l’infinitif pour annoncer une intention ou un événement qui approche. Pour nier le projet, encadre aller, comme dans « je ne vais pas sortir ».",
+        "ar": "لحدث قريب صرّف aller في الحاضر واترك الفعل التالي في المصدر.",
+        "topic": "futur",
+        "example": "Je vais te rappeler.",
+        "question": "Tu vas ___ ici ?",
+        "answer": "rester",
         "alternatives": [
-          "sort",
-          "sortons"
+          "restes",
+          "resté"
         ],
-        "practice": "Annonce deux projets pour demain."
+        "practice": "Crée une réplique avec cette construction. Répète-la sans lire, puis explique la même idée autrement.",
+        "whyAr": "الفعل vas يحمل علامة المخاطب والزمن، لذلك يبقى rester في المصدر. قارن Tu restes وTu vas rester."
       }
     ]
   },
@@ -374,342 +430,394 @@
     "goal": "Se débrouiller au quotidien",
     "lessons": [
       {
-        "title": "Finir et choisir",
-        "rule": "Au présent, dis je finis, tu finis, il finit, nous finissons, vous finissez, ils finissent.",
-        "darija": "فأفعال بحال finir و choisir كنزيدو iss فالجمع فالحاضر.",
-        "example": "Je finis à six heures. Ils finissent plus tôt.",
-        "question": "Vous ___ le dessert.",
-        "answer": "choisissez",
+        "title": "Reconnaître le modèle de finir",
+        "rule": "Si nous se termine par -issons, conjugue comme finir. Au singulier, utilise -is, -is, -it. Au pluriel, garde le son iss devant -ons, -ez et -ent. Compare nous choisissons avec nous partons pour distinguer les familles.",
+        "ar": "في أفعال مثل finir تأتي صيغ الجمع بـ issons وissez وissent.",
+        "topic": "present",
+        "example": "Nous finissons à midi.",
+        "question": "En général, vous ___ vos examens.",
+        "answer": "réussissez",
         "alternatives": [
-          "choisissons",
-          "choisit"
+          "réussissent",
+          "réussit"
         ],
-        "practice": "Dis quand tu finis le travail aujourd’hui."
+        "practice": "Reprends le modèle avec un détail de ta journée. Adresse ensuite ta phrase à un ami.",
+        "whyAr": "ينتمي réussir إلى مجموعة finir. خذ réuss وأضف issez مع vous. في المفرد تقول Tu réussis."
       },
       {
-        "title": "Partir, sortir et dormir",
-        "rule": "Ces verbes en -ir perdent une consonne au singulier. Compare je pars et nous partons, je dors et ils dorment.",
-        "darija": "ماشي كل فعل كيسالي بـ ir بحال finir. قارن المفرد بالجمع باش تحفظ الجذر.",
-        "example": "Je sors à huit heures. Nous sortons ensemble.",
-        "question": "En ce moment, les enfants ___.",
+        "title": "Sortir, partir et dormir",
+        "rule": "Observe la consonne qui revient au pluriel. Je sors donne nous sortons, je pars donne nous partons et je dors donne nous dormons. Écoute le t de ils sortent. Ces verbes ne prennent pas la terminaison -issent.",
+        "ar": "في أفعال مثل dormir يتغيّر الجذر بين المفرد والجمع. قارن je dors وnous dormons.",
+        "topic": "present",
+        "example": "Ils sortent ce soir.",
+        "question": "Les enfants ___ déjà.",
         "answer": "dorment",
         "alternatives": [
           "dormissent",
           "dort"
         ],
-        "practice": "Dis quand tu pars et quand tu dors."
+        "practice": "Imagine une conversation au téléphone. Garde la structure, change une information puis invente la réponse.",
+        "whyAr": "عوّض Les enfants بـ ils. يعود الميم في dorm قبل ent، بعكس il dort. لا نضيف iss لهذا الفعل."
       },
       {
-        "title": "Prendre et venir",
-        "rule": "Compare je prends, nous prenons, ils prennent et je viens, nous venons, ils viennent. Le radical varie.",
-        "darija": "فهاد الأفعال حفظ صيغة je و nous و ils حيت الجذر كيتبدل.",
-        "example": "Je prends le train. Ils viennent en voiture.",
-        "question": "Nous ___ le bus.",
-        "answer": "prenons",
+        "title": "Prendre le train ou venir à pied",
+        "rule": "Apprends trois points de repère par verbe. Je prends, nous prenons, ils prennent. Je viens, nous venons, ils viennent. Pour tu, garde la forme de je. Pour vous, remplace -ons de nous par -ez.",
+        "ar": "تذكّر تغيّر الجذر في prendre وvenir بين je prends وnous prenons وils prennent، وبين je viens وnous venons وils viennent.",
+        "topic": "present",
+        "example": "Tu viens avec nous ?",
+        "question": "Vous ___ en voiture ?",
+        "answer": "venez",
         "alternatives": [
-          "prendons",
-          "prennent"
+          "vienne",
+          "venons"
         ],
-        "practice": "Explique comment ta famille vient chez toi."
+        "practice": "Change le sujet de la phrase corrigée et adapte les accords. Prononce les deux versions.",
+        "whyAr": "مع vous نأخذ الجذر من nous venons ونستبدل ons بـ ez. تتغيّر صورة الجذر في ils viennent."
       },
       {
-        "title": "Pouvoir, vouloir, devoir",
-        "rule": "Je peux exprime la possibilité, je veux la volonté et je dois l’obligation. Fais suivre ces verbes d’un infinitif.",
-        "darija": "كنقدر، بغيت، خاصني. صرّف غير الفعل الأول وخلي الثاني فالمصدر.",
-        "example": "Je veux venir mais je dois travailler.",
-        "question": "Tu peux ___ deux minutes ?",
-        "answer": "attendre",
+        "title": "Exprimer un besoin",
+        "rule": "Choisis pouvoir pour une possibilité, vouloir pour une intention et devoir pour une obligation. Seul ce premier verbe se conjugue. Ajoute le geste souhaité à l’infinitif. Pour atténuer une demande, remplace je veux par je voudrais.",
+        "ar": "صرّف فعل القدرة أو الرغبة أو الوجوب واترك الفعل التالي في المصدر دون حرف جر.",
+        "topic": "infinitif",
+        "example": "Je dois partir maintenant.",
+        "question": "Nous devons ___ de train.",
+        "answer": "changer",
         "alternatives": [
-          "attends",
-          "attend"
+          "changeons",
+          "changé"
         ],
-        "practice": "Refuse une invitation en expliquant pourquoi."
+        "practice": "Crée une réplique avec cette construction. Répète-la sans lire, puis explique la même idée autrement.",
+        "whyAr": "الفعل devons يعبّر عن الالتزام ويحمل علامة الجمع. يأتي بعده changer دون تصريف ثانٍ، كما في Nous pouvons changer."
       },
       {
-        "title": "Savoir ou connaître",
-        "rule": "Utilise savoir avec un infinitif ou une proposition. Connaître prend souvent une personne, un lieu ou une œuvre comme objet.",
-        "darija": "للمهارة قول je sais مع الفعل. إلا كنتي كتعرف شي حد ولا بلاصة قول je connais.",
-        "example": "Je connais la région et je sais conduire.",
-        "question": "Tu ___ où il habite ?",
-        "answer": "sais",
+        "title": "Parler de ses compétences",
+        "rule": "Pour une compétence, place savoir devant un infinitif. Pour une information, ajoute une proposition comme « je sais où il habite ». Devant un nom de personne, de ville ou d’œuvre, emploie connaître.",
+        "ar": "استعمل savoir لمعلومة أو مهارة، وconnaître لمعرفة شخص أو مكان.",
+        "topic": "present",
+        "example": "Je sais nager.",
+        "question": "Tu ___ ma sœur ?",
+        "answer": "connais",
         "alternatives": [
-          "connais",
-          "connaît"
+          "sais",
+          "sait"
         ],
-        "practice": "Parle d’une ville que tu connais et d’une chose que tu sais faire."
+        "practice": "Reprends le modèle avec un détail de ta journée. Adresse ensuite ta phrase à un ami.",
+        "whyAr": "المقصود معرفة شخص، فالاختيار هو connaître. مع tu تكتب connais. أمّا معرفة مكانها فتعطي Tu sais où elle est."
       },
       {
-        "title": "Les verbes pronominaux",
-        "rule": "Accorde le pronom avec le sujet avant le verbe. Je me lève, tu te lèves, elle se lève, nous nous levons.",
-        "darija": "فأفعال بحال se lever بدّل الضمير الصغير مع الفاعل.",
-        "example": "Je me réveille tôt. On se prépare ensemble.",
-        "question": "Vous ___ couchez à quelle heure ?",
-        "answer": "vous",
+        "title": "Raconter sa routine",
+        "rule": "Avec se lever, le petit mot change avec le sujet. Je me lève, tu te lèves, elle se lève, nous nous levons. Dans une négation, garde le pronom contre le verbe, comme dans « je ne me lève pas tôt ».",
+        "ar": "ضع الضمير العائد على الفاعل قبل الفعل. مع nous وvous كرّر الضمير.",
+        "topic": "pronominal",
+        "example": "Vous vous levez tôt ?",
+        "question": "Nous ___ préparons.",
+        "answer": "nous",
         "alternatives": [
           "se",
-          "te"
+          "me"
         ],
-        "practice": "Raconte ta matinée en trois actions."
+        "practice": "Imagine une conversation au téléphone. Garde la structure, change une information puis invente la réponse.",
+        "whyAr": "للضمير الأول وظيفة الفاعل، والثاني جزء من se préparer يعود عليه. إذا كانت الجملة تعني نُحضّر العشاء فستقول Nous préparons le dîner."
       },
       {
-        "title": "Les pronoms toniques",
-        "rule": "Après une préposition, utilise moi, toi, lui, elle, nous, vous, eux ou elles.",
-        "darija": "من بعد avec و chez وأمثالهم استعمل الضمير المستقل.",
-        "example": "Tu viens chez moi ou je viens chez toi ?",
-        "question": "Karim et Sami arrivent. Je pars avec ___.",
-        "answer": "eux",
+        "title": "Insister sur une personne",
+        "rule": "Pour répondre seul à « qui ? » ou après avec, chez et pour, choisis une forme tonique. Je devient moi, tu devient toi, il devient lui et ils devient eux. Elle, nous, vous et elles restent identiques.",
+        "ar": "بعد حرف الجر أو للتوكيد استعمل ضميرًا منفصلًا مثل moi وtoi وlui وeux.",
+        "topic": "pronom",
+        "example": "Je pars avec eux.",
+        "question": "Tu viens chez ___ ?",
+        "answer": "moi",
         "alternatives": [
-          "ils",
-          "leur"
+          "je",
+          "me"
         ],
-        "practice": "Propose un rendez-vous chez quelqu’un."
+        "practice": "Change le sujet de la phrase corrigée et adapte les accords. Prononce les deux versions.",
+        "whyAr": "يتطلّب chez ضميرًا منفصلًا. إذا تغيّر المقصود تتغيّر العبارة إلى chez toi أو chez eux، بينما تبقى chez كما هي."
       },
       {
-        "title": "L’impératif",
-        "rule": "Pour une consigne, enlève le sujet. Avec tu, les verbes en -er perdent généralement le s. Garde -ons et -ez pour les autres formes.",
-        "darija": "باش تعطي توجيه حيد الضمير. رد بالك للفرق بين parle و parlez.",
-        "example": "Écoute bien. Prenez la première rue à droite.",
-        "question": "Lina, ___ devant toi !",
-        "answer": "regarde",
+        "title": "Donner une consigne",
+        "rule": "Garde la forme du présent pour tu, nous ou vous et retire le sujet. Les verbes réguliers en -er perdent le s avec tu. Il revient devant y ou en pour faciliter la liaison, comme dans « vas-y » ou « manges-en ».",
+        "ar": "في الأمر احذف الفاعل، واحذف عادةً s من صيغة tu لأفعال er.",
+        "topic": "imperatif",
+        "example": "Ferme la porte.",
+        "question": "___ cette chanson !",
+        "answer": "Écoute",
         "alternatives": [
-          "regardes",
-          "regardent"
+          "Écoutes",
+          "Écoutent"
         ],
-        "practice": "Guide un ami jusqu’à la sortie."
+        "practice": "Crée une réplique avec cette construction. Répète-la sans lire, puis explique la même idée autrement.",
+        "whyAr": "الصيغة الخبرية هي Tu écoutes. عند الطلب احذف tu وs الأخيرة. مع الجمع قل Écoutez cette chanson."
       },
       {
-        "title": "Le passé récent",
-        "rule": "Pour une action tout juste terminée, conjugue venir puis ajoute de et l’infinitif.",
-        "darija": "إلا عاد درتي شي حاجة استعمل venir de مع المصدر.",
+        "title": "Annoncer une nouvelle toute fraîche",
+        "rule": "Pour une action qui vient de se terminer, conjugue venir puis ajoute de et l’infinitif. De devient d’ devant une voyelle. Compare « je viens du bureau », qui indique un lieu, et « je viens de signer », qui indique un moment.",
+        "ar": "لحدث وقع للتوّ صرّف venir ثم أضف de والمصدر.",
+        "topic": "passe",
         "example": "Je viens de rentrer.",
-        "question": "Elle vient ___ son cours.",
-        "answer": "de finir",
+        "question": "Elle vient ___.",
+        "answer": "d’arriver",
         "alternatives": [
-          "à finir",
-          "finit"
+          "de arrivée",
+          "à arriver"
         ],
-        "practice": "Dis ce que tu viens de faire."
+        "practice": "Reprends le modèle avec un détail de ta journée. Adresse ensuite ta phrase à un ami.",
+        "whyAr": "بعد vient نحتاج إلى de، لكن arriver يبدأ بصوت متحرّك فتظهر d’. لا تخلط بين Elle vient d’arriver وElle va arriver."
       },
       {
-        "title": "Une action en cours",
-        "rule": "Être en train de + infinitif insiste sur ce qui se passe maintenant.",
-        "darija": "باش تأكد بلي راك وسط شي حاجة دابا، استعمل être en train de.",
-        "example": "Je suis en train de préparer le dîner.",
-        "question": "Ils sont en train ___ le bus.",
-        "answer": "d’attendre",
+        "title": "Expliquer ce qui se passe maintenant",
+        "rule": "Le présent suffit souvent pour une action en cours. Pour insister sur le moment précis, conjugue être puis ajoute en train de et un infinitif. Cette tournure permet d’expliquer une interruption, par exemple pourquoi tu ne peux pas répondre.",
+        "ar": "للتأكيد على أنّ الفعل جارٍ الآن استعمل être en train de ثم المصدر.",
+        "topic": "infinitif",
+        "example": "On est en train de déjeuner.",
+        "question": "Je suis en train ___.",
+        "answer": "de conduire",
         "alternatives": [
-          "attendent",
-          "à attendre"
+          "à conduire",
+          "de conduis"
         ],
-        "practice": "Explique pourquoi tu ne peux pas répondre."
+        "practice": "Imagine une conversation au téléphone. Garde la structure, change une information puis invente la réponse.",
+        "whyAr": "التعبير الثابت هو en train de ويتبعه المصدر conduire. أمّا Je conduis فصحيحة وحدها دون هذا التركيب."
       },
       {
-        "title": "Le passé composé avec avoir",
-        "rule": "Pour un événement terminé, utilise avoir au présent et le participe passé. Pour les verbes en -er, remplace -er par -é.",
-        "darija": "باش تحكي على فعل سالا، صرّف avoir وزيد التصريف ديال الماضي.",
-        "example": "Hier, j’ai appelé ma mère.",
-        "question": "On ___ un film hier soir.",
-        "answer": "a regardé",
+        "title": "Faire le bilan de sa journée",
+        "rule": "Choisis avoir au présent puis ajoute le participe. Pour les verbes réguliers en -er, remplace -er par -é. Dans « nous avons réservé », avons porte la personne et réservé indique l’action terminée. Le sujet pluriel ne donne pas de s à réservé.",
+        "ar": "لحدث مكتمل صرّف avoir في الحاضر ثم أضف اسم المفعول.",
+        "topic": "passe",
+        "example": "Nous avons réservé une table.",
+        "question": "Ils ont ___ une pizza.",
+        "answer": "commandé",
         "alternatives": [
-          "a regarder",
-          "avons regardé"
+          "commander",
+          "commandés"
         ],
-        "practice": "Raconte deux actions d’hier soir."
+        "practice": "Change le sujet de la phrase corrigée et adapte les accords. Prononce les deux versions.",
+        "whyAr": "الفعل المساعد ont هو الذي يتبع الفاعل الجمع. المفعول une pizza يأتي بعد الفعل، لذلك يبقى commandé دون مطابقة."
       },
       {
-        "title": "Les participes irréguliers",
-        "rule": "Mémorise ces couples fréquents. Faire donne fait, prendre donne pris, voir donne vu, lire donne lu, avoir donne eu et être donne été.",
-        "darija": "حفظ هاد الأفعال فعبارات كاملة حيث ما كيتصرفوش كاملين بنفس الطريقة.",
-        "example": "J’ai eu le temps et j’ai fait les courses.",
-        "question": "Tu as ___ les clés ?",
-        "answer": "pris",
+        "title": "Retrouver un participe irrégulier",
+        "rule": "Mémorise ensemble l’infinitif et une courte phrase au passé. Prendre donne j’ai pris, mettre donne j’ai mis, voir donne j’ai vu et ouvrir donne j’ai ouvert. Les dérivés suivent souvent le même modèle, comme comprendre et compris.",
+        "ar": "احفظ صيغ الماضي الشاذة مثل pris من prendre وvu من voir وfait من faire.",
+        "topic": "participe",
+        "example": "J’ai pris le bus.",
+        "question": "Tu as ___ la question ?",
+        "answer": "compris",
         "alternatives": [
-          "prendu",
-          "prendre"
+          "comprendu",
+          "comprendre"
         ],
-        "practice": "Dis ce que tu as fait et ce que tu as vu."
+        "practice": "Crée une réplique avec cette construction. Répète-la sans lire, puis explique la même idée autrement.",
+        "whyAr": "يتكوّن comprendre من عائلة prendre، لذلك يتحوّل إلى compris كما يتحوّل prendre إلى pris. نكتب s الأخيرة دون نطقها."
       },
       {
-        "title": "Le passé composé avec être",
-        "rule": "Certains verbes comme aller, venir, arriver et partir prennent être. Accorde le participe avec le sujet.",
-        "darija": "مع أفعال بحال مشى وجا استعمل être ورد بالك للمؤنث والجمع.",
-        "example": "Nadia est partie. Ses frères sont arrivés.",
-        "question": "Mes sœurs sont ___ à Oujda.",
-        "answer": "allées",
+        "title": "Raconter un départ",
+        "rule": "Avec partir, arriver ou aller, conjugue être au présent et accorde le participe avec la personne. On écrit parti, partie, partis ou parties. Attention, un verbe de déplacement comme marcher se construit avec avoir.",
+        "ar": "مع أفعال مثل aller وpartir استعمل être وطابق اسم المفعول مع الفاعل.",
+        "topic": "passe",
+        "example": "Elles sont parties hier.",
+        "question": "Lina est ___ avant moi.",
+        "answer": "arrivée",
         "alternatives": [
-          "allé",
-          "allés"
+          "arrivé",
+          "arriver"
         ],
-        "practice": "Raconte le départ de deux amies."
+        "practice": "Reprends le modèle avec un détail de ta journée. Adresse ensuite ta phrase à un ami.",
+        "whyAr": "ليـنا شخص واحد مؤنث. بعد est نضيف e إلى arrivé. عند الحديث عن ليـنا وأختها تصبح الجملة Elles sont arrivées."
       },
       {
-        "title": "Le passé des verbes pronominaux",
-        "rule": "Place le pronom avant être. Avec se lever ou se réveiller, accorde le participe avec le sujet.",
-        "darija": "فالماضي ديال se lever دير الضمير قبل être وطابق مع الفاعل.",
-        "example": "Je me suis levé à sept heures.",
-        "question": "Lina ___ tard.",
-        "answer": "s’est réveillée",
+        "title": "Décrire un réveil",
+        "rule": "Au passé, place le pronom avant être. Dans « elle s’est levée », elle a levé qui ? Elle-même. Le complément direct précède le verbe, donc on accorde. Compare « elle s’est lavé les mains », où les mains vient après.",
+        "ar": "في ماضي الأفعال الضميرية ضع الضمير قبل être. طابق اسم المفعول إذا كان الضمير مفعولًا مباشرًا متقدّمًا.",
+        "topic": "pronominal",
+        "example": "Elle s’est levée tard.",
+        "question": "Mes sœurs se sont ___ tôt.",
+        "answer": "réveillées",
         "alternatives": [
-          "a se réveillé",
-          "s’a réveillé"
+          "réveillé",
+          "réveiller"
         ],
-        "practice": "Décris ton réveil d’hier."
+        "practice": "Imagine une conversation au téléphone. Garde la structure, change une information puis invente la réponse.",
+        "whyAr": "الضمير se يشير إلى الأخوات أنفسهن، وهو مفعول مباشر سابق للفعل. اجمع بين علامة التأنيث e والجمع s."
       },
       {
-        "title": "La négation au passé",
-        "rule": "Au passé composé, ne et pas entourent l’auxiliaire avoir ou être.",
-        "darija": "فالماضي المركب حط النفي حدا الفعل المساعد.",
-        "example": "Je n’ai pas compris la question.",
-        "question": "Il ___ hier.",
-        "answer": "n’est pas venu",
+        "title": "Nier un événement passé",
+        "rule": "Repère le seul mot conjugué, avoir ou être. Place ne devant lui et pas juste après. Le participe reste à la fin. Si un pronom précède l’auxiliaire, garde-le dans le cadre, comme dans « je ne l’ai pas vu ».",
+        "ar": "في الماضي المركّب ضع ne وpas حول الفعل المساعد فقط.",
+        "topic": "negation",
+        "example": "Je n’ai pas compris.",
+        "question": "Elle ___ le colis.",
+        "answer": "n’a pas reçu",
         "alternatives": [
-          "ne pas est venu",
-          "n’est venu pas"
+          "n’a reçu pas",
+          "ne pas a reçu"
         ],
-        "practice": "Dis ce que tu n’as pas eu le temps de faire."
+        "practice": "Change le sujet de la phrase corrigée et adapte les accords. Prononce les deux versions.",
+        "whyAr": "المساعد هو a وتبدأ صيغته بصوت متحرّك. اكتب n’a pas ثم أضف reçu. لاحظ أنّ اسم المفعول لا يقع بين أداتي النفي."
       },
       {
-        "title": "Plus, jamais et rien",
-        "rule": "Ne… plus marque un arrêt, ne… jamais une fréquence nulle et ne… rien une absence de chose.",
-        "darija": "plus يعني ما بقيتش، jamais يعني عمرني، و rien يعني والو فالنفي.",
-        "example": "Je ne fume plus. Je ne bois jamais de café.",
-        "question": "Avec ce casque, je n’ai ___ entendu, même pas un bruit.",
-        "answer": "rien",
+        "title": "Nuancer une réponse négative",
+        "rule": "Choisis plus pour une habitude terminée, jamais pour une fréquence nulle et rien pour l’absence de chose. Ces mots remplacent pas. Au passé, rien se place normalement avant le participe, comme dans « je n’ai rien acheté ».",
+        "ar": "استعمل ne مع plus لانقطاع الفعل، وjamais لنفي حدوثه مطلقًا، وrien لنفي الشيء.",
+        "topic": "negation",
+        "example": "Je ne mange plus ici.",
+        "question": "Avant je fumais. Maintenant je ne fume ___.",
+        "answer": "plus",
         "alternatives": [
-          "aucun",
-          "aucune"
+          "pas plus rien",
+          "plus pas"
         ],
-        "practice": "Parle d’une habitude que tu as arrêtée."
+        "practice": "Crée une réplique avec cette construction. Répète-la sans lire, puis explique la même idée autrement.",
+        "whyAr": "كلمة Avant تثبت أنّ العادة كانت موجودة ثم توقّفت. لهذا نستعمل plus. أمّا jamais فتعني أنّ الفعل لا يحدث مطلقًا."
       },
       {
-        "title": "Le complément direct",
-        "rule": "Quand le verbe prend un objet sans préposition, place le, la ou les avant le verbe pour éviter la répétition.",
-        "darija": "إلا كان المفعول بلا حرف جر، عوضو بضمير قبل الفعل.",
-        "example": "Tu connais Amine ? Oui, je le connais.",
+        "title": "Éviter de répéter un objet",
+        "rule": "Pose la question qui ou quoi directement après le verbe. Si l’objet est identifié, remplace-le par le, la ou les et place ce pronom avant le verbe. Devant une voyelle, le et la deviennent l’.",
+        "ar": "عوّض المفعول المباشر المحدّد بـ le أو la أو les قبل الفعل.",
+        "topic": "pronom",
+        "example": "Ces photos, je les garde.",
         "question": "Tes clés ? Je ___ cherche.",
         "answer": "les",
         "alternatives": [
           "leur",
           "lui"
         ],
-        "practice": "Réponds à « Tu regardes cette série ? » sans répéter le nom."
+        "practice": "Reprends le modèle avec un détail de ta journée. Adresse ensuite ta phrase à un ami.",
+        "whyAr": "الفعل chercher يتصل بالشيء مباشرة دون à. المفاتيح جمع، لذا نعوّضها بـ les حتى لو كانت مؤنثة."
       },
       {
-        "title": "Lui et leur",
-        "rule": "Pour parler à ou téléphoner à quelqu’un, remplace à + personne par lui ou leur avant le verbe.",
-        "darija": "فأفعال بحال téléphoner à استعمل lui لواحد ولا وحدة و leur للجمع.",
-        "example": "J’appelle Sara et je lui parle.",
-        "question": "Mes parents habitent loin. Je ___ téléphone.",
+        "title": "Transmettre un message",
+        "rule": "Dire quelque chose à quelqu’un comporte deux compléments. Pour remplacer le destinataire, choisis lui pour une personne et leur pour plusieurs. Le pronom reste sans s. Avec penser à une personne, utilise plutôt à lui ou à elle.",
+        "ar": "عوّض المتمّم الدالّ على شخص بعد à مع أفعال مثل parler بضمير lui للمفرد وleur للجمع.",
+        "topic": "pronom",
+        "example": "Je leur parle souvent.",
+        "question": "Mes parents attendent. Je ___ téléphone.",
         "answer": "leur",
         "alternatives": [
           "les",
           "leurs"
         ],
-        "practice": "Dis à qui tu écris puis reprends avec un pronom."
+        "practice": "Imagine une conversation au téléphone. Garde la structure, change une information puis invente la réponse.",
+        "whyAr": "نقول téléphoner à mes parents. نعوّض المتلقّيين بـ leur دون s. أمّا leurs téléphones فتعبّر عن الملكية."
       },
       {
-        "title": "Le pronom y",
-        "rule": "Remplace un lieu où tu es ou vers lequel tu vas par y, placé avant le verbe.",
-        "darija": "عوض البلاصة اللي غادي ليها ولا كاين فيها بـ y.",
-        "example": "Tu vas au marché ? Oui, j’y vais.",
-        "question": "Au bureau ? On ___ reste jusqu’à six heures.",
+        "title": "Reprendre un lieu avec y",
+        "rule": "Si le lieu répond à où et indique une destination ou une position, remplace tout le groupe par y. Place y avant le verbe ou avant l’infinitif concerné. Pour un lieu d’origine introduit par de, choisis en.",
+        "ar": "عوّض المكان أو المتمّم الذي يبدأ بـ à ويدلّ على شيء بضمير y قبل الفعل.",
+        "topic": "pronom",
+        "example": "On y retourne demain.",
+        "question": "Tu vas à Lyon ? Oui, j’___ vais.",
         "answer": "y",
         "alternatives": [
-          "en",
-          "le"
+          "le",
+          "lui"
         ],
-        "practice": "Réponds à « Tu vas souvent au cinéma ? »."
+        "practice": "Change le sujet de la phrase corrigée et adapte les accords. Prononce les deux versions.",
+        "whyAr": "تعوّض y عبارة à Lyon كاملة، وتُحذف e من je قبلها. في النفي تعود الصيغة إلى Je n’y vais pas."
       },
       {
-        "title": "Le pronom en",
-        "rule": "Remplace de + chose ou un nom de quantité par en. Garde le nombre ou la quantité précisée.",
-        "darija": "en كتعوض الحاجة، وخلي العدد إلا قلتي شحال.",
-        "example": "Tu veux du thé ? Oui, j’en veux un peu.",
-        "question": "Des frères ? J’___ ai deux.",
+        "title": "Indiquer combien il en reste",
+        "rule": "Remplace le nom introduit par du, des ou une quantité par en. Garde le nombre ou la mesure après le verbe. « Je prends deux pommes » donne « j’en prends deux ». Le pronom se place avant l’auxiliaire au passé.",
+        "ar": "عوّض عبارة تبدأ بـ de أو اسمًا يدلّ على كمية بضمير en واحتفظ بالعدد.",
+        "topic": "pronom",
+        "example": "J’en voudrais trois.",
+        "question": "Du café ? J’___ ai encore un peu.",
         "answer": "en",
         "alternatives": [
           "y",
-          "les"
+          "lui"
         ],
-        "practice": "Réponds à « Tu as des cousins ? » en donnant un nombre."
+        "practice": "Crée une réplique avec cette construction. Répète-la sans lire, puis explique la même idée autrement.",
+        "whyAr": "يحلّ en محلّ du café، وتبقى عبارة un peu بعد الفعل لتبيّن المقدار. يمكنك تغيير المقدار إلى beaucoup دون تغيير الضمير."
       },
       {
-        "title": "Comparaisons",
-        "rule": "Devant un adjectif, utilise plus, aussi ou moins suivi de l’adjectif et de que. Avec un nom, utilise plus de, autant de ou moins de.",
-        "darija": "مع الصفة قول aussi… que، ومع الاسم autant de… que باش تقول قد قد.",
-        "example": "Cette rue est moins bruyante que la mienne.",
-        "question": "J’ai autant ___ travail que toi.",
+        "title": "Comparer deux quantités",
+        "rule": "Pour un nom, place de après plus, moins ou autant puis introduis le second terme avec que. Pour un adjectif, supprime de et utilise aussi pour l’égalité. Compare plus de temps et plus rapide.",
+        "ar": "للمقارنة بين كميتين استعمل plus de أو moins de أو autant de ثم الاسم وque.",
+        "topic": "comparaison",
+        "example": "Tu as plus de temps que moi.",
+        "question": "Elle a autant ___ travail que toi.",
         "answer": "de",
         "alternatives": [
-          "du",
-          "des"
+          "des",
+          "du"
         ],
-        "practice": "Compare deux quartiers de ta ville."
+        "practice": "Reprends le modèle avec un détail de ta journée. Adresse ensuite ta phrase à un ami.",
+        "whyAr": "تأتي المقارنة هنا بين مقدارَي عمل. مع الاسم نستعمل autant de travail، ومع الفعل وحده نقول Elle travaille autant que toi."
       },
       {
-        "title": "Mieux ou meilleur",
-        "rule": "Meilleur compare des qualités et correspond au comparatif de bon. Mieux modifie souvent un verbe et correspond au comparatif de bien.",
-        "darija": "إلى كنتي كتوصف الاسم استعمل meilleur، ومع طريقة القيام بالفعل استعمل mieux.",
-        "example": "Ce café est meilleur. Je dors mieux ici.",
-        "question": "Aujourd’hui, je comprends ___ le français.",
-        "answer": "mieux",
+        "title": "Comparer la qualité",
+        "rule": "Pars de la phrase simple. Si tu décris une action avec bien, passe à mieux, qui reste invariable. Si tu qualifies un nom avec bon, passe à meilleur et accorde-le. Une bonne idée devient une meilleure idée.",
+        "ar": "استعمل mieux لتحسين وصف الفعل، وmeilleur لوصف الاسم مع المطابقة.",
+        "topic": "comparaison",
+        "example": "Je dors mieux ici.",
+        "question": "Cette solution est ___.",
+        "answer": "meilleure",
         "alternatives": [
-          "meilleur",
-          "meilleure"
+          "mieux bonne",
+          "meilleur"
         ],
-        "practice": "Dis ce que tu fais mieux qu’avant."
+        "practice": "Imagine une conversation au téléphone. Garde la structure, change une information puis invente la réponse.",
+        "whyAr": "الكلمة الموصوفة هي solution وهي مؤنثة، لذلك تصبح bonne في المقارنة meilleure. مع فعل الأداء نقول Elle travaille mieux."
       },
       {
-        "title": "Le superlatif",
-        "rule": "Utilise le, la ou les avec plus ou moins pour situer un élément dans un groupe. Répète l’article si l’adjectif suit le nom.",
-        "darija": "باش تختار الأكثر ولا الأقل فمجموعة، طابق الأداة مع الاسم.",
-        "example": "C’est le trajet le plus court.",
-        "question": "C’est la ville ___ calme de la région.",
-        "answer": "la plus",
+        "title": "Choisir parmi plusieurs options",
+        "rule": "Pour désigner le maximum ou le minimum, ajoute un article défini devant plus ou moins. Si l’adjectif vient après le nom, répète l’article. Dans la rue la plus calme, les deux articles renvoient à rue.",
+        "ar": "للتفضيل استعمل أداة التعريف مع plus أو moins والصفة المناسبة للاسم.",
+        "topic": "comparaison",
+        "example": "C’est la rue la plus calme.",
+        "question": "Voici les billets ___ chers.",
+        "answer": "les moins",
         "alternatives": [
-          "le plus",
-          "les plus"
+          "le moins",
+          "la moins"
         ],
-        "practice": "Présente l’endroit le plus agréable de ta ville."
+        "practice": "Change le sujet de la phrase corrigée et adapte les accords. Prononce les deux versions.",
+        "whyAr": "السعر الأدنى يخصّ billets وهو جمع. نكرّر les قبل moins ونضع s في chers، مع بقاء moins ثابتة."
       },
       {
-        "title": "Depuis, pendant et dans",
-        "rule": "Depuis indique une durée encore en cours, pendant une durée délimitée, dans le délai avant un événement à venir.",
-        "darija": "depuis لشي حاجة ما زالت مستمرة، pendant للمدة، و dans لشحال باقي.",
-        "example": "Je vis ici depuis un an. Je pars dans trois jours.",
-        "question": "J’ai attendu ___ deux heures puis je suis parti.",
-        "answer": "pendant",
+        "title": "Situer une durée",
+        "rule": "Depuis marque un point de départ avec un effet qui continue, souvent au présent. Pendant mesure la durée d’une activité. Dans annonce le délai avant un événement à venir. Pose-toi la question « cela continue encore ? ».",
+        "ar": "استعمل depuis لمدة مستمرّة وpendant لمدة محدّدة وdans للوقت المتبقّي قبل حدث.",
+        "topic": "preposition",
+        "example": "Je pars dans deux jours.",
+        "question": "J’habite ici ___ trois ans et j’y vis toujours.",
+        "answer": "depuis",
         "alternatives": [
-          "depuis",
-          "dans"
+          "dans",
+          "il y a"
         ],
-        "practice": "Dis depuis quand tu apprends le français."
+        "practice": "Crée une réplique avec cette construction. Répète-la sans lire, puis explique la même idée autrement.",
+        "whyAr": "عبارة j’y vis toujours تؤكّد أنّ الإقامة مستمرّة، لذلك نجمع بين الحاضر وdepuis. إذا انتهت الإقامة فقل J’y ai habité pendant trois ans."
       },
       {
-        "title": "Le passé avec il y a",
-        "rule": "Utilise il y a + durée pour situer un événement avant le moment où tu parles.",
-        "darija": "إلا بغيتي تقول شحال هادي وقع شي حدث، استعمل il y a.",
-        "example": "J’ai déménagé il y a six mois.",
-        "question": "Le bus est passé ___ cinq minutes.",
+        "title": "Mesurer le temps écoulé",
+        "rule": "Pour remonter depuis maintenant jusqu’à un événement ponctuel, emploie il y a suivi de la durée. Le verbe principal est souvent au passé composé. Compare « il est parti il y a deux jours » et « il part dans deux jours ».",
+        "ar": "لتحديد المدة التي مضت منذ وقوع حدث استعمل il y a مع المدة.",
+        "topic": "passe",
+        "example": "Il est arrivé il y a une heure.",
+        "question": "Le bus est passé ___ dix minutes.",
         "answer": "il y a",
         "alternatives": [
           "dans",
-          "depuis"
+          "depuis que"
         ],
-        "practice": "Situe ton dernier voyage dans le passé."
+        "practice": "Reprends le modèle avec un détail de ta journée. Adresse ensuite ta phrase à un ami.",
+        "whyAr": "مرور الحافلة حدث منفرد انتهى قبل عشر دقائق من الآن. عند انتظارها عشر دقائق أخرى ستقول Elle passera dans dix minutes."
       },
       {
-        "title": "Cause et résultat",
-        "rule": "Parce que introduit une cause. Donc introduit une conséquence.",
-        "darija": "من بعد parce que عطِ السبب ومن بعد donc عطِ النتيجة.",
-        "example": "Je rentre parce que je suis fatigué.",
-        "question": "Il pleut, ___ je prends mon parapluie.",
-        "answer": "donc",
+        "title": "Expliquer une décision",
+        "rule": "Pars de deux faits. Si tu annonces ta décision en premier, donne ensuite la raison avec parce que. Dans l’ordre inverse, annonce le fait puis la conséquence avec donc. Devant une voyelle, parce que devient parce qu’.",
+        "ar": "قدّم السبب بـ parce que والنتيجة بـ donc.",
+        "topic": "connecteur",
+        "example": "Il pleut donc je reste ici.",
+        "question": "Je reste ici ___ le bus est en retard.",
+        "answer": "parce que",
         "alternatives": [
-          "grâce à",
-          "à cause de"
+          "parce de",
+          "donc que"
         ],
-        "practice": "Explique un retard puis reformule en commençant par sa cause."
+        "practice": "Imagine une conversation au téléphone. Garde la structure, change une information puis invente la réponse.",
+        "whyAr": "تبدأ الجملة بالقرار ثم توضّح سببه. لعكس الترتيب ابدأ بتأخّر الحافلة وقل Le bus est en retard donc je reste ici."
       }
     ]
   },
@@ -718,290 +826,334 @@
     "goal": "Raconter et expliquer",
     "lessons": [
       {
-        "title": "Former l’imparfait",
-        "rule": "Pars de nous au présent sans -ons puis ajoute -ais, -ais, -ait, -ions, -iez, -aient. Pour être, pars de ét-.",
-        "darija": "خد جذر nous فالحاضر وزيد النهاية. être استثناء.",
-        "example": "Avant, nous habitions à Fès. J’étais étudiant.",
-        "question": "À dix ans, je ___ dehors tous les jours.",
-        "answer": "jouais",
+        "title": "Évoquer une habitude passée",
+        "rule": "Pour décrire une routine révolue, pars du présent avec nous. Retire -ons de nous lisons puis ajoute -ais, -ais, -ait, -ions, -iez ou -aient. Être fait exception avec ét-. Plusieurs finales se prononcent de la même façon.",
+        "ar": "احذف ons من صيغة nous في الحاضر، ثم أضف ais أو ais أو ait أو ions أو iez أو aient. استعمل هذا الزمن للعادة والوصف. جذر être هو ét-.",
+        "topic": "passe",
+        "example": "Avant, je lisais chaque soir.",
+        "question": "Autrefois nous ___ à pied.",
+        "answer": "allions",
         "alternatives": [
-          "jouait",
-          "jouions"
+          "allait",
+          "allaient"
         ],
-        "practice": "Décris ton quartier quand tu étais enfant."
+        "practice": "Change le sujet de la phrase corrigée et adapte les accords. Prononce les deux versions.",
+        "whyAr": "من nous allons نحذف ons ونضيف ions فنحصل على allions. تدلّ Autrefois على عادة في زمن مضى."
       },
       {
-        "title": "Imparfait ou passé composé",
-        "rule": "L’imparfait installe le décor ou une habitude. Le passé composé fait avancer le récit par un événement délimité.",
-        "darija": "وصف الحالة بالماضي الناقص، واستعمل الماضي المركب للحدث اللي وقع وسطها.",
-        "example": "Je dormais quand le téléphone a sonné.",
-        "question": "Il pleuvait quand le bus ___ à huit heures précises.",
-        "answer": "est arrivé",
+        "title": "Distinguer le décor de l’événement",
+        "rule": "L’imparfait installe une scène en cours. Le passé composé fait avancer le récit par un fait délimité. Même une activité longue peut être présentée comme un tout, par exemple « j’ai marché trois heures ».",
+        "ar": "اجعل المشهد المستمرّ في الماضي الناقص، والحدث الذي قطعَه في الماضي المركّب. الاختيار يتعلّق بطريقة عرض الحدث لا بطوله.",
+        "topic": "passe",
+        "example": "Je dormais quand tu as appelé.",
+        "question": "Hier, pendant que je lisais, la porte ___.",
+        "answer": "a claqué",
         "alternatives": [
-          "est arrivée",
-          "a arrivé"
+          "claquer",
+          "claqué"
         ],
-        "practice": "Raconte une interruption pendant ton repas."
+        "practice": "Crée une réplique avec cette construction. Répète-la sans lire, puis explique la même idée autrement.",
+        "whyAr": "كانت القراءة مستمرّة حين أُغلق الباب فجأة. نضع الحدث الطارئ في الماضي المركّب ونحتفظ بـ lisais للمشهد الجاري."
       },
       {
-        "title": "Le plus-que-parfait",
-        "rule": "Pour une action déjà accomplie avant un autre moment passé, mets avoir ou être à l’imparfait devant le participe.",
-        "darija": "باش تبيّن بلي حدث سبق حدث آخر فالماضي، صرّف الفعل المساعد فالماضي الناقص.",
-        "example": "Quand je suis arrivé, le train était déjà parti.",
-        "question": "Elle avait oublié ce qu’on lui ___ la veille.",
-        "answer": "avait dit",
+        "title": "Revenir en arrière dans un récit",
+        "rule": "Fixe un repère passé, puis raconte ce qui s’était déjà produit. Reprends l’auxiliaire du passé composé et mets-le à l’imparfait. Avec être, vérifie toujours l’accord du participe.",
+        "ar": "إذا وقع حدث قبل حدث ماضٍ آخر، صرّف avoir أو être في الماضي الناقص وأضف اسم المفعول. احتفظ بالمساعد نفسه المستعمل في الماضي المركب.",
+        "topic": "passe",
+        "example": "Le film avait déjà commencé.",
+        "question": "À mon arrivée, elles ___ depuis longtemps.",
+        "answer": "étaient parties",
         "alternatives": [
-          "aura dit",
-          "avait dire"
+          "avaient parties",
+          "étaient parti"
         ],
-        "practice": "Explique pourquoi tu as raté un rendez-vous."
+        "practice": "Reprends le modèle avec un détail de ta journée. Adresse ensuite ta phrase à un ami.",
+        "whyAr": "رحلن قبل وصول المتكلّم. نختار être مع partir ثم نصرّفه إلى étaient ونطابق parties مع elles."
       },
       {
-        "title": "Le futur simple",
-        "rule": "Ajoute -ai, -as, -a, -ons, -ez, -ont à l’infinitif sans le e final éventuel. Apprends aussi ser-, aur-, ir- et fer-.",
-        "darija": "للمستقبل استعمل المصدر ونهايات المستقبل. بعض الأفعال عندها جذر خاص.",
-        "example": "Je prendrai le train et nous irons à la plage.",
-        "question": "Demain, vous ___ la réponse.",
+        "title": "Prendre un engagement",
+        "rule": "Pour une promesse, utilise le futur simple. Garde l’infinitif sans le e final éventuel et ajoute ai, as, a, ons, ez ou ont. Apprends séparément les bases ser-, aur-, ir- et fer-.",
+        "ar": "أضف ai أو as أو a أو ons أو ez أو ont إلى المصدر بعد حذف e الأخيرة في أفعال re. لبعض الأفعال جذور خاصة مثل ser- وaur- وir-.",
+        "topic": "futur",
+        "example": "Je répondrai demain.",
+        "question": "Vous ___ une réponse lundi.",
         "answer": "aurez",
         "alternatives": [
-          "auront",
-          "aviez"
+          "avrez",
+          "aurons"
         ],
-        "practice": "Fais une promesse pour l’an prochain."
+        "practice": "Imagine une conversation au téléphone. Garde la structure, change une information puis invente la réponse.",
+        "whyAr": "جذر avoir في المستقبل هو aur، والفاعل vous يأخذ ez. قارن vous avez الآن وvous aurez في المستقبل."
       },
       {
-        "title": "Quand et le futur",
-        "rule": "Pour deux actions futures, mets aussi le futur après quand ou dès que.",
-        "darija": "إلا كانو بجوج غيوقعو من بعد، استعمل المستقبل حتى من بعد quand.",
-        "example": "Dès que j’arriverai, je t’appellerai.",
-        "question": "Quand tu ___ disponible demain, on sortira.",
+        "title": "Fixer un rendez-vous futur",
+        "rule": "Quand situe le moment et laisse entendre que tu attends cet événement. Au futur, conjugue les deux verbes au futur simple si les actions se suivent. Après un si de condition, la première partie passerait au présent.",
+        "ar": "بعد quand أو dès que استعمل المستقبل إذا كان الحدث منتظرًا. مع si الشرطية استعمل الحاضر بدلًا منه.",
+        "topic": "futur",
+        "example": "Quand tu arriveras, je descendrai.",
+        "question": "Dès que tu ___ libre, on partira.",
         "answer": "seras",
         "alternatives": [
           "sera",
-          "serais"
+          "serai"
         ],
-        "practice": "Annonce ce que tu feras à ton arrivée."
+        "practice": "Change le sujet de la phrase corrigée et adapte les accords. Prononce les deux versions.",
+        "whyAr": "التفرّغ لحظة منتظرة، لذلك نختار مستقبل être مع tu. لو بدأنا بشرط لقلنا Si tu es libre."
       },
       {
-        "title": "Si et le présent",
-        "rule": "Pour une condition réalisable dans l’avenir, mets le présent après si puis le futur ou l’impératif dans la suite.",
-        "darija": "فشرط ممكن، من بعد si دير الحاضر، والنتيجة تقدر تجي فالمستقبل.",
-        "example": "Si tu as le temps, appelle-moi.",
-        "question": "Si tu ___ demain, on ira au marché.",
-        "answer": "viens",
+        "title": "Prévoir un plan de secours",
+        "rule": "Pour une condition ouverte, place le présent après si. La conséquence peut être au futur, au présent ou à l’impératif. Si devient s’ devant il et ils, mais reste entier devant elle.",
+        "ar": "عندما يكون الشرط ممكنًا استعمل si مع الحاضر. عبّر عن النتيجة بالمستقبل أو الحاضر أو الأمر. لا تضع المستقبل بعد si الشرطية.",
+        "topic": "conditionnel",
+        "example": "Si tu veux, appelle-moi.",
+        "question": "S’il ___, on prendra le bus.",
+        "answer": "pleut",
         "alternatives": [
-          "viendras",
-          "viendrais"
+          "pleuvra",
+          "pleuvrait"
         ],
-        "practice": "Propose une sortie selon la météo."
+        "practice": "Crée une réplique avec cette construction. Répète-la sans lire, puis explique la même idée autrement.",
+        "whyAr": "نزول المطر احتمال مفتوح. نضع pleut بعد si ونترك المستقبل prendra للنتيجة."
       },
       {
-        "title": "Le conditionnel de politesse",
-        "rule": "Ajoute les terminaisons de l’imparfait au radical du futur. Je voudrais et pourriez-vous adoucissent une demande.",
-        "darija": "باش تطلب بأدب، استعمل جذر المستقبل مع نهاية الماضي الناقص.",
-        "example": "Je voudrais un café, s’il vous plaît.",
-        "question": "___-vous répéter plus lentement ?",
-        "answer": "Pourriez",
+        "title": "Adoucir une demande",
+        "rule": "Le conditionnel rend une demande moins directe. Associe la base du futur aux terminaisons de l’imparfait. Je veux devient je voudrais. Pour demander un service, conjugue pouvoir et ajoute l’action à l’infinitif.",
+        "ar": "للتلطّف استعمل جذر المستقبل مع نهايات الماضي الناقص. قل je voudrais بدل je veux، ثم أضف الاسم أو المصدر المطلوب.",
+        "topic": "politesse",
+        "example": "Pourriez-vous ouvrir la fenêtre ?",
+        "question": "Je ___ un renseignement.",
+        "answer": "voudrais",
         "alternatives": [
-          "Pourrais",
-          "Pourrait"
+          "voudrait",
+          "voudrons"
         ],
-        "practice": "Demande un renseignement à la gare."
+        "practice": "Reprends le modèle avec un détail de ta journée. Adresse ensuite ta phrase à un ami.",
+        "whyAr": "المتكلّم يطلب معلومة بلطف. تنتهي صيغة je بـ ais، أمّا ait فهي للغائب المفرد."
       },
       {
-        "title": "Si et l’imparfait",
-        "rule": "Pour imaginer une autre situation actuelle, utilise si + imparfait puis le conditionnel présent.",
-        "darija": "إلا تخيلتي وضعية مختلفة دابا، دير imparfait فالشرط و conditionnel فالجواب.",
-        "example": "Si j’avais une voiture, je voyagerais plus.",
-        "question": "Si je ___, je resterais ici.",
-        "answer": "pouvais",
+        "title": "Imaginer une autre situation",
+        "rule": "Pour imaginer un présent différent, mets l’imparfait dans la condition et le conditionnel présent dans la conséquence. Le temps passé exprime ici une distance avec la réalité. Évite si j’aurais.",
+        "ar": "تخيّل وضعًا مخالفًا للواقع باستعمال si مع الماضي الناقص، ثم استعمل الحاضر الشرطي للنتيجة. الماضي هنا يفيد الافتراض.",
+        "topic": "conditionnel",
+        "example": "Si j’étais libre, je viendrais.",
+        "question": "Si nous ___ le choix, nous resterions.",
+        "answer": "avions",
         "alternatives": [
-          "pourrais",
-          "pourrai"
+          "aurions",
+          "aurons"
         ],
-        "practice": "Dis ce que tu ferais avec une semaine libre."
+        "practice": "Imagine une conversation au téléphone. Garde la structure, change une information puis invente la réponse.",
+        "whyAr": "عدم امتلاك الخيار هو الوضع المفترض. نكتب avions بعد si ونضع resterions في الجواب."
       },
       {
-        "title": "Qui et que",
-        "rule": "Qui est sujet du verbe qui suit. Que remplace un objet direct et devient qu’ devant une voyelle.",
-        "darija": "شوف واش الاسم هو اللي كيدير الفعل ولا الفعل واقع عليه.",
-        "example": "La femme qui parle est la voisine que tu connais.",
-        "question": "Le livre ___ tu lis est à moi.",
-        "answer": "que",
+        "title": "Relier deux idées sans répétition",
+        "rule": "Reconstitue la seconde phrase. « Le voisin appelle » donne le voisin qui appelle, car il agit. « Tu appelles le voisin » donne le voisin que tu appelles, car tu agis. Que s’élide devant une voyelle.",
+        "ar": "أعد الاسم إلى الجملة الثانية. إذا كان فاعلًا استعمل qui، وإذا كان مفعولًا مباشرًا استعمل que التي تصبح qu’ قبل صوت متحرّك.",
+        "topic": "relatif",
+        "example": "Voici le train que je prends.",
+        "question": "La dame ___ attend est ma tante.",
+        "answer": "qui",
         "alternatives": [
-          "qui",
+          "que",
           "dont"
         ],
-        "practice": "Décris un film que tu aimes et quelqu’un qui y joue."
+        "practice": "Change le sujet de la phrase corrigée et adapte les accords. Prononce les deux versions.",
+        "whyAr": "السيدة نفسها هي التي تنتظر، ولذلك نستخدم qui. أمّا في La dame que je vois فالفاعل je والسيدة مفعول."
       },
       {
-        "title": "Où dans une relative",
-        "rule": "Où reprend un lieu ou un moment. Ne répète pas la préposition à devant où dans ces exemples.",
-        "darija": "استعمل où باش تربط بلاصة ولا وقت بجملة كتشرحهم.",
-        "example": "C’est le café où on s’est rencontrés.",
-        "question": "Je me souviens du jour ___ tu es arrivé.",
+        "title": "Préciser un lieu ou une date",
+        "rule": "Utilise où pour reprendre un lieu ou un moment qui sert de cadre. Dans « je vis dans cette ville », où remplace dans cette ville. Dans « je visite cette ville », le complément direct appelle que.",
+        "ar": "عوّض عبارة مكان أو زمان بـ où بعد الاسم. ميّزها عن ou التي تدلّ على الاختيار، وعن que للمفعول المباشر.",
+        "topic": "relatif",
+        "example": "Je me souviens du jour où on s’est rencontrés.",
+        "question": "Voici le quartier ___ je vis.",
         "answer": "où",
         "alternatives": [
-          "qui",
-          "dont"
+          "dont",
+          "qui"
         ],
-        "practice": "Décris le lieu où tu as grandi."
+        "practice": "Crée une réplique avec cette construction. Répète-la sans lire, puis explique la même idée autrement.",
+        "whyAr": "أصل الجملة Je vis dans ce quartier. نختصر عبارة المكان كاملةً بـ où، ولا نكرّر dans."
       },
       {
-        "title": "Dont et le complément en de",
-        "rule": "Dont reprend un complément construit avec de, par exemple parler de ou avoir besoin de. Évite de répéter de.",
-        "darija": "إلا الفعل كيتبعو de، استعمل dont بلا ما تعاود de.",
-        "example": "Voilà le dossier dont j’ai besoin.",
-        "question": "C’est la chanson ___ je te parle.",
+        "title": "Retrouver la préposition de",
+        "rule": "Pars de la construction complète, par exemple avoir besoin de quelque chose. Dont reprend de et le nom ensemble. Supprime donc le deuxième de et évite de répéter le même complément avec en.",
+        "ar": "إذا كان الفعل يحتاج إلى de مثل parler de فاستعمل dont. لا تُعد حرف الجر أو الضمير en بعده.",
+        "topic": "relatif",
+        "example": "Voilà le livre dont je t’ai parlé.",
+        "question": "C’est le câble ___ j’ai besoin.",
         "answer": "dont",
         "alternatives": [
           "que",
-          "qui"
+          "où"
         ],
-        "practice": "Présente un objet dont tu as besoin."
+        "practice": "Reprends le modèle avec un détail de ta journée. Adresse ensuite ta phrase à un ami.",
+        "whyAr": "ينطلق الحل من J’ai besoin de ce câble. يحلّ dont محلّ de ce câble، فلا نضيف de بعد besoin."
       },
       {
-        "title": "La place avant l’infinitif",
-        "rule": "Quand le pronom complète un infinitif, place-le juste devant cet infinitif avec aller, devoir, vouloir ou pouvoir.",
-        "darija": "إلا الضمير تابع للفعل الثاني، حطو قبل المصدر مباشرة.",
-        "example": "Je vais lui répondre. Tu peux m’aider ?",
-        "question": "Ce billet, je dois ___.",
-        "answer": "le garder",
+        "title": "Placer le pronom dans un projet",
+        "rule": "Dans « je vais acheter le billet », le billet dépend de acheter. Place donc le juste avant acheter. Si tu nies le projet, encadre vais avec ne et pas et laisse le pronom devant l’infinitif.",
+        "ar": "حدّد الفعل الذي يتعلّق به الضمير. إذا كان مفعولًا للمصدر فضعه قبله مباشرة بعد الفعل المصرّف.",
+        "topic": "pronom",
+        "example": "Je vais le réserver.",
+        "question": "Je peux ___ demain.",
+        "answer": "la prendre",
         "alternatives": [
-          "garder le",
-          "le garde"
+          "prendre la",
+          "la prends"
         ],
-        "practice": "Explique ce que tu vas faire d’un document."
+        "practice": "Imagine une conversation au téléphone. Garde la structure, change une information puis invente la réponse.",
+        "whyAr": "الفعل prendre هو الذي يحتاج إلى المفعول la، أمّا peux فيعبّر عن القدرة. لذلك يتجاور الضمير والمصدر."
       },
       {
-        "title": "Deux pronoms compléments",
-        "rule": "Avant le verbe, respecte l’ordre me/te/se/nous/vous, le/la/les, lui/leur, y, en.",
-        "darija": "إلا جمعتي جوج ضمائر، رد بالك للترتيب. قارن je te le donne و je le lui donne.",
-        "example": "Le reçu ? Je te le donne.",
-        "question": "Cette photo, je ___ montre demain.",
-        "answer": "la lui",
+        "title": "Remplacer deux compléments",
+        "rule": "Identifie d’abord la chose et le destinataire. Avant le verbe, le, la et les passent devant lui et leur. Avec me ou te, inverse cet ordre, comme dans « tu me le donnes ». Y et en viennent ensuite.",
+        "ar": "ضع me أو te أو nous أو vous قبل le وla وles، ثم lui أو leur، ثم y ثم en. يتغيّر الترتيب في الأمر المثبت.",
+        "topic": "pronom",
+        "example": "Je la lui montre.",
+        "question": "Ces clés, je ___ rends.",
+        "answer": "les leur",
         "alternatives": [
-          "lui la",
-          "lui le"
+          "leur les",
+          "les leurs"
         ],
-        "practice": "Dis à qui tu envoies un message puis remplace les deux noms."
+        "practice": "Change le sujet de la phrase corrigée et adapte les accords. Prononce les deux versions.",
+        "whyAr": "المفاتيح هي الشيء المباشر فنقول les. والمتلقّون أشخاص متعددون فنقول leur. في الجملة الخبرية يسبق les الضمير leur."
       },
       {
-        "title": "L’impératif et les pronoms",
-        "rule": "À l’affirmatif, mets les pronoms après le verbe avec des traits d’union. Au négatif, ils repassent devant.",
-        "darija": "فالأمر المثبت الضمائر كيجيو من بعد الفعل، فالنفي كيرجعو قبلو.",
-        "example": "Donne-le-moi. Ne me le donne pas.",
-        "question": "Cette adresse, ___ ce soir.",
-        "answer": "envoie-la-moi",
+        "title": "Faire passer un objet",
+        "rule": "À l’impératif affirmatif, place les pronoms après le verbe avec des traits d’union. L’objet précède moi ou toi. À la forme négative, reviens à l’ordre habituel, comme dans « ne me le donne pas ».",
+        "ar": "في الأمر المثبت ألحق الضمائر بالفعل بشرطات وقدّم الشيء على المتلقّي. في النفي أعد الضمائر قبل الفعل واستعمل me بدل moi.",
+        "topic": "imperatif",
+        "example": "Montre-la-moi.",
+        "question": "Ce livre, ___ !",
+        "answer": "prête-le-moi",
         "alternatives": [
-          "envoie-moi-la",
-          "la-moi-envoie"
+          "prête-moi-le",
+          "me le prête"
         ],
-        "practice": "Demande un stylo puis dis qu’on ne te le donne pas."
+        "practice": "Crée une réplique avec cette construction. Répète-la sans lire, puis explique la même idée autrement.",
+        "whyAr": "يحلّ le محلّ الكتاب وmoi محلّ المستعير. في الأمر المثبت يأتيان بعد الفعل بشرطتين. عند النفي نقول Ne me le prête pas."
       },
       {
-        "title": "Chaque, chacun et tout",
-        "rule": "Chaque précède un nom singulier. Chacun remplace un nom. Tout s’accorde avec le nom dans tout le mois, toute la semaine ou tous les jours.",
-        "darija": "chaque معاها اسم مفرد، chacun كتجي بلا اسم، و tout كتتبدل مع الاسم.",
-        "example": "Chaque client a un ticket. Chacun attend son tour.",
-        "question": "Je prends le bus ___ les matins.",
-        "answer": "tous",
+        "title": "Distribuer ou regrouper",
+        "rule": "Pour parcourir un groupe personne par personne, utilise chaque avec un nom singulier. Chacun remplace ce nom et commande le singulier. Pour le groupe entier, utilise tous les ou toutes les avec le pluriel.",
+        "ar": "يتبع chaque اسم مفرد، ويحلّ chacun محلّ الاسم. أمّا tous les فتسبق جمعًا مذكّرًا وtoutes les جمعًا مؤنثًا.",
+        "topic": "tout",
+        "example": "Chaque invité a une place.",
+        "question": "___ les portes sont ouvertes.",
+        "answer": "Toutes",
         "alternatives": [
-          "tout",
-          "toutes"
+          "Tous",
+          "Chaque"
         ],
-        "practice": "Décris la routine de chaque membre de ta famille."
+        "practice": "Reprends le modèle avec un détail de ta journée. Adresse ensuite ta phrase à un ami.",
+        "whyAr": "الاسم portes مؤنث جمع. لإفادة الشمول نطابق Toutes معه. للتعبير عن كلّ باب على حدة قل Chaque porte est ouverte."
       },
       {
-        "title": "Le but avec pour",
-        "rule": "Si le sujet reste le même, exprime le but avec pour + infinitif. Pour éviter une action, utilise pour ne pas + infinitif.",
-        "darija": "إلا الفاعل هو هو، قول pour وزيد الفعل بلا تصريف باش تشرح الهدف.",
-        "example": "Je pars tôt pour éviter les bouchons.",
-        "question": "Je relis tout pour ___ un détail.",
-        "answer": "ne pas oublier",
+        "title": "Dire dans quel but on agit",
+        "rule": "Si la même personne fait les deux actions, ajoute pour puis un infinitif. Place les deux mots de la négation devant cet infinitif. Si quelqu’un d’autre doit agir, passe à pour que et au subjonctif.",
+        "ar": "إذا كان صاحب الفعلين واحدًا فاستعمل pour مع المصدر. انْفِ الغاية بوضع ne pas قبل المصدر كله.",
+        "topic": "infinitif",
+        "example": "Je note tout pour ne rien oublier.",
+        "question": "Je pars tôt pour ___.",
+        "answer": "ne pas courir",
         "alternatives": [
-          "n’oublie pas",
-          "pas oublie"
+          "ne courir pas",
+          "ne cours pas"
         ],
-        "practice": "Explique pourquoi tu apprends le français."
+        "practice": "Imagine une conversation au téléphone. Garde la structure, change une information puis invente la réponse.",
+        "whyAr": "المتكلّم نفسه يغادر ويتجنّب الركض. لا حاجة لفاعل آخر، ولذلك تسبق ne pas المصدر courir."
       },
       {
-        "title": "Verbes suivis de à ou de",
-        "rule": "Apprends ensemble le verbe et sa préposition. On commence à, on réussit à, on décide de et on essaie de faire quelque chose.",
-        "darija": "حفظ الفعل مع حرف الجر ديالو قبل المصدر، ما تترجمش حرف بحرف.",
-        "example": "J’essaie de comprendre et je réussis à suivre.",
-        "question": "Nous avons décidé ___ partir.",
+        "title": "Mémoriser les verbes par blocs",
+        "rule": "Apprends la construction entière avec une action concrète. On commence à lire, on décide de partir et on veut sortir. La préposition dépend du premier verbe. Devant une voyelle, de devient d’.",
+        "ar": "احفظ الفعل مع حرف جرّه مثل réussir à وdécider de. بعض الأفعال مثل vouloir تتصل بالمصدر مباشرة. قبل صوت متحرّك تصبح de مختصرة.",
+        "topic": "preposition",
+        "example": "Je réussis à suivre la conversation.",
+        "question": "Elle décide ___ rester.",
         "answer": "de",
         "alternatives": [
           "à",
-          "pour"
+          "pour de"
         ],
-        "practice": "Dis ce que tu as décidé de changer."
+        "practice": "Change le sujet de la phrase corrigée et adapte les accords. Prononce les deux versions.",
+        "whyAr": "التركيب المحفوظ هو décider de faire. استبدل faire بالفعل rester. مع commencer ستتغيّر الصيغة إلى commencer à rester."
       },
       {
-        "title": "Le subjonctif après il faut que",
-        "rule": "Pour exprimer une nécessité avec un sujet explicite, utilise il faut que + subjonctif. Pour parler, les finales sont -e, -es, -e, -ions, -iez, -ent.",
-        "darija": "من بعد il faut que خاصك subjonctif. بلا فاعل محدد تقدر تقول il faut مع المصدر.",
-        "example": "Il faut partir. Il faut que tu partes.",
-        "question": "Il faut que nous ___ demain.",
-        "answer": "parlions",
+        "title": "Exprimer une obligation personnelle",
+        "rule": "Il faut suivi de l’infinitif donne une consigne générale. Pour préciser qui doit agir, ajoute que et un sujet au subjonctif. Pour partir, pars de ils partent, retire -ent et ajoute la terminaison appropriée.",
+        "ar": "بعد il faut que استعمل الصيغة الالتزامية. للأفعال المنتظمة خذ جذر ils في الحاضر وأضف e أو es أو e أو ions أو iez أو ent. للضرورة العامة يكفي المصدر بعد il faut.",
+        "topic": "subjonctif",
+        "example": "Il faut que tu partes tôt.",
+        "question": "Il faut que nous ___ maintenant.",
+        "answer": "réservions",
         "alternatives": [
-          "parlons",
-          "parlerons"
+          "réservons",
+          "réserver"
         ],
-        "practice": "Dis à un ami ce qu’il faut qu’il fasse aujourd’hui."
+        "practice": "Crée une réplique avec cette construction. Répète-la sans lire, puis explique la même idée autrement.",
+        "whyAr": "وجود nous بعد il faut que يتطلّب réservions. قارن Nous réservons التي تخبر بحقيقة دون التعبير عن ضرورة."
       },
       {
-        "title": "Les formes utiles du subjonctif",
-        "rule": "Retiens que je sois, que j’aie, que j’aille, que je fasse, que je puisse et que je sache.",
-        "darija": "حفظ هاد الصيغ مع que حيت الجذر ديالها كيتبدل.",
-        "example": "Il faut que j’aille à la banque.",
-        "question": "Il faut que tu ___ à l’heure.",
-        "answer": "sois",
+        "title": "Maîtriser les formes irrégulières",
+        "rule": "Après une volonté exprimée avec que, entraîne-toi par groupes sonores. Être donne que je sois et que nous soyons. Avoir donne que tu aies. Faire donne qu’il fasse. Aller alterne entre que j’aille et que nous allions.",
+        "ar": "احفظ الصيغ الشاذة في عبارات مثل que je sois وque tu aies وqu’il fasse وque nous allions. لا تنقل صيغة الحاضر العادية بعد طلب أو رغبة.",
+        "topic": "subjonctif",
+        "example": "Je veux que tu sois à l’aise.",
+        "question": "Il faut qu’elle ___ au bureau.",
+        "answer": "aille",
         "alternatives": [
-          "es",
-          "seras"
+          "va",
+          "ira"
         ],
-        "practice": "Formule deux obligations personnelles."
+        "practice": "Reprends le modèle avec un détail de ta journée. Adresse ensuite ta phrase à un ami.",
+        "whyAr": "بعد il faut que لا نستعمل elle va. احفظ الصيغة الشاذة qu’elle aille كتعبير واحد."
       },
       {
-        "title": "Les questions indirectes",
-        "rule": "Après je voudrais savoir, garde l’ordre sujet puis verbe. Pour une réponse oui ou non, introduis la question par si.",
-        "darija": "فالسؤال غير المباشر رجع الفاعل قبل الفعل، واستعمل si إلا كان الجواب نعم ولا لا.",
-        "example": "Je voudrais savoir où tu habites.",
-        "question": "Je me demande ___ le train est parti.",
-        "answer": "si",
+        "title": "Rapporter une question",
+        "rule": "Transforme une question fermée en proposition introduite par si. Pour une question ouverte, conserve où ou quand. Retire est-ce que et rétablis sujet puis verbe. « Que veux-tu ? » devient « dis-moi ce que tu veux ».",
+        "ar": "للسؤال الذي جوابه نعم أو لا استعمل si، وللسؤال عن مكان أو زمن احتفظ بأداة الاستفهام. استعمل ترتيب الجملة العادية دون قلب الفاعل.",
+        "topic": "question",
+        "example": "Je me demande si le café est ouvert.",
+        "question": "Tu sais ___ ?",
+        "answer": "où il va",
         "alternatives": [
-          "est-ce que",
-          "qu’est-ce que"
+          "où va-t-il",
+          "où est-ce que va-t-il"
         ],
-        "practice": "Demande poliment si le magasin est ouvert."
+        "practice": "Imagine une conversation au téléphone. Garde la structure, change une information puis invente la réponse.",
+        "whyAr": "السؤال المباشر هو Où va-t-il ؟ عند إدخاله بعد Tu sais نحذف القلب والشرطة ونستعيد il va."
       },
       {
-        "title": "Le gérondif",
-        "rule": "Pour deux actions du même sujet, utilise en + radical de nous au présent sans -ons + -ant. Cela indique souvent la manière ou la simultanéité.",
-        "darija": "إلا نفس الشخص كيدير جوج حوايج مع بعضهم، استعمل en مع الفعل اللي كيسالي بـ ant.",
-        "example": "J’apprends en écoutant des podcasts.",
-        "question": "Elle révise en ___.",
-        "answer": "marchant",
+        "title": "Faire deux choses à la fois",
+        "rule": "Pour décrire une manière ou deux actions simultanées du même sujet, forme en + participe présent. Remplace -ons de nous marchons par -ant. Les formes ayant, étant et sachant sont irrégulières.",
+        "ar": "استعمل en مع جذر nous بعد حذف ons وإضافة ant. يجب عادة أن يكون فاعل الفعلين واحدًا. قد تفيد الصيغة الطريقة أيضًا.",
+        "topic": "participe",
+        "example": "Je révise en marchant.",
+        "question": "Elle apprend en ___ la radio.",
+        "answer": "écoutant",
         "alternatives": [
-          "marcher",
-          "marche"
+          "écoute",
+          "écouter"
         ],
-        "practice": "Dis ce que tu fais en allant au travail."
+        "practice": "Change le sujet de la phrase corrigée et adapte les accords. Prononce les deux versions.",
+        "whyAr": "صاحبة التعلّم هي التي تستمع أيضًا. ننطلق من nous écoutons ونبدّل ons بـ ant ثم نضع en قبلها."
       },
       {
-        "title": "Les adverbes en -ment",
-        "rule": "Pars souvent du féminin de l’adjectif et ajoute -ment. Les adjectifs en -ant et -ent donnent souvent -amment et -emment.",
-        "darija": "باش توصف كيفاش كتدير شي حاجة، بزاف ديال المرات زيد ment على المؤنث ديال الصفة.",
-        "example": "Elle parle doucement et répond poliment.",
-        "question": "Il explique les étapes ___.",
-        "answer": "clairement",
+        "title": "Préciser comment on parle",
+        "rule": "Pour qualifier l’action, transforme souvent l’adjectif féminin avec -ment. Lent donne lente puis lentement. Les finales -ant et -ent donnent souvent -amment et -emment. L’adverbe ne change pas selon le sujet.",
+        "ar": "لتكوين كثير من الظروف أضف ment إلى المؤنث مثل douce ثم doucement. بعد ant تأتي amment وبعد ent تأتي غالبًا emment. الظرف ثابت.",
+        "topic": "adverbe",
+        "example": "Parlez plus lentement.",
+        "question": "Elles répondent ___.",
+        "answer": "poliment",
         "alternatives": [
-          "claire",
-          "claires"
+          "poliments",
+          "poliesment"
         ],
-        "practice": "Décris ta façon de parler et de travailler."
+        "practice": "Crée une réplique avec cette construction. Répète-la sans lire, puis explique la même idée autrement.",
+        "whyAr": "الظرف يصف طريقة الجواب، لا الأشخاص. لذلك لا تلحقه s حتى لو كان الفاعل جمعًا. من poli نحصل على poliment."
       }
     ]
   },
@@ -1010,251 +1162,289 @@
     "goal": "Défendre une idée et nuancer",
     "lessons": [
       {
-        "title": "Le futur antérieur",
-        "rule": "Pour une action terminée avant une autre action future, ajoute le participe à avoir ou être au futur.",
-        "darija": "إلا فعل غيسالي قبل واحد آخر فالمستقبل، دير الفعل المساعد فالمستقبل وزيد التصريف ديال الماضي.",
-        "example": "Je te rappellerai dès que j’aurai fini.",
+        "title": "Prévoir ce qui sera terminé",
+        "rule": "Place deux événements sur une ligne du temps. Pour celui qui sera déjà terminé, mets avoir ou être au futur et ajoute le participe passé. Pour l’étape suivante, emploie le futur simple.",
+        "ar": "إذا اكتمل حدث قبل حدث مستقبلي آخر فضع المساعد في المستقبل وأضف اسم المفعول. اجعل الحدث التالي في المستقبل البسيط.",
+        "topic": "futur",
+        "example": "Quand j’aurai fini, je sortirai.",
         "question": "Quand elles ___, on dînera.",
-        "answer": "seront arrivées",
+        "answer": "seront rentrées",
         "alternatives": [
-          "auront arrivées",
-          "seront arriver"
+          "auront rentrées",
+          "seront rentrer"
         ],
-        "practice": "Dis ce que tu feras une fois ton travail terminé."
+        "practice": "Reprends le modèle avec un détail de ta journée. Adresse ensuite ta phrase à un ami.",
+        "whyAr": "العودة تسبق العشاء. نستخدم مستقبل être مع elles ونضيف علامة التأنيث والجمع إلى rentré."
       },
       {
-        "title": "Le conditionnel passé",
-        "rule": "Pour évoquer une possibilité passée non réalisée, utilise avoir ou être au conditionnel puis le participe.",
-        "darija": "باش تهضر على حاجة كانت ممكنة وما وقعاتش، صرّف الفعل المساعد فالشرطي.",
-        "example": "J’aurais aimé rester plus longtemps.",
-        "question": "À ta place, je ___ plus tôt.",
-        "answer": "serais parti",
+        "title": "Évoquer une possibilité perdue",
+        "rule": "Construis le conditionnel passé avec j’aurais ou je serais puis un participe. Garde l’auxiliaire du passé composé. « J’aurais dû » suivi d’un infinitif permet de reconnaître une erreur après coup.",
+        "ar": "للتعبير عن احتمال فات أو ندم، ضع المساعد في الحاضر الشرطي وأضف اسم المفعول. اختر المساعد كما في الماضي المركّب.",
+        "topic": "conditionnel",
+        "example": "J’aurais dû prévenir le client.",
+        "question": "Avec ton aide, nous ___.",
+        "answer": "aurions réussi",
         "alternatives": [
-          "serais partir",
-          "aurais parti"
+          "aurions réussir",
+          "serions réussi"
         ],
-        "practice": "Exprime un regret à propos d’hier."
+        "practice": "Imagine une conversation au téléphone. Garde la structure, change une information puis invente la réponse.",
+        "whyAr": "النجاح المحتمل كان في الماضي. نأخذ avoir مع nous في الشرطي ثم نضيف réussi دون تغيير."
       },
       {
-        "title": "Si et le plus-que-parfait",
-        "rule": "Pour refaire le passé en imagination, utilise si + plus-que-parfait puis le conditionnel passé.",
-        "darija": "إلا كتخيل كيفاش كان الماضي يقدر يتبدل، استعمل plus-que-parfait من بعد si.",
-        "example": "Si j’avais su, je serais venu.",
-        "question": "Si tu ___, je t’aurais répondu.",
+        "title": "Imaginer un autre passé",
+        "rule": "Repère d’abord ce qui n’a pas eu lieu. Introduis cette condition par si et le plus-que-parfait. Décris ensuite la conséquence irréalisée au conditionnel passé. Les deux actions appartiennent au passé.",
+        "ar": "بعد si ضع الماضي الأسبق للشرط الذي لم يقع. ضع النتيجة الماضية في الشرطي الماضي. لا تستعمل الشرطي في شطر الشرط.",
+        "topic": "conditionnel",
+        "example": "Si j’avais su, je serais resté.",
+        "question": "Si tu ___, je serais venu.",
         "answer": "avais appelé",
         "alternatives": [
           "aurais appelé",
           "auras appelé"
         ],
-        "practice": "Imagine une autre fin à ton dernier voyage."
+        "practice": "Change le sujet de la phrase corrigée et adapte les accords. Prononce les deux versions.",
+        "whyAr": "الاتصال لم يحدث وكان سيسبق المجيء. استعمل avais مع appelé في الشرط وserais venu في النتيجة."
       },
       {
-        "title": "Souhait et changement de sujet",
-        "rule": "Avec vouloir, utilise l’infinitif si le sujet reste le même et que + subjonctif si le sujet change.",
-        "darija": "إلا نتا اللي باغي ونتا اللي غتدير الفعل، خليه فالمصدر. إلا تبدل الفاعل استعمل que مع subjonctif.",
-        "example": "Je veux partir. Je veux que tu viennes.",
-        "question": "Elle veut que nous ___ une pause.",
-        "answer": "fassions",
+        "title": "Exprimer un souhait pour autrui",
+        "rule": "Compare « je veux venir » et « je veux que tu viennes ». Un changement de sujet après vouloir ou souhaiter appelle que et le subjonctif. Espérer à la forme affirmative se construit généralement avec l’indicatif.",
+        "ar": "مع فاعل واحد استعمل المصدر بعد vouloir. إذا تغيّر الفاعل أضف que وفعلًا في الصيغة الالتزامية. انتبه إلى أنّ espérer المثبت يتبعه عادة الإخباري.",
+        "topic": "subjonctif",
+        "example": "Je souhaite que vous réussissiez.",
+        "question": "Je veux qu’il ___ avec toi.",
+        "answer": "vienne",
         "alternatives": [
-          "faisons",
-          "ferons"
+          "vient",
+          "viendra"
         ],
-        "practice": "Dis ce que tu veux faire et ce que tu veux qu’un ami fasse."
+        "practice": "Crée une réplique avec cette construction. Répète-la sans lire, puis explique la même idée autrement.",
+        "whyAr": "صاحب الرغبة je مختلف عن الشخص المنتظر il، لذلك نحتاج إلى qu’il vienne بدل المصدر venir."
       },
       {
-        "title": "Certitude et doute",
-        "rule": "Je suis sûr que appelle l’indicatif. Je doute que appelle normalement le subjonctif.",
-        "darija": "إلا كنتي متأكد استعمل indicatif. مع je doute que استعمل subjonctif.",
-        "example": "Je suis sûr qu’il est là. Je doute qu’il soit prêt.",
-        "question": "Je doute qu’elle ___ venir.",
-        "answer": "puisse",
+        "title": "Mesurer sa certitude",
+        "rule": "Une affirmation tenue pour certaine appelle l’indicatif, comme dans « je sais qu’il est là ». Douter que met la réalité du fait en question et prend le subjonctif. Le choix dépend de la position du locuteur.",
+        "ar": "بعد اليقين المثبت استعمل الصيغة الإخبارية، وبعد الشك استعمل الالتزامية. قارن je suis sûr مع je doute قبل اختيار الصيغة.",
+        "topic": "subjonctif",
+        "example": "Je doute qu’il puisse venir.",
+        "question": "Je suis certain qu’elle ___ ici.",
+        "answer": "est",
         "alternatives": [
-          "peut",
-          "pourra"
+          "soit",
+          "être"
         ],
-        "practice": "Présente une certitude et un doute sur demain."
+        "practice": "Reprends le modèle avec un détail de ta journée. Adresse ensuite ta phrase à un ami.",
+        "whyAr": "كلمة certain تثبت المعلومة. لو غيّرناها إلى Je doute لقلنا qu’elle soit ici."
       },
       {
-        "title": "L’émotion et le subjonctif",
-        "rule": "Après être heureux, triste ou surpris que, emploie le subjonctif, même pour un fait réel.",
-        "darija": "من بعد تعبير على الإحساس متبوع بـ que، استعمل subjonctif حتى إلا كان الحدث حقيقي.",
+        "title": "Réagir à une nouvelle",
+        "rule": "Après être content, triste ou surpris que, emploie le subjonctif même si le fait est réel. Tu présentes une réaction. Quand les deux sujets sont identiques, utilise de et un infinitif.",
+        "ar": "بعد تعبير عن فرح أو أسف مع que استعمل الالتزامية حتى لو كان الحدث حقيقيًا. مع فاعل واحد استعمل de والمصدر.",
+        "topic": "subjonctif",
         "example": "Je suis ravi que tu sois là.",
-        "question": "Elle est surprise que vous ___ le temps.",
-        "answer": "ayez",
+        "question": "Elle est surprise que nous ___ le temps.",
+        "answer": "ayons",
         "alternatives": [
-          "avez",
-          "aurez"
+          "avons",
+          "aurons"
         ],
-        "practice": "Réagis à la visite inattendue d’un ami."
+        "practice": "Imagine une conversation au téléphone. Garde la structure, change une information puis invente la réponse.",
+        "whyAr": "الدهشة هي التي تفرض الصيغة الالتزامية. مع nous يصبح avoir في هذه الصيغة ayons."
       },
       {
-        "title": "Pour que et afin que",
-        "rule": "Pour exprimer un but avec un autre sujet, emploie pour que ou afin que + subjonctif.",
-        "darija": "إلا تبدل الفاعل بين الفعل والهدف ديالو، قول pour que مع subjonctif.",
-        "example": "Je parle lentement pour que tu comprennes.",
-        "question": "Je note tout afin que vous ___ vérifier.",
+        "title": "Aider quelqu’un à agir",
+        "rule": "Donne d’abord ton action, puis le résultat visé chez l’autre personne. Pour que et afin que introduisent un objectif encore incertain et demandent le subjonctif. Pour un seul acteur, préfère pour et l’infinitif.",
+        "ar": "إذا كان الفاعل الثاني مختلفًا فاستعمل pour que أو afin que مع الالتزامية. الغاية مقصودة ولم تتحقق بالضرورة.",
+        "topic": "subjonctif",
+        "example": "Je répète pour que tu comprennes.",
+        "question": "Je parle fort pour que vous ___ entendre.",
         "answer": "puissiez",
         "alternatives": [
           "pouvez",
           "pourrez"
         ],
-        "practice": "Explique comment tu aides quelqu’un à progresser."
+        "practice": "Change le sujet de la phrase corrigée et adapte les accords. Prononce les deux versions.",
+        "whyAr": "المتكلّم يرفع صوته والمخاطَبون هم من يسمعون. يتغيّر الفاعل، لذلك نقول pour que vous puissiez."
       },
       {
-        "title": "Bien que et même si",
-        "rule": "Bien que appelle le subjonctif. Même si se construit avec l’indicatif.",
-        "darija": "بجوج كيعطيو معنى واخا، ولكن كل وحدة كتطلب صيغة مختلفة.",
-        "example": "Bien qu’il soit tard, on continue. Même s’il est tard, on continue.",
-        "question": "Bien que nous ___ pressés, on t’attend.",
-        "answer": "soyons",
+        "title": "Admettre un obstacle",
+        "rule": "Bien que introduit un obstacle reconnu et se construit avec le subjonctif. Même si se construit avec l’indicatif et peut aussi présenter une hypothèse. Maintiens la conclusion qui surprend malgré cet obstacle.",
+        "ar": "بعد bien que استعمل الالتزامية. بعد même si استعمل الإخبارية. في الحالتين اذكر العائق ثم النتيجة غير المتوقعة.",
+        "topic": "conjonction",
+        "example": "Même si je suis fatigué, je viens.",
+        "question": "Bien qu’il ___ tard, on continue.",
+        "answer": "soit",
         "alternatives": [
-          "sommes",
-          "serons"
+          "est",
+          "sera"
         ],
-        "practice": "Exprime la même concession de deux façons."
+        "practice": "Crée une réplique avec cette construction. Répète-la sans lire, puis explique la même idée autrement.",
+        "whyAr": "الفعل مع il بعد bien que هو soit. عند استعمال même si سنقول même s’il est tard."
       },
       {
-        "title": "Avant que et après que",
-        "rule": "Dans la langue soignée, avant que demande le subjonctif et après que l’indicatif.",
-        "darija": "قبل ما يوقع الحدث استعمل subjonctif مع avant que. فالصيغة المعيارية من بعد après que استعمل indicatif.",
-        "example": "Pars avant qu’il fasse nuit. On sortira après qu’il aura fini.",
-        "question": "Ferme la porte avant que le chat ___.",
-        "answer": "sorte",
+        "title": "Ordonner deux événements",
+        "rule": "Avant que présente un événement encore à venir au point de référence. Emploie le subjonctif. Après que présente un fait acquis et demande l’indicatif en français soigné. Avec un seul sujet, utilise avant de partir.",
+        "ar": "بعد avant que استعمل الالتزامية لأن الحدث لم يقع بعد عند المرجع الزمني. بعد après que استعمل الإخبارية في الفرنسية المعيارية.",
+        "topic": "conjonction",
+        "example": "Appelle avant que le magasin ferme.",
+        "question": "Pars avant qu’il ___ nuit.",
+        "answer": "fasse",
         "alternatives": [
-          "sort",
-          "sortira"
+          "fait",
+          "fera"
         ],
-        "practice": "Donne une consigne avec une limite de temps."
+        "practice": "Reprends le modèle avec un détail de ta journée. Adresse ensuite ta phrase à un ami.",
+        "whyAr": "حلول الظلام لم يقع بعد في اللحظة المقصودة. بعد avant que نختار fasse، وهي صيغة faire الالتزامية."
       },
       {
-        "title": "Le subjonctif passé",
-        "rule": "Pour une action antérieure, utilise avoir ou être au subjonctif suivi du participe.",
-        "darija": "إلا الحدث وقع من قبل والعبارة كتطلب subjonctif، صرّف فيها الفعل المساعد.",
-        "example": "Je suis content que tu aies réussi.",
-        "question": "Je regrette qu’elles ___ si tôt.",
-        "answer": "soient parties",
+        "title": "Réagir à une action accomplie",
+        "rule": "Le sentiment est actuel mais l’événement est terminé. Mets l’auxiliaire au subjonctif présent et ajoute le participe. Compare « je suis content que tu viennes » et « je suis content que tu sois venu ».",
+        "ar": "إذا سبق الحدث الشعور أو الشك، صرّف avoir أو être في الالتزامية ثم أضف اسم المفعول. حافظ على قواعد المطابقة.",
+        "topic": "subjonctif",
+        "example": "Je regrette qu’elle ait refusé.",
+        "question": "Je suis ravi qu’elles ___.",
+        "answer": "soient arrivées",
         "alternatives": [
-          "aient parties",
-          "sont parties"
+          "sont arrivées",
+          "soient arriver"
         ],
-        "practice": "Félicite quelqu’un pour un projet terminé."
+        "practice": "Imagine une conversation au téléphone. Garde la structure, change une information puis invente la réponse.",
+        "whyAr": "الوصول تمّ قبل التعبير عن الفرح. نختار soient ثم نطابق arrivées مع الفاعل المؤنث الجمع."
       },
       {
-        "title": "Le discours rapporté au passé",
-        "rule": "Après il a dit que, un présent devient souvent imparfait et un futur devient conditionnel pour situer les faits depuis ce passé.",
-        "darija": "إلا نقلتي كلام من منظور الماضي، الحاضر غالباً كيولي imparfait والمستقبل كيولي conditionnel.",
-        "example": "« Je viendrai. » Il a dit qu’il viendrait.",
-        "question": "Il a promis qu’il ___ le lendemain.",
-        "answer": "rappellerait",
+        "title": "Transmettre une promesse",
+        "rule": "Après un verbe introducteur au passé, le futur vu depuis ce passé devient un conditionnel présent. Je devient il ou elle si tu rapportes les propos d’un tiers. Demain devient le lendemain si le repère change.",
+        "ar": "عند نقل قول في الماضي، يتحوّل المستقبل غالبًا إلى الشرطي الحاضر، والحاضر إلى الماضي الناقص. عدّل الضمائر والوقت حسب المتكلم.",
+        "topic": "direct",
+        "example": "Il a promis qu’il rappellerait.",
+        "question": "Elle a dit qu’elle ___ le lendemain.",
+        "answer": "viendrait",
         "alternatives": [
-          "rappellerais",
-          "rappelleraient"
+          "viendrais",
+          "viendrons"
         ],
-        "practice": "Rapporte la promesse « Je t’aiderai demain » depuis la semaine dernière."
+        "practice": "Change le sujet de la phrase corrigée et adapte les accords. Prononce les deux versions.",
+        "whyAr": "القول المباشر هو Je viendrai demain. عند نقله صار الفاعل elle والمستقبل viendrait والزمن le lendemain."
       },
       {
-        "title": "Ce qui, ce que, ce dont",
-        "rule": "Sans nom précis avant la relative, choisis ce qui pour le sujet, ce que pour l’objet direct et ce dont pour un complément en de.",
-        "darija": "إلا ما كانش اسم قبل الجملة، اختار على حساب الدور ديال الحاجة اللي كتهضر عليها.",
-        "example": "Ce qui me plaît, c’est ce que tu proposes.",
-        "question": "Voilà ___ j’ai besoin.",
+        "title": "Nommer une idée inconnue",
+        "rule": "Si aucun nom précis ne précède la relative, ajoute ce. Ce qui agit, ce que subit et ce dont correspond à un complément en de. Teste la construction avec « quelque chose » avant de choisir.",
+        "ar": "عند غياب اسم سابق محدّد استعمل ce qui للفاعل وce que للمفعول المباشر وce dont لما يتطلب de. أعد بناء الجملة لمعرفة الوظيفة.",
+        "topic": "relatif",
+        "example": "Dis-moi ce qui te gêne.",
+        "question": "Voilà ___ je me souviens.",
         "answer": "ce dont",
         "alternatives": [
           "ce que",
           "ce qui"
         ],
-        "practice": "Explique ce qui te plaît et ce dont tu as besoin."
+        "practice": "Crée une réplique avec cette construction. Répète-la sans lire, puis explique la même idée autrement.",
+        "whyAr": "الفعل هو se souvenir de. بما أنّ الفكرة غير مسبوقة باسم محدّد نجمع ce وdont."
       },
       {
-        "title": "Lequel après une préposition",
-        "rule": "Après avec, pour ou sur, accorde lequel avec le nom repris. À + lequel donne auquel et de + lesquels donne desquels.",
-        "darija": "من بعد حرف الجر طابق lequel مع الاسم. بعض الحروف كيندمجو معاه.",
-        "example": "C’est le projet auquel je participe.",
-        "question": "Voici la table sur ___ je travaille.",
-        "answer": "laquelle",
+        "title": "Préciser un lien avec une chose",
+        "rule": "Conserve la préposition du verbe puis choisis lequel, laquelle, lesquels ou lesquelles d’après le nom repris. Avec à ou de, vérifie les contractions auquel, auxquels, duquel et desquels. Avec une personne, qui est souvent possible.",
+        "ar": "احتفظ بحرف الجر وطابق lequel مع الاسم السابق. تندمج à وde مع بعض الأشكال مثل auquel وdesquels.",
+        "topic": "relatif",
+        "example": "Voici la société pour laquelle je travaille.",
+        "question": "Le banc sur ___ je suis assis est mouillé.",
+        "answer": "lequel",
         "alternatives": [
-          "lequel",
-          "lesquelles"
+          "laquelle",
+          "lesquels"
         ],
-        "practice": "Décris un outil avec lequel tu travailles."
+        "practice": "Reprends le modèle avec un détail de ta journée. Adresse ensuite ta phrase à un ami.",
+        "whyAr": "نقول sur le banc، والاسم مذكّر مفرد. نبقي sur ونستعمل lequel. مع chaise سنقول sur laquelle."
       },
       {
-        "title": "Le passif",
-        "rule": "Mets l’objet en position de sujet puis utilise être au temps voulu et un participe accordé. Par peut introduire l’auteur.",
-        "darija": "إلا بغيتي تركّز على الحاجة اللي وقع عليها الفعل، بدا بها واستعمل être.",
-        "example": "La mairie a fermé la rue. La rue a été fermée par la mairie.",
-        "question": "Les places ont été ___ hier.",
-        "answer": "réservées",
+        "title": "Mettre le résultat au premier plan",
+        "rule": "Prends l’objet direct de la phrase active comme nouveau sujet. Conjugue être au temps de départ et accorde le participe avec ce nouveau sujet. Ajoute par si l’identité de l’auteur est utile.",
+        "ar": "اجعل المفعول به فاعلًا نحويًا، وصرّف être في الزمن المناسب ثم طابق اسم المفعول مع الفاعل الجديد. يمكن إضافة المنفّذ بعد par.",
+        "topic": "passif",
+        "example": "Les places sont réservées par téléphone.",
+        "question": "La réunion a été ___ hier.",
+        "answer": "annulée",
         "alternatives": [
-          "réservé",
-          "réservés"
+          "annulé",
+          "annuler"
         ],
-        "practice": "Annonce une décision en mettant son résultat en premier."
+        "practice": "Imagine une conversation au téléphone. Garde la structure, change une information puis invente la réponse.",
+        "whyAr": "موضوع الجملة هو réunion المؤنث، لذا نكتب annulée. المساعد a été يحدّد الماضي المركّب في المبني للمجهول."
       },
       {
-        "title": "Faire faire",
-        "rule": "Pour confier une action à quelqu’un, utilise faire conjugué suivi de l’infinitif. Fait reste invariable devant cet infinitif.",
-        "darija": "إلا خليتي شي حد يدير ليك خدمة، استعمل faire وزيد الفعل فالمصدر.",
+        "title": "Confier une tâche",
+        "rule": "Si un professionnel effectue le travail pour toi, conjugue faire et ajoute l’action à l’infinitif. Compare « je répare » et « je fais réparer ». Au passé, fait reste invariable devant l’infinitif.",
+        "ar": "للدلالة على أنّ شخصًا آخر نفّذ العمل بطلب منك، صرّف faire ثم أضف المصدر. يبقى fait ثابتًا قبل المصدر.",
+        "topic": "infinitif",
         "example": "Je fais réparer mon vélo.",
-        "question": "Les vestes que j’ai ___ nettoyer sont prêtes.",
+        "question": "Ces robes, je les ai ___ retoucher.",
         "answer": "fait",
         "alternatives": [
           "faites",
-          "faits"
+          "faite"
         ],
-        "practice": "Dis quel service tu as demandé récemment."
+        "practice": "Change le sujet de la phrase corrigée et adapte les accords. Prononce les deux versions.",
+        "whyAr": "الذي عدّل الثياب هو شخص آخر. مع faire متبوعًا بالمصدر retoucher يبقى fait ثابتًا رغم تقدّم les."
       },
       {
-        "title": "L’accord avec avoir",
-        "rule": "Avec avoir, accorde le participe avec le complément direct seulement si celui-ci précède le verbe.",
-        "darija": "مع avoir شوف واش المفعول المباشر جا قبل الفعل. إلا جا من بعد خليه بلا مطابقة.",
-        "example": "J’ai écrit des lettres. Les lettres que j’ai écrites sont ici.",
-        "question": "Ces photos, je les ai ___ hier.",
-        "answer": "prises",
+        "title": "Vérifier l’accord avec un objet",
+        "rule": "Avec avoir, pose la question quoi après le verbe. Si la réponse est déjà devant le participe sous forme de pronom ou de relatif, accorde. Dans « j’ai pris des photos », le nom arrive après et pris reste inchangé.",
+        "ar": "ابحث عن المفعول المباشر. إذا تقدّم على الفعل مع avoir فطابق اسم المفعول معه. إذا جاء بعده فلا مطابقة معه.",
+        "topic": "participe",
+        "example": "Voici les photos que j’ai prises.",
+        "question": "Les lettres que tu as ___ sont ici.",
+        "answer": "écrites",
         "alternatives": [
-          "pris",
-          "prise"
+          "écrit",
+          "écrire"
         ],
-        "practice": "Reprends « J’ai ouvert les fenêtres » en commençant par « Les fenêtres que… »."
+        "practice": "Crée une réplique avec cette construction. Répète-la sans lire, puis explique la même idée autrement.",
+        "whyAr": "كتبْتَ ماذا؟ الرسائل. يعود que على lettres وهو مفعول مباشر سابق للفعل، لذلك نكتب écrites."
       },
       {
-        "title": "Le pronom en ou y pour une idée",
-        "rule": "Pour une chose, reprends penser à par y et parler de par en. Pour penser à une personne précise, préfère à lui ou à elle.",
-        "darija": "شوف حرف الجر ديال الفعل. للفكرة مع à استعمل y ومع de استعمل en.",
-        "example": "Ce projet, j’y pense et j’en parle souvent.",
-        "question": "Cette offre, tu t’___ intéresses ?",
-        "answer": "y",
+        "title": "Reprendre le sujet d’une discussion",
+        "rule": "Retrouve le verbe complet avant de choisir. Penser à un projet donne y penser. Parler de ce projet donne en parler. Pour une personne précise après penser à, emploie plutôt à lui ou à elle.",
+        "ar": "استرجع حرف الجر الأصلي. استعمل y مع penser à une chose وen مع parler de أو avoir besoin de. قد تحتاج إلى ضمير منفصل للشخص.",
+        "topic": "pronom",
+        "example": "Ton projet, j’y pense souvent.",
+        "question": "Ce problème, nous ___ parlons depuis hier.",
+        "answer": "en",
         "alternatives": [
-          "en",
+          "y",
           "lui"
         ],
-        "practice": "Parle d’un projet sans répéter son nom."
+        "practice": "Reprends le modèle avec un détail de ta journée. Adresse ensuite ta phrase à un ami.",
+        "whyAr": "نقول parler de ce problème فنستعمل en. لو كان الفعل penser à لكانت العبارة Nous y pensons."
       },
       {
-        "title": "Ne… que pour limiter",
-        "rule": "Place ne avant le verbe et que devant l’élément limité. Le sens correspond à seulement.",
-        "darija": "هاد التركيبة كتعني غير أو فقط. حط que قبل الحاجة اللي كتحدد.",
-        "example": "Je ne bois que de l’eau.",
-        "question": "Je n’ai ___ dix minutes, c’est tout.",
+        "title": "Limiter une affirmation",
+        "rule": "Pour dire seulement, place ne avant le verbe et que juste devant l’élément limité. Déplace que pour changer la portée. « Je ne travaille que le lundi » limite le moment. « Je ne fais que lire » limite l’activité.",
+        "ar": "تعني ne… que فقط. ضع ne قبل الفعل وque قبل العنصر المحصور. تجنّب إضافة pas لأن ذلك يغيّر المعنى.",
+        "topic": "negation",
+        "example": "Je n’ai que dix minutes.",
+        "question": "Il ne boit ___ de l’eau.",
         "answer": "que",
         "alternatives": [
-          "jamais",
-          "personne"
+          "que de",
+          "quand"
         ],
-        "practice": "Dis ce que tu fais seulement le dimanche."
+        "practice": "Imagine une conversation au téléphone. Garde la structure, change une information puis invente la réponse.",
+        "whyAr": "الماء هو الشيء الوحيد الذي يشربه، فضع que قبله. لو قلت Il ne boit pas d’eau لنفيت شرب الماء أصلًا."
       },
       {
-        "title": "Mettre en relief",
-        "rule": "Pour insister, utilise c’est… qui pour un sujet et c’est… que pour un autre élément. Avec moi qui, conjugue à la première personne.",
-        "darija": "إلا بغيتي تأكد شكون دار الفعل، استعمل c’est مع qui وصرّف على حساب الشخص.",
-        "example": "C’est moi qui ai appelé. C’est toi que je cherche.",
-        "question": "C’est toi qui ___ raison.",
-        "answer": "as",
+        "title": "Corriger l’identité de la personne",
+        "rule": "Encadre la personne mise en relief par c’est et qui. Le verbe s’accorde avec cette personne. C’est moi qui appelle reprend j’appelle, alors que c’est vous qui appelez reprend vous appelez. Pour un objet, choisis que.",
+        "ar": "في تركيب c’est… qui طابق الفعل مع الضمير المؤكّد. بعد moi استعمل صيغة je وبعد toi صيغة tu. لإبراز المفعول استعمل que.",
+        "topic": "sujet",
+        "example": "C’est toi qui décides.",
+        "question": "C’est nous qui ___ payé.",
+        "answer": "avons",
         "alternatives": [
           "a",
-          "ai"
+          "ont"
         ],
-        "practice": "Corrige quelqu’un qui se trompe sur la personne qui a appelé."
+        "practice": "Change le sujet de la phrase corrigée et adapte les accords. Prononce les deux versions.",
+        "whyAr": "أعد الجملة إلى أصلها Nous avons payé. يبقى تصريف avons نفسه بعد إبراز nous."
       }
     ]
   },
@@ -1263,199 +1453,229 @@
     "goal": "Adapter son registre",
     "lessons": [
       {
-        "title": "Les hypothèses mixtes",
-        "rule": "Pour relier un fait passé irréel à une conséquence actuelle, utilise si + plus-que-parfait puis le conditionnel présent.",
-        "darija": "شرط ما تحققش فالماضي يقدر تكون عندو نتيجة كتخيلها دابا.",
-        "example": "Si j’avais dormi, je serais en forme maintenant.",
-        "question": "Si elle avait accepté, elle ___ ici aujourd’hui.",
-        "answer": "travaillerait",
+        "title": "Relier un regret au présent",
+        "rule": "Place le choix passé après si au plus-que-parfait. Demande ensuite si sa conséquence concerne aujourd’hui. Si oui, emploie le conditionnel présent. Pour une conséquence déjà terminée, il faudrait le conditionnel passé.",
+        "ar": "استعمل الماضي الأسبق بعد si لحدث لم يقع، ثم الشرطي الحاضر لنتيجة نلاحظها الآن. اجعل زمن كل شطر تابعًا للوقت الذي يصفه.",
+        "topic": "conditionnel",
+        "example": "Si j’avais accepté, je travaillerais ici.",
+        "question": "Si tu avais dormi, tu ___ moins fatigué maintenant.",
+        "answer": "serais",
         "alternatives": [
-          "travaillerais",
-          "travaillerai"
+          "serait",
+          "seras"
         ],
-        "practice": "Relie une décision passée à ta situation actuelle."
+        "practice": "Crée une réplique avec cette construction. Répète-la sans lire, puis explique la même idée autrement.",
+        "whyAr": "النوم المفترض كان في الماضي، لكنّ التعب الآن. لهذا تأتي النتيجة بالشرطي الحاضر مع tu."
       },
       {
-        "title": "Une information à confirmer",
-        "rule": "Le conditionnel permet de rapporter une information en prenant de la distance. Cite aussi la source.",
-        "darija": "إلا الخبر مازال ما تأكدش، بيّن شكون قالو واستعمل conditionnel.",
-        "example": "Selon la presse locale, la ligne ouvrirait en juin.",
-        "question": "Selon des témoins, le train ___ la gare hier.",
-        "answer": "aurait quitté",
+        "title": "Rapporter une rumeur avec prudence",
+        "rule": "Nomme la source puis marque la réserve par le conditionnel. Une situation actuelle donne serait. Pour un événement antérieur, utilise aurait ou serait suivi du participe. Cette forme laisse la confirmation en attente.",
+        "ar": "انسب الخبر إلى مصدره واستعمل الشرطي الحاضر للخبر الراهن والشرطي الماضي للحدث المنتهي. هذه الصيغة تدلّ على التحفّظ لا على ثبوت الخطأ.",
+        "topic": "conditionnel",
+        "example": "Selon la radio, le train aurait déraillé.",
+        "question": "D’après un témoin, les clients ___ hier.",
+        "answer": "seraient partis",
         "alternatives": [
-          "aurait quitter",
-          "serait quitté"
+          "serait partis",
+          "seraient partir"
         ],
-        "practice": "Rapporte prudemment une rumeur fictive."
+        "practice": "Reprends le modèle avec un détail de ta journée. Adresse ensuite ta phrase à un ami.",
+        "whyAr": "خروج العملاء خبر ماضٍ غير مؤكّد. نختار seraient بصيغة الجمع مع partis ونُبقي الإشارة إلى الشاهد."
       },
       {
-        "title": "L’accord des verbes réciproques",
-        "rule": "Compare se voir, où se est direct, et se parler, où se est indirect car on parle à quelqu’un. Dans ce dernier cas, pas d’accord avec se.",
-        "darija": "رجّع الفعل للأصل ديالو. كنقولو parler à، إذن الضمير غير مباشر وما كايناش المطابقة معاه.",
-        "example": "Elles se sont vues puis elles se sont parlé.",
-        "question": "Les deux amies se sont ___.",
+        "title": "Analyser une action réciproque",
+        "rule": "Déplie le pronom se en l’un l’autre ou l’un à l’autre. Voir quelqu’un donne elles se sont vues. Parler à quelqu’un donne elles se sont parlé. La présence de être ne suffit donc pas pour décider de l’accord.",
+        "ar": "اسأل هل يتصل الفعل بالشخص مباشرة أم بواسطة à. نقول voir quelqu’un فنطابق، وtéléphoner à quelqu’un فلا نطابق مع الضمير غير المباشر.",
+        "topic": "pronominal",
+        "example": "Ils se sont écrit hier.",
+        "question": "Elles se sont ___ ce matin.",
         "answer": "téléphoné",
         "alternatives": [
           "téléphonées",
-          "téléphonés"
+          "téléphoner"
         ],
-        "practice": "Raconte deux échanges entre des collègues."
+        "practice": "Imagine une conversation au téléphone. Garde la structure, change une information puis invente la réponse.",
+        "whyAr": "نقول téléphoner à une personne فالضمير هنا غير مباشر. لا نضيف علامة التأنيث أو الجمع إلى téléphoné."
       },
       {
-        "title": "Le participe devant un infinitif",
-        "rule": "Avec un verbe de perception, accorde avec le complément direct placé avant si celui-ci accomplit l’action de l’infinitif.",
-        "darija": "شوف شكون اللي كيدير الفعل الثاني. واش المغنيات كيغنيو ولا الأغاني هي اللي كتتغنى؟",
-        "example": "Les chanteuses que j’ai entendues chanter ont salué.",
-        "question": "Les chansons que j’ai ___ chanter étaient belles.",
+        "title": "Identifier qui réalise l’infinitif",
+        "rule": "Après voir ou entendre, vérifie qui réalise l’action à l’infinitif. Les artistes que j’ai vus jouer jouent eux-mêmes. Les morceaux que j’ai entendu jouer sont interprétés par quelqu’un d’autre. Dans le deuxième cas, pas d’accord.",
+        "ar": "بعد فعل إدراك اسأل هل المفعول المتقدّم ينفّذ فعل المصدر. المغنّيات يغنّين فتحدث المطابقة، أمّا الأغنيات فتُغنّى فلا مطابقة.",
+        "topic": "participe",
+        "example": "Les enfants que j’ai vus courir sont ici.",
+        "question": "Les chansons que j’ai ___ chanter sont belles.",
         "answer": "entendu",
         "alternatives": [
           "entendues",
-          "entendus"
+          "entendue"
         ],
-        "practice": "Compare les artistes et les morceaux que tu as découverts."
+        "practice": "Change le sujet de la phrase corrigée et adapte les accords. Prononce les deux versions.",
+        "whyAr": "الأغنيات لا تنفّذ فعل الغناء، بل يغنّيها شخص. قارن مع Les chanteuses que j’ai entendues chanter حيث المغنّيات هنّ الفاعلات."
       },
       {
-        "title": "L’infinitif passé",
-        "rule": "Pour une action accomplie par le même sujet avant une autre, utilise après + avoir ou être + participe.",
-        "darija": "إلا نفس الشخص دار جوج أفعال، تقدر تختصر الأول بـ après مع المصدر الماضي.",
-        "example": "Après avoir déjeuné, je suis sorti.",
-        "question": "Après ___, elle a appelé sa mère.",
-        "answer": "être rentrée",
+        "title": "Marquer une étape déjà accomplie",
+        "rule": "Quand les deux actions ont le même sujet, évite de répéter la personne. Après est suivi de avoir ou être à l’infinitif et du participe. Choisis l’auxiliaire comme au passé composé et conserve l’accord éventuel.",
+        "ar": "لحدث اكتمل قبل آخر ولهما الفاعل نفسه استعمل après مع avoir أو être في المصدر واسم المفعول. راعِ المطابقة مع être.",
+        "topic": "infinitif",
+        "example": "Après avoir payé, je suis sorti.",
+        "question": "Après ___, elle a appelé.",
+        "answer": "être arrivée",
         "alternatives": [
-          "avoir rentrée",
-          "être rentré"
+          "avoir arrivée",
+          "être arriver"
         ],
-        "practice": "Raconte deux étapes de ta journée en une phrase."
+        "practice": "Crée une réplique avec cette construction. Répète-la sans lire, puis explique la même idée autrement.",
+        "whyAr": "المرأة نفسها وصلت واتصلت. نختصر الفعل الأوّل بـ être arrivée ونحتفظ بعلامة التأنيث لأنّ المساعد être."
       },
       {
-        "title": "Le participe présent",
-        "rule": "Le participe présent peut condenser une relative active. Il reste invariable et s’emploie surtout dans un registre formel.",
-        "darija": "فالكلام الرسمي تقدر تختصر جملة فيها qui بفعل كيسالي بـ ant وما كيتطابقش.",
-        "example": "Les personnes attendant ici peuvent entrer.",
-        "question": "Les clientes ___ un reçu peuvent le demander.",
-        "answer": "souhaitant",
+        "title": "Raccourcir une annonce",
+        "rule": "Dans un message formel, remplace qui suivi d’un verbe actif par le participe présent. Retire -ons de la forme nous et ajoute -ant. Quand il conserve un complément verbal, le participe reste invariable. À l’oral, la relative est souvent plus claire.",
+        "ar": "في الأسلوب الرسمي يمكنك اختصار qui مع الفعل باستعمال اسم الفاعل المنتهي بـ ant. لا يتغيّر مع الجمع، بخلاف الصفة المشتقّة.",
+        "topic": "participe",
+        "example": "Les voyageurs désirant sortir doivent attendre.",
+        "question": "Les personnes ___ réservé peuvent entrer.",
+        "answer": "ayant",
         "alternatives": [
-          "souhaitantes",
-          "souhaitants"
+          "ayantes",
+          "ont"
         ],
-        "practice": "Reformule une annonce qui commence par « Les voyageurs qui désirent… »."
+        "practice": "Reprends le modèle avec un détail de ta journée. Adresse ensuite ta phrase à un ami.",
+        "whyAr": "أصل العبارة Les personnes qui ont réservé. نختصر qui ont إلى ayant الثابتة مهما كان عدد الأشخاص."
       },
       {
-        "title": "L’opposition avec alors que",
-        "rule": "Alors que et tandis que introduisent deux faits à l’indicatif. Le contexte peut indiquer un contraste ou une simultanéité.",
-        "darija": "تقدر تقارن جوج حقائق مختلفين ولا تربط جوج أحداث فنفس الوقت.",
-        "example": "Je préfère le train alors que lui préfère le bus.",
-        "question": "Elle aime improviser tandis que nous ___ prévoir.",
-        "answer": "préférons",
+        "title": "Opposer deux points de vue",
+        "rule": "Place deux faits comparables de part et d’autre de alors que. Garde l’indicatif pour des faits affirmés. Le contexte écarte la lecture temporelle de alors que. Tandis que peut également souligner ce contraste.",
+        "ar": "اربط حقيقتين متعارضتين بـ alors que متبوعة بالإخبارية. احرص على توازي الجملتين حتى يتّضح الفرق. قد تفيد الأداة التزامن أيضًا.",
+        "topic": "connecteur",
+        "example": "Je préfère marcher alors que lui veut conduire.",
+        "question": "Elle économise alors que nous ___ tout aujourd’hui.",
+        "answer": "dépensons",
         "alternatives": [
-          "préférions-nous",
-          "préférer"
+          "dépensent",
+          "dépenser"
         ],
-        "practice": "Oppose deux habitudes sans juger."
+        "practice": "Imagine une conversation au téléphone. Garde la structure, change une information puis invente la réponse.",
+        "whyAr": "تعرض الجملة عادتين متعارضتين في الحاضر. مع nous نكتب dépensons دون أن تغيّر أداة المقابلة صيغة الفعل."
       },
       {
-        "title": "Malgré et bien que",
-        "rule": "Malgré introduit un nom. Bien que introduit une proposition au subjonctif.",
-        "darija": "من بعد malgré دير اسم. من بعد bien que دير جملة فيها فعل فالـ subjonctif.",
-        "example": "Malgré la pluie, on sort. Bien qu’il pleuve, on sort.",
-        "question": "___ son retard, il a pu entrer.",
-        "answer": "Malgré",
+        "title": "Reformuler une concession",
+        "rule": "Identifie la forme de l’obstacle. Un groupe nominal suit malgré. Une proposition avec son propre sujet suit bien que au subjonctif. Pour passer de l’un à l’autre, transforme « la pluie » en « il pleuve ».",
+        "ar": "بعد malgré ضع اسمًا أو ضميرًا. إذا أردت ذكر فاعل وفعل فاستعمل bien que مع الالتزامية. احتفظ بالنتيجة نفسها عند التحويل.",
+        "topic": "conjonction",
+        "example": "Malgré le bruit, je me concentre.",
+        "question": "___ la salle soit pleine, il entre.",
+        "answer": "Bien que",
         "alternatives": [
-          "Bien que",
-          "Même si"
+          "Malgré",
+          "En dépit de"
         ],
-        "practice": "Défends un projet en reconnaissant un obstacle."
+        "practice": "Change le sujet de la phrase corrigée et adapte les accords. Prononce les deux versions.",
+        "whyAr": "بعد الفراغ جملة كاملة فيها la salle وsoit، لذلك نحتاج إلى Bien que. مع malgré يمكننا القول Malgré la foule."
       },
       {
-        "title": "À condition que et à moins que",
-        "rule": "Ces deux locutions demandent le subjonctif. L’une pose une condition, l’autre introduit une exception.",
-        "darija": "الأولى كتعني بشرط، والثانية إلا إذا. بجوج كيحتاجو subjonctif.",
-        "example": "Je viens à condition que tu sois là.",
-        "question": "On partira à moins qu’il ___.",
+        "title": "Poser une limite à un accord",
+        "rule": "À condition que annonce ce qui doit arriver pour maintenir l’accord. À moins que introduit au contraire ce qui l’empêcherait. Les deux demandent le subjonctif. Après à moins que, un ne littéraire peut apparaître sans valeur négative.",
+        "ar": "بعد à condition que وà moins que استعمل الالتزامية. الأولى تضع شرطًا لازمًا والثانية تذكر ما يمنع وقوع النتيجة. قد تأتي ne زائدة بعد الثانية.",
+        "topic": "subjonctif",
+        "example": "Je viens à condition que tu restes.",
+        "question": "On sortira à moins qu’il ___.",
         "answer": "pleuve",
         "alternatives": [
           "pleut",
           "pleuvra"
         ],
-        "practice": "Accepte une proposition sous condition."
+        "practice": "Crée une réplique avec cette construction. Répète-la sans lire, puis explique la même idée autrement.",
+        "whyAr": "المطر هو الاستثناء الذي يمنع الخروج. بعد à moins que نختار pleuve بدل pleut."
       },
       {
-        "title": "Une personne précise ou recherchée",
-        "rule": "Dans une relative, l’indicatif présente une personne comme identifiée. Le subjonctif peut souligner qu’on ignore si elle existe.",
-        "darija": "إلا كنتي كتقلب على شي واحد بمواصفات وما عارفش واش كاين، تقدر تستعمل subjonctif.",
-        "example": "Je connais quelqu’un qui sait coder. Je cherche quelqu’un qui sache coder.",
-        "question": "Je connais une guide qui ___ très bien Fès.",
-        "answer": "connaît",
+        "title": "Décrire un profil recherché",
+        "rule": "Si tu connais réellement la personne, la relative présente un fait à l’indicatif. Pour un profil idéal dont l’existence reste incertaine, le subjonctif souligne le souhait. Compare « je connais quelqu’un qui sait » et « je cherche quelqu’un qui sache ».",
+        "ar": "استعمل الإخبارية لوصف شخص معروف، والالتزامية عندما تبحث عن شخص بصفة لا تعلم هل تتحقّق في أحد. الاختيار يكشف موقف المتكلّم.",
+        "topic": "relatif",
+        "example": "Je cherche un guide qui puisse traduire.",
+        "question": "Je connais une guide qui ___ traduire.",
+        "answer": "sait",
         "alternatives": [
-          "connaître",
-          "connaissent"
+          "sache",
+          "savoir"
         ],
-        "practice": "Compare un collègue que tu connais à celui que tu recherches."
+        "practice": "Reprends le modèle avec un détail de ta journée. Adresse ensuite ta phrase à un ami.",
+        "whyAr": "المتكلّم يعرف مرشدة بعينها ويخبر عن مهارة ثابتة، لذلك يقول sait. عند البحث عن مرشدة غير معيّنة يمكن القول qui sache."
       },
       {
-        "title": "Le double rôle de si",
-        "rule": "Dans une interrogation indirecte, si signifie « est-ce que » et peut être suivi du futur. Dans une condition ordinaire sur l’avenir, utilise le présent.",
-        "darija": "فرّق بين si ديال السؤال وديال الشرط. فالسؤال غير المباشر المستقبل ممكن.",
-        "example": "Je ne sais pas s’il viendra. S’il vient, appelle-moi.",
-        "question": "S’il ___ demain, on signera.",
-        "answer": "accepte",
+        "title": "Distinguer deux emplois de si",
+        "rule": "Essaie de transformer la proposition en question directe. Si c’est possible, si signifie « est-ce que » et peut précéder le futur. Dans une hypothèse ouverte, garde le présent après si et réserve le futur à la conséquence.",
+        "ar": "ميّز si التي تنقل سؤالًا عن si الشرطية. الأولى تسمح بالمستقبل، أمّا الثانية فتأخذ الحاضر للشرط المستقبلي الممكن.",
+        "topic": "question",
+        "example": "Je me demande si tu viendras.",
+        "question": "Si tu ___ demain, je cuisinerai.",
+        "answer": "viens",
         "alternatives": [
-          "acceptera",
-          "accepterait"
+          "viendras",
+          "viendrais"
         ],
-        "practice": "Pose une question indirecte puis transforme-la en condition."
+        "practice": "Imagine une conversation au téléphone. Garde la structure, change une information puis invente la réponse.",
+        "whyAr": "إمكانية المجيء شرط للطهي، وليست سؤالًا عن المجيء. بعد si نختار viens ثم نضع cuisinerai في الجواب."
       },
       {
-        "title": "L’inversion dans une question soignée",
-        "rule": "Relie le verbe au pronom sujet par un trait d’union. Intercale -t- dans a-t-il ou parle-t-elle. Évite de le doubler dans vient-il.",
-        "darija": "فالسؤال الرسمي قلب ترتيب الفعل والضمير ورد بالك لصوت الربط.",
-        "example": "À quelle heure arrive-t-elle ? Quand vient-il ?",
-        "question": "Où ___ actuellement ?",
-        "answer": "habite-t-il",
+        "title": "Poser une question formelle",
+        "rule": "À l’oral soigné, place le pronom sujet après le verbe et relie-les par un trait d’union. Devant il, elle ou on, insère -t- si le verbe ne finit ni par t ni par d. Compare parle-t-il et prend-il.",
+        "ar": "اعكس موضع الفعل وضمير الفاعل وضع شرطة بينهما. أضف t بين شرطتين مع il وelle وon عندما لا ينتهي الفعل بحرف t أو d.",
+        "topic": "inversion",
+        "example": "Où habite-t-elle ?",
+        "question": "À quelle heure ___ ?",
+        "answer": "arrive-t-il",
         "alternatives": [
-          "habite-il",
-          "habite-t’il"
+          "arrive-il",
+          "arrive-t’il"
         ],
-        "practice": "Reformule « Il travaille où ? » dans un entretien formel."
+        "practice": "Change le sujet de la phrase corrigée et adapte les accords. Prononce les deux versions.",
+        "whyAr": "ينتهي arrive بحرف e ويليه il. نُدخل t بين شرطتين لتسهيل النطق. لا نكتب فاصلة عليا قبل il."
       },
       {
-        "title": "Le détachement à l’oral",
-        "rule": "En conversation, un thème placé en tête ou en fin de phrase est souvent repris par un pronom dans la phrase.",
-        "darija": "فالهضرة تقدر تقدم الموضوع وترجع ليه بضمير، بحال « هاد الفيلم، شفتو ».",
-        "example": "Ce film, je l’ai déjà vu. Elle est belle, cette ville.",
-        "question": "Tes amis, tu ___ vois souvent ?",
+        "title": "Annoncer le thème à l’oral",
+        "rule": "Détache un groupe par une courte pause puis reprends-le dans la phrase. Le pronom dépend de sa fonction. Un objet direct donne le, la ou les. Un complément en de peut donner en. Cette structure est fréquente en conversation.",
+        "ar": "لإبراز موضوع في الكلام انطقه أولًا ثم استأنفه بضمير يوافق وظيفته داخل الجملة. افصل المجموعة الأولى بوقفة قصيرة.",
+        "topic": "communication",
+        "example": "Ce quartier, je le connais bien.",
+        "question": "Ces collègues, je ___ vois souvent.",
         "answer": "les",
         "alternatives": [
           "leur",
           "lui"
         ],
-        "practice": "Parle de ton quartier en le nommant d’abord."
+        "practice": "Crée une réplique avec cette construction. Répète-la sans lire, puis explique la même idée autrement.",
+        "whyAr": "نقول voir quelqu’un، فيكون المفعول مباشرًا. نعوّض الزملاء بـ les بعد الوقفة بدل إعادة الاسم."
       },
       {
-        "title": "L’accord avec on",
-        "rule": "Le verbe reste au singulier. Quand on désigne des personnes identifiées, l’adjectif ou le participe avec être peut refléter leur genre et leur nombre.",
-        "darija": "الفعل مع on كيبقى مفرد، ولكن الصفة تقدر توافق الناس اللي كنهضرو عليهم.",
-        "example": "Entre sœurs, on est très proches.",
-        "question": "Mes amies et moi, on ___ prêtes.",
+        "title": "Accorder quand on signifie nous",
+        "rule": "Le verbe qui suit on garde la troisième personne du singulier. Si on désigne des personnes identifiées, l’adjectif ou le participe avec être peut refléter leur nombre et leur genre. Avec un on général, on emploie le masculin singulier.",
+        "ar": "يبقى الفعل مع on مفردًا دائمًا. إذا كان المقصود جماعة معروفة جاز أن تتبع الصفة أو اسم المفعول جنس أفرادها وعددهم.",
+        "topic": "sujet",
+        "example": "Entre sœurs, on est parties tôt.",
+        "question": "Paul et moi, on ___ prêts.",
         "answer": "est",
         "alternatives": [
           "sommes",
           "sont"
         ],
-        "practice": "Parle de ton groupe d’amis avec « on »."
+        "practice": "Reprends le modèle avec un détail de ta journée. Adresse ensuite ta phrase à un ami.",
+        "whyAr": "يمكن استبدال Paul et moi بـ nous، لكنّ الفاعل النحوي المكتوب هو on. الفعل مفرد والصفة جمع لأنّها تصف الشخصين."
       },
       {
-        "title": "Le pronom neutre le",
-        "rule": "Le peut reprendre une idée ou un attribut entier. Il reste alors invariable, même avec un sujet féminin ou pluriel.",
-        "darija": "إلا عوضتي فكرة كاملة ولا صفة بالضمير le، كيبقى كيف هو.",
-        "example": "Elles sont prêtes et je le suis aussi.",
-        "question": "Ils ont réussi, je ___ savais déjà.",
+        "title": "Reprendre une idée entière",
+        "rule": "Quand tu reprends un état, une qualité ou une affirmation, emploie le neutre. Il reste au masculin singulier même avec un sujet féminin pluriel. Devant une voyelle, il devient l’. Compare avec les qui reprend des objets précis.",
+        "ar": "عوّض صفة أو فكرة كاملة بالضمير le الثابت حتى مع فاعل مؤنث أو جمع. مع اسم محدّد اختر الضمير المطابق للاسم.",
+        "topic": "pronom",
+        "example": "Elle est prête et je le suis aussi.",
+        "question": "Ils sont disponibles et nous ___ sommes aussi.",
         "answer": "le",
         "alternatives": [
           "les",
           "leur"
         ],
-        "practice": "Reprends une prédiction par « je le savais »."
+        "practice": "Imagine une conversation au téléphone. Garde la structure, change une information puis invente la réponse.",
+        "whyAr": "نستعيد صفة التفرّغ كاملة لا الأشخاص أنفسهم. لذلك نستخدم le الثابت مع nous."
       }
     ]
   },
@@ -1464,134 +1684,154 @@
     "goal": "Affiner le sens et le style",
     "lessons": [
       {
-        "title": "Le ne sans négation",
-        "rule": "Dans un registre soigné, après craindre que ou avant que, un ne facultatif peut apparaître sans valeur négative. Pas change le sens.",
-        "darija": "فالكلام الراقي مرات ne بوحدها ما كتعنيش النفي. رد بالك لوجود pas.",
-        "example": "Je crains qu’il ne parte. J’ai peur de son départ.",
-        "question": "« Je crains qu’il ne vienne » exprime la peur ___.",
-        "answer": "de sa venue",
+        "title": "Interpréter une crainte",
+        "rule": "Après craindre que, le ne explétif est facultatif en style soutenu. « Je crains qu’il ne parte » exprime la peur de son départ. Pour redouter son absence, ajoute pas. En conversation, omets le ne explétif si une ambiguïté subsiste.",
+        "ar": "قد تظهر ne بعد تعبير عن الخوف في الأسلوب الرسمي دون أن تنفي الفعل. لإثبات النفي أضف pas. في المحادثة يمكنك حذف ne الزائدة.",
+        "topic": "subjonctif",
+        "example": "Je crains qu’il ne soit trop tard.",
+        "question": "Je redoute son départ. Je crains qu’il ne ___.",
+        "answer": "parte",
         "alternatives": [
-          "de son absence",
-          "de mon départ"
+          "part",
+          "partira"
         ],
-        "practice": "Reformule cette crainte en français courant."
+        "practice": "Change le sujet de la phrase corrigée et adapte les accords. Prononce les deux versions.",
+        "whyAr": "المتكلّم يخشى الرحيل فعلًا. ne هنا زائدة ولا تعني عدم الرحيل. الصيغة المطلوبة بعد الخوف هي parte."
       },
       {
-        "title": "Quoique ou quoi que",
-        "rule": "Quoique signifie bien que. Quoi que signifie quelle que soit la chose que. Les deux constructions prennent généralement le subjonctif.",
-        "darija": "الأولى بمعنى واخا، والثانية بمعنى مهما كان الشي اللي درتي.",
-        "example": "Quoique le trajet soit long, je viens. Quoi que tu dises, je viens.",
-        "question": "___ tu fasses, préviens-moi.",
-        "answer": "Quoi que",
+        "title": "Distinguer deux concessions à l’écrit",
+        "rule": "Teste d’abord le sens de bien que. Si la phrase le permet, écris quoique en un mot. Pour dire « peu importe ce que », écris quoi que en deux mots. Le subjonctif est habituel dans ces deux emplois concessifs.",
+        "ar": "استبدل التعبير بـ bien que فإن استقام المعنى فاكتب كلمة واحدة. إذا كان المعنى أيًّا كان الشيء فاكتب كلمتين. يتبعهما غالبًا فعل في الالتزامية.",
+        "topic": "conjonction",
+        "example": "Quoi que tu décides, je t’aiderai.",
+        "question": "___ le trajet soit long, il vaut le détour.",
+        "answer": "Quoique",
         "alternatives": [
-          "Quoique",
-          "Quoi dont"
+          "Quoi que",
+          "Quel que"
         ],
-        "practice": "Exprime un soutien qui ne dépend pas du choix de ton ami."
+        "practice": "Crée une réplique avec cette construction. Répète-la sans lire, puis explique la même idée autrement.",
+        "whyAr": "يمكن استبدال الكلمة الأولى بـ Bien que مع بقاء المعنى نفسه. لذلك تُكتب Quoique متّصلة."
       },
       {
-        "title": "Quel que et l’accord",
-        "rule": "Devant être au subjonctif, quel que s’écrit en deux mots et quel s’accorde avec le sujet.",
-        "darija": "فمعنى كيفما كان، طابق quel مع الاسم اللي كيجي من بعد الفعل.",
-        "example": "Quelle que soit ta décision, je la respecte.",
-        "question": "___ soient les raisons, écoutons-les.",
+        "title": "Accepter toutes les possibilités",
+        "rule": "Pour signifier « peu importe », place quel que devant être au subjonctif. Cherche le sujet après le verbe et accorde quel avec lui. Un motif donne quel que soit, plusieurs raisons donnent quelles que soient.",
+        "ar": "ضع quel que قبل être في الالتزامية وطابق quel مع الاسم الذي يأتي بعد الفعل. انتبه إلى جمع الفعل والصفة معًا.",
+        "topic": "conjonction",
+        "example": "Quel que soit le prix, je refuse.",
+        "question": "___ soient les causes, il faut agir.",
         "answer": "Quelles que",
         "alternatives": [
-          "Quelque",
-          "Quels que"
+          "Quels que",
+          "Quelque"
         ],
-        "practice": "Annonce une décision valable dans toutes les circonstances."
+        "practice": "Reprends le modèle avec un détail de ta journée. Adresse ensuite ta phrase à un ami.",
+        "whyAr": "الاسم الحقيقي بعد الفعل هو causes وهو جمع مؤنث، فيلزم استعمال Quelles مع soient."
       },
       {
-        "title": "Avoir beau et la concession",
-        "rule": "Avoir beau suivi de l’infinitif présente un effort qui ne change pas le résultat. La suite exprime ce qui résiste.",
-        "darija": "كيفما حاولتي، النتيجة ما تبدلاتش. صرّف avoir وخلي الفعل من بعد beau فالمصدر.",
-        "example": "J’ai beau relire le message, je ne le comprends pas.",
-        "question": "Elle a beau ___, il refuse.",
-        "answer": "insister",
+        "title": "Décrire un effort inutile",
+        "rule": "Conjugue avoir puis garde beau invariable devant l’infinitif. La proposition suivante exprime le résultat décevant malgré les efforts. Marque une pause entre les deux parties et évite de doubler la concession avec mais.",
+        "ar": "صرّف avoir ثم ضع beau ثابتة والمصدر. اذكر بعد ذلك النتيجة التي لم تتغيّر رغم المحاولة. لا تضع mais بين الجزأين في الصياغة المعتادة.",
+        "topic": "connecteur",
+        "example": "J’ai beau chercher, je ne trouve rien.",
+        "question": "Elles ont ___ répéter, il oublie.",
+        "answer": "beau",
         "alternatives": [
-          "insiste",
-          "insisté"
+          "belles",
+          "beaux"
         ],
-        "practice": "Décris un effort resté sans résultat."
+        "practice": "Imagine une conversation au téléphone. Garde la structure, change une information puis invente la réponse.",
+        "whyAr": "في هذا التركيب beau ثابت ولا يصف النساء. احرص على تصريف avoir وحده ثم إضافة المصدر répéter."
       },
       {
-        "title": "Le regret avec si seulement",
-        "rule": "Si seulement + imparfait exprime souvent un souhait actuel. Avec le plus-que-parfait, l’expression marque un regret passé.",
-        "darija": "باش تتمنى تغيير دابا استعمل imparfait. للندم على الماضي استعمل plus-que-parfait.",
-        "example": "Si seulement j’avais plus de temps ! Si seulement j’avais su !",
-        "question": "Si seulement nous ___ ses conseils à l’époque !",
-        "answer": "avions écouté",
+        "title": "Formuler un regret sans l’expliquer",
+        "rule": "Si seulement suivi de l’imparfait exprime un souhait sur le présent. Pour modifier mentalement une décision passée, utilise le plus-que-parfait. L’intonation suffit pour faire comprendre le résultat espéré même sans seconde proposition.",
+        "ar": "بعد si seulement استعمل الماضي الناقص لأمنية حاضرة، والماضي الأسبق للندم على الماضي. تكفي العبارة وحدها للتعبير عن الشعور.",
+        "topic": "conditionnel",
+        "example": "Si seulement j’avais gardé son numéro !",
+        "question": "Si seulement nous ___ avant de signer !",
+        "answer": "avions su",
         "alternatives": [
-          "aurions écouté",
-          "avions écouter"
+          "aurions su",
+          "aurons su"
         ],
-        "practice": "Exprime un souhait actuel puis un regret passé."
+        "practice": "Change le sujet de la phrase corrigée et adapte les accords. Prononce les deux versions.",
+        "whyAr": "التوقيع حصل بالفعل. لمعنى الندم على عدم المعرفة قبله نحتاج إلى avions متبوعة بـ su."
       },
       {
-        "title": "Sans que et sans + infinitif",
-        "rule": "Avec un même sujet, préfère sans + infinitif. Avec un autre sujet, utilise sans que + subjonctif.",
-        "darija": "إلا تبدل شكون كيدير الفعل، استعمل sans que وزيد subjonctif.",
-        "example": "Il est sorti sans faire de bruit, sans que personne le voie.",
-        "question": "Elle est partie sans que je ___ la remercier.",
+        "title": "Signaler une action absente",
+        "rule": "Si le même sujet réalise les deux actions, utilise sans et l’infinitif. Si une autre personne intervient, ajoute que et le subjonctif. Sans porte déjà le sens négatif. Évite de rajouter pas pour exprimer la même absence.",
+        "ar": "مع فاعل واحد استعمل sans مع المصدر. عند تغيّر الفاعل استعمل sans que والالتزامية. تحمل sans معنى الغياب فلا حاجة إلى pas.",
+        "topic": "subjonctif",
+        "example": "Il est sorti sans faire de bruit.",
+        "question": "Elle est partie sans que je ___ répondre.",
         "answer": "puisse",
         "alternatives": [
           "peux",
           "pourrai"
         ],
-        "practice": "Décris une surprise que tu as préparée discrètement."
+        "practice": "Crée une réplique avec cette construction. Répète-la sans lire, puis explique la même idée autrement.",
+        "whyAr": "التي غادرت هي elle، أمّا من لم يتمكّن من الردّ فهو je. تغيّر الفاعل يقتضي sans que je puisse."
       },
       {
-        "title": "De sorte que et le mode",
-        "rule": "Pour un résultat constaté, utilise l’indicatif. Pour un but recherché, le subjonctif est possible après de sorte que.",
-        "darija": "فرّق بين نتيجة وقعات فعلاً وهدف باغي توصل ليه. الصيغة كتبين الفرق.",
-        "example": "Il a plu, de sorte que la route est fermée. Place-toi de sorte que je te voie.",
-        "question": "Parle de sorte que chacun ___ te comprendre.",
+        "title": "Distinguer l’effet du but",
+        "rule": "De sorte que peut introduire un résultat observé. L’indicatif présente alors un fait. Pour un effet recherché, le subjonctif marque le but. Si tu peux reformuler avec pour que sans changer le sens, cette seconde lecture convient.",
+        "ar": "بعد de sorte que استعمل الإخبارية لنتيجة تحقّقت، والالتزامية لهدف مقصود لم يثبت تحقّقه. اختبر المعنى باستبدالها بـ pour que.",
+        "topic": "connecteur",
+        "example": "Il a crié de sorte que tout le monde a entendu.",
+        "question": "Pour exprimer un but, dis « Parle de sorte que chacun ___ suivre. »",
         "answer": "puisse",
         "alternatives": [
-          "pouvoir",
-          "puissent"
+          "peut",
+          "pouvoir"
         ],
-        "practice": "Présente d’abord un résultat puis un objectif."
+        "practice": "Reprends le modèle avec un détail de ta journée. Adresse ensuite ta phrase à un ami.",
+        "whyAr": "الكلام المطلوب موجّه لتحقيق هدف. تعطي pour que chacun puisse suivre المعنى نفسه، فتؤكّد اختيار الالتزامية."
       },
       {
-        "title": "Reste à savoir si",
-        "rule": "Après reste à savoir si, garde l’ordre déclaratif de l’interrogation indirecte. Cette formule isole une question encore ouverte.",
-        "darija": "باش تبين شنو باقي خاصنا نعرفو، استعمل هاد العبارة وخلي الفاعل قبل الفعل.",
-        "example": "Le budget est prêt. Reste à savoir si le délai est réaliste.",
-        "question": "Reste à savoir ___ finir à temps.",
-        "answer": "si nous pourrons",
+        "title": "Laisser une question ouverte",
+        "rule": "Après avoir présenté un point acquis, isole ce qui reste incertain avec reste à savoir si. Il s’agit d’une interrogation indirecte. Conserve l’ordre sujet-verbe et emploie le futur si la vérification est à venir.",
+        "ar": "استعمل reste à savoir si لعرض سؤال لم يُحسم بعد. حافظ على ترتيب الفاعل والفعل، ويجوز المستقبل لأنّ si استفهامية.",
+        "topic": "question",
+        "example": "Reste à savoir si le budget suffira.",
+        "question": "Reste à savoir ___.",
+        "answer": "si elle acceptera",
         "alternatives": [
-          "pourrons-nous",
-          "si pourrons-nous"
+          "acceptera-t-elle",
+          "si acceptera-t-elle"
         ],
-        "practice": "Résume une décision puis signale une incertitude."
+        "practice": "Imagine une conversation au téléphone. Garde la structure, change une information puis invente la réponse.",
+        "whyAr": "السؤال الأصلي هو Acceptera-t-elle ؟ ننقله بإضافة si ثم الفاعل elle ثم الفعل في المستقبل دون قلب."
       },
       {
-        "title": "L’inversion après encore faut-il",
-        "rule": "Encore faut-il que ajoute une réserve nécessaire à un argument. Fais suivre que du subjonctif.",
-        "darija": "باش تزيد شرط مهم على فكرة باينة مزيانة، استعمل هاد الصيغة مع subjonctif.",
-        "example": "La solution existe. Encore faut-il qu’elle soit accessible.",
-        "question": "Encore faut-il que chacun ___ le choix.",
-        "answer": "ait",
+        "title": "Nuancer une approbation",
+        "rule": "Commence par reconnaître l’intérêt d’une proposition. Encore faut-il que ajoute une condition indispensable qui pourrait manquer. L’inversion est figée et la suite prend le subjonctif. Dans une conversation simple, dis aussi « mais il faut que ».",
+        "ar": "لإضافة شرط ضروري بعد موافقة مبدئية استعمل encore faut-il que ثم الالتزامية. القلب هنا لا يحوّل الجملة إلى سؤال.",
+        "topic": "inversion",
+        "example": "Encore faut-il que chacun ait le temps.",
+        "question": "Encore faut-il que vous ___ disponibles.",
+        "answer": "soyez",
         "alternatives": [
-          "a",
-          "aura"
+          "êtes",
+          "serez"
         ],
-        "practice": "Nuance une proposition séduisante en réunion."
+        "practice": "Change le sujet de la phrase corrigée et adapte les accords. Prononce les deux versions.",
+        "whyAr": "الفعل الناقص هنا هو être بعد que مع vous. نختار soyez لأنّ الاستعداد شرط ضروري."
       },
       {
-        "title": "La restriction avec non que",
-        "rule": "Dans une argumentation soignée, non que + subjonctif écarte une raison possible. Mais introduit la véritable explication.",
-        "darija": "إلا بغيتي تستبعد سبب ممكن وتوضح السبب الحقيقي، استعمل non que ومن بعد mais.",
-        "example": "Je décline, non que le projet me déplaise, mais parce que je manque de temps.",
-        "question": "Je reste, non que je ___ obligé, mais parce que j’en ai envie.",
-        "answer": "sois",
+        "title": "Écarter une explication trompeuse",
+        "rule": "Imagine le motif que l’autre pourrait t’attribuer. Écarte-le avec non que et le subjonctif, puis donne ton motif réel avec mais parce que et l’indicatif. À l’oral courant, tu peux commencer par « ce n’est pas que ».",
+        "ar": "انفِ السبب المتوقّع بـ non que والالتزامية، ثم اذكر السبب الحقيقي بـ mais parce que والإخبارية. يفيد هذا الترتيب في رفع سوء الفهم.",
+        "topic": "conjonction",
+        "example": "Je refuse, non que je sois vexé, mais parce que je suis pris.",
+        "question": "Je pars, non que je ___ fuir, mais parce qu’il est tard.",
+        "answer": "veuille",
         "alternatives": [
-          "suis",
-          "serai"
+          "veux",
+          "voudrai"
         ],
-        "practice": "Refuse une invitation avec tact puis reformule comme entre amis."
+        "practice": "Crée une réplique avec cette construction. Répète-la sans lire, puis explique la même idée autrement.",
+        "whyAr": "المتكلّم يستبعد الرغبة في الفرار قبل ذكر السبب الحقيقي. يأتي vouloir بصيغة veuille بعد non que."
       }
     ]
   }

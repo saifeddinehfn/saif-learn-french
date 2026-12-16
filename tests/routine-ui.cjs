@@ -207,36 +207,36 @@ async function run() {
     assert.equal(oral.querySelector(".chunk-example"), null);
     for (const nav of document.querySelectorAll("nav")) {
       assert.deepEqual([...nav.querySelectorAll("button")].map(b => b.textContent),
-        ["Écoute", "Shadowing", "Mes chunks", "Règles"]);
+        ["Écoute", "Shadowing", "Mes chunks", "Règles", "Écriture"]);
     }
     await (await find("Règles")).click();
-    await find("je bois");
+    await find("préparons");
     const body = () => document.querySelector(".grammar").textContent;
-    assert.equal(document.querySelector(".grammar h2").textContent, "Sujet + verbe + complément");
+    assert.equal(document.querySelector(".grammar h2").textContent, "Décrire une action");
     assert.equal(document.querySelectorAll(".grammar option").length, 120);
-    await (await find("moi boire")).click();
+    await (await find("préparer")).click();
     await new Promise(r => setTimeout(r, 30));
     assert.match(body(), /Essaie encore/);
-    await (await find("je bois")).click();
+    await (await find("préparons")).click();
     await new Promise(r => setTimeout(r, 30));
     assert.match(body(), /réponse correcte/);
-    assert.match(body(), /1 \/ 120 exercices réussis/);
+    assert.match(body(), /1 \/ 120 leçons réussies/);
     await (await find("Suivante")).click();
     await find("Règle du jour");
-    assert.equal(document.querySelector(".grammar h2").textContent, "Les pronoms sujets");
+    assert.equal(document.querySelector(".grammar h2").textContent, "Remplacer un groupe de personnes");
     assert.doesNotMatch(body(), /réponse correcte/);
     await (await find("Règle du jour")).click();
-    await find("je bois");
+    await find("préparons");
     await new Promise(r => setTimeout(r, 650));
     const day = Object.values(stored.state.days).find(d => d.grammarLesson);
-    assert.equal(day.grammarLesson, "A1-1");
-    assert.deepEqual(day.rules, ["A1-1"]);
+    assert.equal(day.grammarLesson, "oral2-A1-1");
+    assert.deepEqual(day.rules, ["oral2-A1-1"]);
     await (await find("Commencer C1")).click();
     await new Promise(r => setTimeout(r, 35));
-    assert.equal(document.querySelector(".grammar h2").textContent, "Les hypothèses mixtes");
+    assert.equal(document.querySelector(".grammar h2").textContent, "Relier un regret au présent");
     await (await find("Continuer A1")).click();
     await new Promise(r => setTimeout(r, 35));
-    assert.equal(document.querySelector(".grammar h2").textContent, "Les pronoms sujets");
+    assert.equal(document.querySelector(".grammar h2").textContent, "Remplacer un groupe de personnes");
     root.unmount();
   } finally {
     dom.window.close();

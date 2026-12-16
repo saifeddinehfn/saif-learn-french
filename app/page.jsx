@@ -14,6 +14,7 @@ import ChunkModels, { ChunkAudio, ChunkGuidance } from "../components/ChunkModel
 import { CardEditor } from "../components/CardEditor";
 import GeminiSettings from "../components/GeminiSettings";
 import { Listening } from "../components/Listening";
+import Notebook from "../components/Notebook";
 import Grammar from "../components/Grammar";
 import { completedRules, dailyRule, recordRule, visitGrammar } from "../lib/grammar.mjs";
 import useSpeech from "../components/useSpeech";
@@ -45,6 +46,7 @@ const nav = [
   ["shadow", "mic", "Shadowing"],
   ["cards", "cards", "Mes chunks"],
   ["grammar", "book", "Règles"],
+  ["writing","edit","Écriture"],
 ];
 const format = (ms) => {
   const seconds = Math.ceil(ms / 1000);
@@ -290,16 +292,16 @@ function Workspace({ session, changeAccount }) {
       <button
         key={value}
         className={
-          tab === "practice" && id === (value === "cards" ? "chunks" : value)
+          (value === "writing" ? tab === "writing" : tab === "practice" && id === (value === "cards" ? "chunks" : value))
             ? "active"
             : ""
         }
         aria-current={
-          tab === "practice" && id === (value === "cards" ? "chunks" : value)
+          (value === "writing" ? tab === "writing" : tab === "practice" && id === (value === "cards" ? "chunks" : value))
             ? "page"
             : undefined
         }
-        onClick={() => go("practice", value === "cards" ? "chunks" : value)}
+        onClick={() => value === "writing" ? go("writing") : go("practice", value === "cards" ? "chunks" : value)}
       >
         <Icon name={icon} />
         <span>{label}</span>
@@ -409,6 +411,7 @@ function Workspace({ session, changeAccount }) {
               {error}
             </p>
           )}
+          {tab === "writing" && <Notebook apiKey={apiKey} settings={() => showSettings(true)} />}
           {tab === "today" && (
             <>
               <header className="page-header">
@@ -504,7 +507,7 @@ function Workspace({ session, changeAccount }) {
                 </select>
               </label>}
               {id === "grammar" && (
-                <Grammar key={date} daily={daily} done={done} speech={speech} help={state.help}
+                <Grammar apiKey={apiKey} settings={() => showSettings(true)} key={date} daily={daily} done={done} speech={speech} help={state.help}
                   onComplete={ruleId => set(s => recordRule(s, date, ruleId))} />
               )}
               <section className="panel routine-stack">

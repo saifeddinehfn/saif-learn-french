@@ -1,7 +1,8 @@
 "use client";
 import { useRef, useState } from "react";
 import { Arabic, Button, IconButton, Pill } from "./ui";
-import { choices, lessons, stages } from "../lib/grammar.mjs";
+import RuleLab from "./RuleLab";
+import { lessons, stages } from "../lib/grammar.mjs";
 
 function Example({ text, speech }) {
   const playing = speech.playing === text;
@@ -13,33 +14,6 @@ function Example({ text, speech }) {
         label={playing ? "Arrêter le son" : "Écouter « " + text + " »"}
         onClick={() => playing ? speech.stop() : speech.speak(text, { rate: 0.9 })}
       />
-    </div>
-  );
-}
-
-function Practice({ lesson, speech, onComplete }) {
-  const [answer, choose] = useState(null);
-  const correct = answer === lesson.answer;
-  return (
-    <div className="grammar-quiz stack-sm">
-      <h3>Complète la phrase</h3>
-      <p>{lesson.question}</p>
-      <div className="row wrap" role="group" aria-label="Choisis une réponse">
-        {choices(lesson).map(option => (
-          <Button key={option} tone="ghost" className="small"
-            aria-pressed={option === answer}
-            data-result={option === answer ? (correct ? "right" : "wrong") : undefined}
-            onClick={() => {
-              choose(option);
-              if (option === lesson.answer) onComplete(lesson.id);
-            }}
-          >{option}</Button>
-        ))}
-      </div>
-      <div role="status">
-        {answer && (correct ? "Bravo, réponse correcte !" : "Essaie encore. " + lesson.rule)}
-      </div>
-      {correct && <Example text={lesson.question.replace("___", answer)} speech={speech} />}
     </div>
   );
 }
@@ -88,7 +62,9 @@ function Roadmap({ done, show }) {
   </details>;
 }
 
-export default function Grammar({ daily, done, onComplete, speech, help }) {
+export default function Grammar({ daily, done, onComplete, speech, help, apiKey, settings }) {
+  const [language, setLanguage] = useState(null);
+  const arabic = language ?? help;
   const heading = useRef(null);
   const [picked, pick] = useState(null);
   const lesson = picked || daily.lesson;
@@ -109,12 +85,21 @@ export default function Grammar({ daily, done, onComplete, speech, help }) {
       <Roadmap done={done} show={show} />
       <h2 aria-live="polite">{lesson.title}</h2>
       <div className="stack-sm">
+        <div className="row wrap"><strong>Comprendre la règle</strong>
+          <Button tone={arabic?"secondary":"ghost"} className="small" aria-pressed={arabic} onClick={()=>setLanguage(!arabic)}>الشرح بالعربية الفصحى</Button></div>
         <p>{lesson.rule}</p>
-        {help && <Arabic>{lesson.darija}</Arabic>}
+        {arabic && <Arabic>{lesson.ar}</Arabic>}
         <Example text={lesson.example} speech={speech} />
+        {arabic && <details className="chunk-entry">
+          <summary lang="ar" dir="rtl">مثال محلول خطوة بخطوة</summary>
+          <div className="chunk-detail">
+            <Example text={lesson.question.replace("___",lesson.answer)} speech={speech} />
+            <Arabic>{lesson.whyAr}</Arabic>
+          </div>
+        </details>}
         {speech.error && <small role="alert">{speech.error}</small>}
       </div>
-      <Practice key={lesson.id} lesson={lesson} speech={speech} onComplete={onComplete} />
+      <RuleLab help={arabic} apiKey={apiKey} settings={settings} Example={Example} key={lesson.id} lesson={lesson} speech={speech} onComplete={onComplete} />
       <div className="grammar-speak">
         <h3>À toi de parler</h3>
         <p>{lesson.practice}</p>
@@ -122,10 +107,10 @@ export default function Grammar({ daily, done, onComplete, speech, help }) {
       <div className="stack-sm">
         <div className="routine-heading wrap">
           <strong>Mon parcours · A1 à C2</strong>
-          <small>{solved} / {lessons.length} exercices réussis</small>
+          <small>{solved} / {lessons.length} leçons réussies</small>
         </div>
-        <small className="caption">Une nouvelle règle chaque jour où tu ouvres cet atelier. Tu peux aussi avancer à ton rythme.</small>
-        <progress aria-label="Exercices réussis" max={lessons.length} value={solved} />
+        <small className="caption">Un défi réussi valide la leçon. Une nouvelle règle chaque jour où tu ouvres cet atelier. Tu peux aussi avancer à ton rythme.</small>
+        <progress aria-label="Leçons réussies" max={lessons.length} value={solved} />
         <label>Choisir une règle
           <select value={lesson.id} onChange={e => show(lessons.find(item => item.id === e.target.value))}>
             {stages.map(stage => (

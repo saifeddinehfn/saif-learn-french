@@ -4,7 +4,15 @@ Quatre ateliers composent la routine de 40 minutes. Écoute compréhensible, Sha
 
 ## Règles de français
 
-Le parcours contient 120 leçons de niveau progressif, de A1 à C2. Les niveaux sont des repères pédagogiques. Chaque leçon propose une explication, une aide facultative en darija, un exemple à écouter avec la voix de l’appareil, un exercice corrigé et une consigne pour parler. Aucune clé Gemini n’est nécessaire pour cet atelier.
+Le nouveau parcours oral contient 120 leçons originales de A1 à C2. Chaque leçon comporte une explication en français, une aide en arabe standard moderne, un exemple résolu et trois défis (choix, reconstruction, dictée). Le premier défi réussi valide la leçon. Les étoiles indiquent les défis réussis pendant la visite. Les liens thématiques renvoient au [répertoire des exercices de FrançaisFacile](https://www.francaisfacile.com/exercices/). Les identifiants oral2 séparent ce parcours des anciennes réussites conservées dans le journal.
+
+Les leçons fonctionnent sans clé. Le tutorat facultatif envoie à Gemini la question, le contenu de la leçon, la tentative et les six derniers échanges au maximum. La conversation se termine au changement de leçon.
+
+## Écriture
+
+Ce cahier indépendant du minuteur garde les pages et les corrections dans le stockage local du navigateur. Chaque page possède deux brouillons distincts pour le clavier et le stylet. La correction manuelle ou automatique utilise la clé personnelle Gemini. Seul le brouillon actif est envoyé, sous forme de texte ou d’image PNG. La correction automatique est désactivée à l’ouverture et attend 1,6 seconde de pause au clavier ou 2,8 secondes au stylet. Vérifier la transcription avant de retenir la correction.
+
+## Calendrier des règles
 
 La première ouverture de l’atelier dans la journée fixe la règle du jour. Le calendrier suit l’heure de Casablanca. Les jours sans ouverture ne font pas avancer le parcours. Après la dernière leçon, les révisions reprennent au début. Toutes les leçons restent accessibles. Le journal partagé conserve la règle du jour et les identifiants des exercices réussis avec les autres données de la journée. Les livres et l’historique de l’ancien atelier oral sont conservés.
 

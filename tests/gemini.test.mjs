@@ -82,3 +82,19 @@ test("translation alone uses the situation and rejects a non-Arabic response", a
   translationAr = "Agreed!";
   await assert.rejects(generate("demo", "translate", context), /Traduction arabe/);
 });
+
+test("notebook image and lesson follow-ups use distinct requests", async t => {
+  const { correctPage, askTeacher } = await import("../lib/gemini.mjs");
+  const calls=[];
+  t.mock.method(globalThis,"fetch",async (_,request)=>{
+    const data=JSON.parse(request.body);
+    calls.push(data.contents[0].parts);
+    const result=calls.length===1?{original:"je sui",corrected:"Je suis.",explanation:"تصريف الفعل"}:{reply:"الشرح"};
+    return Response.json({candidates:[{content:{parts:[{text:JSON.stringify(result)}]}}]});
+  });
+  await correctPage("test",{kind:"Texte",png:"abc",text:""});
+  assert.deepEqual(calls[0][1].inlineData,{mimeType:"image/png",data:"abc"});
+  await askTeacher("test",{title:"Les verbes"},"Pourquoi ?",Array(12).fill("exemple"),true);
+  assert.equal(JSON.parse(calls[1][0].text).history.length,6);
+  assert.equal(calls[1].length,1);
+});

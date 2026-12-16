@@ -12,7 +12,7 @@ test("120 lessons from A1 to C2 have unique IDs, examples and a single keyed opt
     assert.equal(new Set(lessons.map(l => l[key])).size, lessons.length);
   }
   for (const lesson of lessons) {
-    assert.match(lesson.darija, /\p{Script=Arabic}/u);
+    assert.match(lesson.ar, /\p{Script=Arabic}/u);
     assert.ok(lesson.rule && lesson.practice);
     assert.equal(lesson.question.split("___").length, 2);
     const options = choices(lesson);
@@ -48,8 +48,20 @@ test("practice saves once and preserves the journal, legacy material and active 
   const state = recordRule(visited, date, lessons[0].id);
   assert.deepEqual(state, {
     ...original,
-    days: { [date]: { ...original.days[date], grammarLesson: "A1-1", rules: ["A1-1"] } },
+    days: { [date]: { ...original.days[date], grammarLesson: "oral2-A1-1", rules: ["oral2-A1-1"] } },
   });
   assert.equal(recordRule(state, date, lessons[0].id), state);
-  assert.deepEqual([...completedRules(JSON.parse(JSON.stringify(state.days)))], ["A1-1"]);
+  assert.deepEqual([...completedRules(JSON.parse(JSON.stringify(state.days)))], ["oral2-A1-1"]);
+});
+
+test("new lessons have worked Arabic explanations and independent progress", () => {
+  for(const lesson of lessons) {
+    assert.match(lesson.whyAr, /\p{Script=Arabic}/u);
+    assert.match(lesson.topic, /^[a-z]+$/);
+    assert.ok(!("darija" in lesson));
+    assert.ok(lesson.rule.length > 100);
+  }
+  const days={"2026-12-01":{grammarLesson:"A1-1",rules:["A1-1"]}};
+  assert.equal(dailyRule(days,"2026-12-02").lesson.id,lessons[0].id);
+  assert.ok(!completedRules(days).has(lessons[0].id));
 });
