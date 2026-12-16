@@ -48,6 +48,8 @@ export function ChunkGuidance({ entry, notes, card, speech, onExplain }) {
     values.how = source.how;
     values.usage = source.usage;
   }
+  if (values.translation && values.meaning && searchKey(values.translation) === searchKey(values.meaning))
+    delete values.meaning;
   const scene = front && values.before && values.after;
   const fields = guidanceFields.filter(([key]) => values[key] &&
     !(scene && ["before", "after", "variant", "variantMeaning"].includes(key)));
@@ -62,8 +64,8 @@ export function ChunkGuidance({ entry, notes, card, speech, onExplain }) {
     {scene && <Dialogue key={front} before={values.before} after={values.after} front={front}
       variant={values.variant} variantMeaning={values.variantMeaning} speech={speech} />}
     {saved.previous && <p dir="auto" className="chunk-usage">{saved.previous}</p>}
-    {!values.meaning && card?.back && card.back !== front && <p dir="auto">{card.back}</p>}
-    {(!scene || !values.meaning) && onExplain &&
+    {!values.translation && !values.meaning && card?.back && card.back !== front && <p dir="auto">{card.back}</p>}
+    {(!scene || !(values.meaning || values.translation)) && onExplain &&
       <Button tone="secondary" icon="spark" onClick={onExplain}>Compléter dans l’éditeur Gemini</Button>}
   </>;
 }
