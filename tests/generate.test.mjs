@@ -69,3 +69,29 @@ test("Separate quota, transient failures and permissions without echoing upstrea
   assert.equal(timeout.status,504);
   assert.doesNotMatch(await timeout.text(),/secret-data/);
 });
+
+test("OpenAI 429 distinguishes billing scopes, rate limits and unknown errors", async () => {
+  for (const [code,type,pattern] of [
+    ["credit_balance_exhausted","insufficient_quota",/prépayé/],
+    ["organization_spend_limit_exceeded","insufficient_quota",/dépenses de l’organisation/],
+    ["project_spend_limit_exceeded","insufficient_quota",/du projet/],
+    ["api_key_spend_limit_exceeded","insufficient_quota",/mensuel/],
+    ["organization_usage_limit_exceeded","insufficient_quota",/utilisation/],
+    [null,"insufficient_quota",/Crédit ou quota/],
+    ["slow_down","rate_limit_error",/temporaire.*23 s/],
+    ["rate_limit_exceeded","tokens",/temporaire.*23 s/],
+    [null,null,/sans cause précise/],
+  ]) {
+    let count = 0;
+    const result = await generate(req("audio"), env, async () => {
+      count++;
+      return Response.json({error:{code,type,message:"private"}},{status:429,headers:{"Retry-After":"23"}});
+    });
+    assert.equal(count,1);
+    assert.equal(result.status,429);
+    const {error} = await result.json();
+    assert.match(error,pattern);
+    assert.doesNotMatch(error,/private/);
+    if(type==="insufficient_quota") assert.doesNotMatch(error,/23 s/);
+  }
+});

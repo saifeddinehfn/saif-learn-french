@@ -48,12 +48,7 @@ export async function generate(request, env, send = fetch) {
   if (response.status >= 300 && response.status < 400)
     return reply({error:"Redirection OpenAI bloquée pour protéger la clé."},502);
   if (response.status === 401) return reply({error:"Clé refusée par OpenAI. Vérifie ta clé API."},401);
-  if (response.status === 429) {
-    const detail = await response.json().catch(() => null);
-    const quota = detail?.error?.code === "insufficient_quota";
-    return reply({error:quota ? "Crédit ou quota API épuisé. Vérifie la facturation OpenAI."
-      : "Limite de requêtes OpenAI atteinte. Patiente avant de réessayer ou vérifie ton quota."},429);
-  }
+  if (response.status === 429) return explainLimit(response);
   if (response.status === 403 || response.status === 404)
     return reply({error:"Accès au modèle indisponible. Vérifie les permissions du projet OpenAI (" + response.status + ")."},502);
   if (!response.ok)
@@ -71,4 +66,30 @@ export async function generate(request, env, send = fetch) {
   } catch {
     return reply({error:"Format de réponse OpenAI inattendu. Réessaie."},502);
   }
+}
+
+// Never relay upstream messages, which can contain private identifiers.
+const limitMessages = new Map([
+  ["credit_balance_exhausted", "Crédit prépayé OpenAI épuisé. Vérifie le solde dans Billing."],
+  ["organization_spend_limit_exceeded", "Plafond de dépenses de l’organisation atteint. Vérifie les limites OpenAI."],
+  ["project_spend_limit_exceeded", "Plafond de dépenses du projet atteint. Vérifie ses paramètres OpenAI."],
+  ["api_key_spend_limit_exceeded", "Plafond mensuel de cette clé API atteint. Vérifie ses limites ou attends le renouvellement."],
+  ["organization_usage_limit_exceeded", "Quota d’utilisation de l’organisation atteint. Consulte les limites OpenAI."],
+  ["insufficient_quota", "Crédit ou quota API insuffisant. Vérifie la facturation et les limites OpenAI."],
+]);
+
+async function explainLimit(response) {
+  const { error } = await response.json().catch(() => null) || {};
+  const billing = limitMessages.get(error?.code) || limitMessages.get(error?.type);
+  if (billing) return reply({error:billing}, 429);
+
+  const retry = response.headers.get("retry-after");
+  const seconds = retry && (/^\d+$/.test(retry) ? Number(retry)
+    : Math.ceil((Date.parse(retry) - Date.now()) / 1000));
+  const wait = Number.isSafeInteger(seconds) && seconds > 0
+    ? "Réessaie dans " + seconds + " s." : "Patiente avant de réessayer.";
+  const rate = error?.type === "rate_limit_error" ||
+    ["slow_down","rate_limit_exceeded"].includes(error?.code);
+  return reply({error:rate ? "Limite temporaire de requêtes OpenAI. " + wait
+    : "Limite OpenAI (429) sans cause précise. " + wait + " Vérifie aussi le solde et les limites API."},429);
 }
