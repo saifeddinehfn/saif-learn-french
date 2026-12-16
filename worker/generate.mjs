@@ -7,10 +7,9 @@ export async function generate(request, env, send = fetch) {
   if (request.method !== "POST") return reply({}, 405);
   if (request.headers.get("Origin") !== new URL(request.url).origin ||
       request.headers.get("Content-Type") !== "application/json") return reply({}, 403);
-  if (!env.OPENAI_API_KEY || !env.AI_ACCESS_CODE || env.AI_ACCESS_CODE.length < 16)
-    return reply({error:"Configuration OpenAI manquante sur Cloudflare."}, 503);
-  if (request.headers.get("Authorization") !== "Bearer " + env.AI_ACCESS_CODE)
-    return reply({error:"Code personnel incorrect."}, 401);
+  const authorization = request.headers.get("Authorization") || "";
+  if (!/^Bearer sk-[A-Za-z0-9_-]{16,500}$/.test(authorization))
+    return reply({error:"Ajoute une clé API OpenAI valide."}, 401);
   if (Number(request.headers.get("Content-Length")) > 20000) return reply({}, 413);
   const { task, level, text } = await request.json().catch(() => null) || {};
   if (!["card","pronunciation","passage","audio"].includes(task) || typeof level !== "string" ||
@@ -26,7 +25,7 @@ export async function generate(request, env, send = fetch) {
     const url = audio ? "https://api.openai.com/v1/audio/speech" : "https://api.openai.com/v1/chat/completions";
     const response = await send(url, {
       method:"POST", redirect:"error", signal:AbortSignal.timeout(55000),
-      headers:{Authorization:"Bearer " + env.OPENAI_API_KEY, "Content-Type":"application/json"},
+      headers:{Authorization:authorization, "Content-Type":"application/json"},
       body:JSON.stringify(audio ? {
         model:"gpt-4o-mini-tts", voice:"coral", input:text.trim(), response_format:"mp3",
         instructions:"Lis exactement ce texte en français de France, avec un débit naturel et une articulation claire. Ne rajoute aucun commentaire.",
@@ -40,7 +39,7 @@ export async function generate(request, env, send = fetch) {
       }),
     });
     if (response.status === 429) return reply({error:"Limite ou crédit API OpenAI atteint. Vérifie le quota avant de réessayer."},429);
-    if (response.status === 401) return reply({error:"Vérifie la clé OpenAI sur Cloudflare."},502);
+    if (response.status === 401) return reply({error:"Clé refusée par OpenAI. Vérifie ta clé API."},401);
     if (!response.ok) throw Error();
     if (audio) {
       if (!response.headers.get("content-type")?.startsWith("audio/")) throw Error();

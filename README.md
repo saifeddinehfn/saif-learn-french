@@ -10,7 +10,7 @@ La première ouverture de l’atelier dans la journée fixe la règle du jour. L
 
 ## ChatGPT en un clic
 
-Dans Cloudflare Workers, définir deux secrets de production OPENAI_API_KEY et AI_ACCESS_CODE (code privé aléatoire de 32 caractères ASCII, distinct de la clé API). Le code donne accès aux appels facturés. Ne pas le partager. Ne jamais saisir la clé API dans le site. Le navigateur conserve le code dans la session de l’onglet. Le Worker refuse les appels sans configuration ou sans code valide. La génération utilise gpt-4.1-mini et la voix IA utilise gpt-4o-mini-tts. Le son reste dans IndexedDB sur cet appareil et les anciens enregistrements sont conservés. Chaque demande envoie le texte choisi, la tâche et le niveau.
+Dans ChatGPT, saisir sa clé API OpenAI et choisir « Utiliser cette clé ». La clé reste en mémoire dans la page. Elle est transmise dans l’en-tête Authorization au Worker, puis à OpenAI, à chaque génération. Elle ne fait pas partie du journal partagé. « Oublier la clé » ou recharger la page pour la retirer. La génération utilise gpt-4.1-mini et la voix IA utilise gpt-4o-mini-tts. Le son reste dans IndexedDB sur cet appareil et les anciens enregistrements sont conservés. Chaque demande envoie le texte choisi, la tâche et le niveau.
 
 ## Développement
 

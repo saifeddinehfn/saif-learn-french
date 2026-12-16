@@ -2,13 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {generate} from "../worker/generate.mjs";
 const env={OPENAI_API_KEY:"dummy",AI_ACCESS_CODE:"test-passphrase-123"};
-const req=(task,code=env.AI_ACCESS_CODE)=>new Request("https://example.org/api/generate",{method:"POST",
+const req=(task,code="sk-test-placeholder-only")=>new Request("https://example.org/api/generate",{method:"POST",
   headers:{Origin:"https://example.org",Authorization:"Bearer "+code,"Content-Type":"application/json"},
   body:JSON.stringify({task,level:"B1",text:"Bonjour.",cards:["private"]})});
-test("No upstream call for missing config, wrong code or invalid request",async()=>{
+test("No upstream call for missing key, invalid key or invalid request",async()=>{
   let calls=0;
   const send=()=>{calls++};
-  assert.equal((await generate(req("card"),{},send)).status,503);
+  assert.equal((await generate(req("card",""),env,send)).status,401);
   assert.equal((await generate(req("card","wrong"),env,send)).status,401);
   assert.equal((await generate(req("unknown"),env,send)).status,400);
   assert.equal(calls,0);
@@ -16,8 +16,8 @@ test("No upstream call for missing config, wrong code or invalid request",async(
 test("Only selected text reaches OpenAI and only requested fields return",async()=>{
   const res=await generate(req("pronunciation"),env,async(url,init)=>{
     assert.equal(url,"https://api.openai.com/v1/chat/completions");
-    assert.equal(init.headers.Authorization,"Bearer dummy");
-    assert.doesNotMatch(init.body,/private|test-passphrase/);
+    assert.equal(init.headers.Authorization,"Bearer sk-test-placeholder-only");
+    assert.doesNotMatch(init.body,/private|test-passphrase|sk-test/);
     assert.match(init.body,/Bonjour/);
     return Response.json({choices:[{finish_reason:"stop",message:{content:'{"pronunciation":"/bɔ̃.ʒuʁ/","extra":"ignore"}'}}]});
   });
@@ -26,7 +26,7 @@ test("Only selected text reaches OpenAI and only requested fields return",async(
 test("Invalid output and throttling return safe errors",async()=>{
   for(const status of [200,401,429]){
     const res=await generate(req("card"),env,async()=>Response.json({error:"dummy"},{status}));
-    assert.equal(res.status,status===429?429:502);
+    assert.equal(res.status,status===200?502:status);
     assert.doesNotMatch(await res.text(),/dummy/);
   }
 });
