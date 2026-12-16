@@ -41,3 +41,31 @@ test("Speech is generated from the exact sentence and returned as audio",async()
   assert.equal(response.headers.get("content-type"),"audio/mpeg");
   assert.equal((await response.arrayBuffer()).byteLength,3);
 });
+
+test("Worker supports both OpenAI endpoints without following redirects or forwarding credentials", async () => {
+  for (const task of ["card", "pronunciation", "passage", "audio"]) {
+    const calls = [];
+    const result = await generate(req(task), env, async (url, init) => {
+      calls.push([new URL(url).hostname, init.redirect]);
+      if (init.redirect === "error") throw new TypeError("Unsupported redirect mode");
+      return Response.redirect("https://example.org/private", 307);
+    });
+    assert.deepEqual(calls, [["api.openai.com", "manual"]]);
+    assert.equal(result.status, 502);
+    assert.match((await result.json()).error, /Redirection/);
+    assert.equal(result.headers.has("location"), false);
+  }
+});
+
+test("Separate quota, transient failures and permissions without echoing upstream secrets", async () => {
+  for (const [status, reason] of [[429,/Crédit/], [403,/permissions/], [500,/500/]]) {
+    const result = await generate(req("card"), env, async () =>
+      Response.json({error:{code:"insufficient_quota",message:"secret-data"}},{status}));
+    const {error} = await result.json();
+    assert.match(error, reason);
+    assert.doesNotMatch(error, /secret-data/);
+  }
+  const timeout = await generate(req("audio"), env, async () => { throw new DOMException("secret-data","TimeoutError"); });
+  assert.equal(timeout.status,504);
+  assert.doesNotMatch(await timeout.text(),/secret-data/);
+});
