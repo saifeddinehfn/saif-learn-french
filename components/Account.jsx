@@ -82,7 +82,6 @@ export default function Account({ state, set, code, changeAccount, initialVersio
   }
   return <section className="routine-stack">
     <small role="status">{message || "Parcours partagé"}</small>
-    <details><summary>Connecter ChatGPT Voice</summary><p>Ajoutez l’adresse de ce site comme serveur MCP dans les réglages des plugins ChatGPT, sans authentification. Pendant la pratique du français, demandez à ChatGPT d’enregistrer les corrections dans Mes chunks.</p><code>{window.location.origin}/</code></details>
     {conflict && <div><button disabled={busy} onClick={()=>resolve(false)}>Charger la version synchronisée</button>
     <button disabled={busy} onClick={()=>resolve(true)}>Garder ma version</button></div>}
   </section>;

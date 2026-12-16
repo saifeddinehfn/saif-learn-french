@@ -1,5 +1,5 @@
 "use client";
-import { KeyContext, KeySettings, useDeviceKey } from "../components/ChatGPTDraft";
+import { readDeviceKey, saveDeviceKey } from "../lib/device-key.mjs";
 import { useEffect, useMemo, useState } from "react";
 import {
   Arabic,
@@ -12,7 +12,7 @@ import {
 } from "../components/ui";
 import ChunkModels, { ChunkAudio, ChunkGuidance } from "../components/ChunkModels";
 import { CardEditor } from "../components/CardEditor";
-import { Sheet } from "../components/ui";
+import GeminiSettings from "../components/GeminiSettings";
 import { Listening } from "../components/Listening";
 import Grammar from "../components/Grammar";
 import { completedRules, dailyRule, recordRule, visitGrammar } from "../lib/grammar.mjs";
@@ -218,19 +218,29 @@ function Workspace({ session, changeAccount }) {
   const [editor, edit] = useState(null),
     [error, warn] = useState(""),
     [notice, notify] = useState("");
-  const keyState = useDeviceKey();
-  const [settings, showSettings] = useState(false);
-  const speech = useSpeech();
+  const [apiKey, setKey] = useState(""),
+    [settings, showSettings] = useState(false);
+  const speech = useSpeech(apiKey);
   const done = useMemo(() => completedRules(state.days), [state.days]);
   useEffect(() => {
-    // Remove the retired integration's local settings without touching learning data.
-    try {
-      localStorage.removeItem("saif-gemini-key");
-      localStorage.removeItem("saif-provider");
-    } catch {}
+    let mounted = true;
+    async function loadKey() {
+      try {
+        const legacy = localStorage.getItem("saif-gemini-key");
+        if (legacy) {
+          if (mounted) setKey(legacy);
+          await saveDeviceKey(legacy);
+          localStorage.removeItem("saif-gemini-key");
+        } else {
+          const key = await readDeviceKey();
+          if (mounted) setKey(key);
+        }
+      } catch {}
+    }
+    loadKey();
     const interval=setInterval(()=>tick(Date.now()),500);
     navigator.serviceWorker?.register("/sw.js").catch(()=>{});
-    return ()=>clearInterval(interval);
+    return ()=>{ mounted = false; clearInterval(interval); };
   },[]);
   useEffect(() => {
     if (state?.clock && state.clock.end <= now) set((s) => pause(s, now));
@@ -360,7 +370,6 @@ function Workspace({ session, changeAccount }) {
     </div>
   );
   return (
-    <KeyContext.Provider value={keyState}>
     <div className="app-shell">
       <a className="skip-link" href="#main">
         Aller au contenu
@@ -380,10 +389,10 @@ function Workspace({ session, changeAccount }) {
           <div className="topbar-caption">VOTRE FRANÇAIS, AU QUOTIDIEN</div>
           <Button
             tone="secondary"
-            icon="spark"
+            icon="settings"
             onClick={() => showSettings(true)}
           >
-            ChatGPT
+            Gemini
           </Button>
           <button
             className="arabic-toggle"
@@ -576,6 +585,7 @@ function Workspace({ session, changeAccount }) {
                 {["input", "shadow"].includes(id) && (
                   <>
                     <Listening
+                      apiKey={apiKey}
                       level={state.level || "A2"}
                       notes={notes}
                       note={note}
@@ -680,15 +690,20 @@ function Workspace({ session, changeAccount }) {
         {navigate()}
       </nav>
       {settings && (
-        <Sheet title="Pratiquer avec ChatGPT" onClose={() => showSettings(false)}>
-          <div className="routine-stack">
-            <KeySettings close={() => showSettings(false)} />
-            <p>Dans Mes chunks, corrige une phrase ou génère sa prononciation écrite et audio. Dans Écoute, génère un texte pour le Shadowing.</p>
-          </div>
-        </Sheet>
+        <GeminiSettings
+          apiKey={apiKey}
+          onClose={() => showSettings(false)}
+          onSave={async (value) => {
+            await saveDeviceKey(value);
+            localStorage.removeItem("saif-gemini-key");
+            if (value) navigator.storage?.persist?.().catch(()=>{});
+            setKey(value);
+          }}
+        />
       )}
       {editor && (
         <CardEditor
+          apiKey={apiKey}
           speech={speech}
           level={state.level || "A2"}
           card={editor}
@@ -697,6 +712,5 @@ function Workspace({ session, changeAccount }) {
         />
       )}
     </div>
-    </KeyContext.Provider>
   );
 }

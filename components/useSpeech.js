@@ -1,5 +1,6 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { narrate } from '../lib/gemini.mjs';
 
 // Keep explicitly generated recordings out of the shared progress document.
 async function localRecording(text, blob) {
@@ -13,9 +14,12 @@ async function localRecording(text, blob) {
     return await new Promise((resolve, reject) => {
       const tx = db.transaction("pronunciations", blob ? "readwrite" : "readonly");
       const store = tx.objectStore("pronunciations");
-      const operation = blob ? store.put(blob, ["openai", text]) : store.get(["openai", text]);
+      const operation = blob ? store.put(blob, text) : store.get(text);
+      // Previously generated audio remains playable offline.
       let previous;
-      if (!blob) operation.onsuccess = () => { if (!operation.result) previous = store.get(text); };
+      if (!blob) operation.onsuccess = () => {
+        if (!operation.result) previous = store.get(["openai", text]);
+      };
       tx.oncomplete = () => resolve(operation.result || previous?.result);
       tx.onabort = () => reject(tx.error);
     });
@@ -24,14 +28,15 @@ async function localRecording(text, blob) {
   }
 }
 
-export default function useSpeech() {
+export default function useSpeech(apiKey = "") {
   const [playing, setPlaying] = useState(null), [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [voices, setVoices] = useState([]), [voiceURI, setVoiceURI] = useState('');
   const audio = useRef(null), generation = useRef(0), current = useRef(null);
-  const cache = useRef(new Map());
+  const request = useRef(null), cache = useRef(new Map());
   const worker = useRef(null), context = useRef(null), source = useRef(null);
   useEffect(() => () => {
+    request.current?.abort();
     worker.current?.terminate(); worker.current = null;
     context.current?.close(); context.current = null;
   }, []);
@@ -44,11 +49,15 @@ export default function useSpeech() {
   }, []);
   const stop = useCallback(() => {
     generation.current++; audio.current?.pause(); audio.current = null;
-    setLoading(false);
+    request.current?.abort(); request.current = null; setLoading(false);
     source.current?.stop(); source.current = null;
     window.speechSynthesis?.cancel(); current.current = null; setPlaying(null);
   }, []);
-  const speak = useCallback((text, { id = text, rate = 1, audioUrl = null, repeat = 1, natural = false } = {}) => {
+  useEffect(() => {
+    cache.current.clear();
+    stop();
+  }, [apiKey, stop]);
+  const speak = useCallback((text, { id = text, rate = 1, audioUrl = null, repeat = 1, natural = false, regenerate = false } = {}) => {
     stop(); setError('');
     if (!text?.trim()) return;
     const turn = generation.current;
@@ -126,34 +135,56 @@ export default function useSpeech() {
       }
       next(0);
     }
-    if (!natural || !window.indexedDB) return deviceVoice();
-    async function playLocal() {
+    if (!natural || (!apiKey && !window.indexedDB)) return deviceVoice();
+
+    async function playGemini() {
+      const controller = new AbortController();
+      request.current = controller;
       setLoading(true);
       try {
-        const phrase = text.trim();
-        const blob = cache.current.get(phrase) || await localRecording(phrase);
-        if (generation.current !== turn) return;
-        if (!blob) return deviceVoice();
+        // Start audio while the browser still has the user's click, before the network request.
         const ac = context.current ||= new (window.AudioContext || window.webkitAudioContext)();
-        await ac.resume();
+        const resume = ac.resume();
+        const phrase = text.trim();
+        const [, cached] = await Promise.all([
+          resume,
+          regenerate ? null : cache.current.get(phrase) || localRecording(phrase).catch(() => null),
+        ]);
+        if (generation.current !== turn) return;
+        if (!cached && !apiKey) return deviceVoice();
+        const blob = cached || await narrate(apiKey, phrase, { conversational: true, signal: controller.signal });
+        if (generation.current !== turn) return;
         const buffer = await ac.decodeAudioData(await blob.arrayBuffer());
         if (generation.current !== turn) return;
+        if (regenerate) {
+          try {
+            await localRecording(phrase, blob);
+          } catch {
+            if (generation.current === turn) setError("Son généré, mais le stockage local est indisponible.");
+          }
+          if (generation.current !== turn) return;
+          cache.current.delete(phrase);
+        }
         if (!cache.current.has(phrase) && blob.size <= 1_000_000) {
           if (cache.current.size >= 12) cache.current.delete(cache.current.keys().next().value);
           cache.current.set(phrase, blob);
         }
         playBuffer(ac, buffer, times, speed);
-      } catch {
-        if (generation.current === turn) deviceVoice();
+      } catch (err) {
+        controller.abort();
+        if (generation.current !== turn) return;
+        if (regenerate) {
+          setPlaying(null);
+          setError(err.message || "Impossible de générer la prononciation.");
+        } else deviceVoice();
       } finally {
-        if (generation.current === turn) setLoading(false);
+        if (generation.current === turn) {
+          request.current = null;
+          setLoading(false);
+        }
       }
     }
-    void playLocal();
-  }, [stop, voiceURI]);
-  async function saveAudio(text, blob) {
-    await localRecording(text.trim(), blob);
-    cache.current.delete(text.trim());
-  }
-  return { speak, saveAudio, stop, playing, loading, error, voices, voiceURI, setVoiceURI };
+    void playGemini();
+  }, [stop, voiceURI, apiKey]);
+  return { speak, stop, playing, loading, error, voices, voiceURI, setVoiceURI };
 }

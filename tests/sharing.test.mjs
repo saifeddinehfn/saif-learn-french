@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
-import {LearningAccount} from '../worker/index.mjs';
+import worker, {LearningAccount} from '../worker/index.mjs';
 import {share} from '../worker/share.mjs';
 
-test('shared devices and append-only MCP use the same live data',async()=>{
+test('shared devices sync cards and reject writes through retired assistant routes',async()=>{
  const stores=new Map();
  const binding={idFromName:k=>'do:'+k,idFromString:k=>k,get(id){
    if(!stores.has(id)){
@@ -24,12 +24,17 @@ test('shared devices and append-only MCP use the same live data',async()=>{
  assert.equal((await call('/api/share/progress','PUT',{version:0,state})).status,400);
  const rpc={jsonrpc:'2.0',id:1,method:'tools/call',params:{name:'save_french_correction',arguments:{
    original:'je suis vingt ans',corrected:"J’ai vingt ans.",meaning:'عندي عشرين عام',explanation:'كنستعملو avoir.'}}};
- const append=async()=>JSON.parse((await (await call('/','POST',rpc)).json()).result.content[0].text);
- assert.equal((await append()).status,'added');
- rpc.params.arguments.corrected="j'ai vingt ans";
- assert.equal((await append()).status,'already_saved');
+ for (const [path, status] of [['/',405], ['/api/generate',404]]) {
+   const response=await worker.fetch(new Request('https://example.test'+path,{method:'POST',
+     headers:{'Content-Type':'application/json'},body:JSON.stringify(rpc)}),{ACCOUNTS:binding});
+   assert.equal(response.status,status);
+ }
+ assert.equal((await call('/','POST',rpc)).status,404);
+ assert.deepEqual((await (await call('/api/share/progress')).json()),{version:1,state});
+ const card={id:'card-1',front:'J’ai vingt ans.',back:'عندي عشرين عام'};
+ assert.equal((await call('/api/share/progress','PUT',{version:1,state:{...state,cards:[card]}})).status,200);
  const view=await (await call('/api/share/progress')).json();
- assert.equal(view.state.cards.length,1);assert.equal(view.version,2);
+ assert.deepEqual(view.state.cards,[card]);assert.equal(view.version,2);
  assert.equal((await call('/api/share/progress','PUT',{version:1,state})).status,409);
  assert.equal((await call('/api/share/progress','PUT',{version:2,state:{...state,...view.state,level:'B1'}})).status,200);
  assert.equal((await (await call('/api/share/progress')).json()).state.level,'B1');
