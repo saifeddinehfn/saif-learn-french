@@ -109,7 +109,7 @@ function DeckReview({ speech, cards, now, onRate, onAdd }) {
       <p>Dans quelle situation utiliseriez-vous cette expression ?</p>
       {shown === card.id ? (
         <>
-          <ChunkGuidance notes={card.notes} />
+          <ChunkGuidance card={card} speech={speech} notes={card.notes} />
 
           <div className="row wrap">
             {Object.entries({
@@ -649,7 +649,7 @@ function Workspace({ session, changeAccount }) {
                           <div className="routine-heading chunk-row" key={c.id}>
                             <div>
                               <strong>{c.front}</strong> <small>{c.level || "A2"}</small>
-                              <details><summary><Icon name="eye" size={16}/> Voir le sens</summary><ChunkGuidance notes={c.notes} /></details>
+                              <details><summary><Icon name="eye" size={16}/> Voir le sens et le dialogue</summary><ChunkGuidance card={c} speech={speech} notes={c.notes} onExplain={() => edit(c)} /></details>
                               <small>
                                 {c.suspended
                                   ? "En pause"

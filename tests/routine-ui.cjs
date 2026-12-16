@@ -38,6 +38,15 @@ async function run() {
     globalThis.fetch = async (path, options={}) => {
       if (path.endsWith(":generateContent")) {
         const request = JSON.parse(options.body);
+        if (request.generationConfig.responseSchema.required.includes("meaningAr")) {
+          assert.match(request.systemInstruction.parts[0].text, /Ne la reformule pas/);
+          const result = {
+            meaningAr: "عدت إلى المنزل للتوّ.", usageAr: "للحديث عن عودة حديثة.", howAr: "استعمل المصدر.",
+            timeAr: "الماضي القريب · passé récent", beforeFr: "Tu es chez toi ?", afterFr: "Repose-toi !",
+            variantFr: "Je viens de sortir.", variantAr: "خرجت للتوّ.",
+          };
+          return Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify(result) }] } }] });
+        }
         assert.deepEqual(request.generationConfig.responseSchema.required, ["pronunciation"]);
         return Response.json({candidates:[{content:{parts:[{text:JSON.stringify({pronunciation:"/ʒə vjɛ̃ də ʁɑ̃.tʁe/"})}]}}]});
       }
@@ -104,7 +113,16 @@ async function run() {
     assert.equal(guidance.open, false);
     assert.match(guidance.textContent, /Voir le sens/);
     guidance.open = true;
-    assert.doesNotMatch(match.textContent, /عدتُ للتوّ/);
+    assert.match(guidance.textContent, /عدت للتوّ/);
+    await (await find("À toi de répondre")).click();
+    await find("Voir la réponse");
+    assert.match(document.querySelector("dialog").textContent, /quoi de neuf/);
+    assert.doesNotMatch(document.querySelector("dialog").textContent, /Je viens de rentrer/);
+    await (await find("Voir la réponse")).click();
+    await find("Réessayer");
+    assert.match(document.querySelector("dialog").textContent, /Je viens de rentrer/);
+    document.querySelector('dialog [aria-label="Fermer"]').click();
+    await new Promise(r => setTimeout(r, 30));
     for (const heading of ["متى تستعملها؟", "كيف تستعملها؟", "الزمن", "passé récent"])
       assert.ok(guidance.textContent.includes(heading), heading);
     await (await find("Lent")).click();
@@ -139,12 +157,17 @@ async function run() {
     await (await find("Générer la prononciation audio")).click();
     await new Promise(r => setTimeout(r, 60));
     assert.deepEqual(audioRequests, ["Je viens de rentrer.", "Je viens de rentrer."]);
+    await (await find("Expliquer sans reformuler")).click();
+    await new Promise(r => setTimeout(r, 60));
     await (await find("Générer la phonétique")).click();
     await new Promise(r => setTimeout(r, 60));
     assert.match(document.querySelector("dialog").textContent, /Prononciation écrite/);
     await (await find("Enregistrer la carte")).click();
     await new Promise(r => setTimeout(r, 60));
     assert.match(document.body.textContent, /ʒə vjɛ̃/);
+    assert.match(document.body.textContent, /عدت إلى المنزل للتوّ/);
+    assert.match(document.body.textContent, /Tu es chez toi/);
+    assert.match(document.querySelector(".my-reply").textContent, /Je viens de rentrer/);
     assert.match(document.body.textContent, /passé récent/);
     await (await find("B1 (0)")).click();
     await new Promise(r => setTimeout(r, 35));

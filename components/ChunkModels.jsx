@@ -1,24 +1,71 @@
 "use client";
 import { useMemo, useState } from "react";
-import { Button, IconButton, Icon } from "./ui";
+import { Button, IconButton, Icon, Sheet } from "./ui";
 import { searchKey } from "../lib/chunk-text.mjs";
-import { assemble, oralCatalog } from "../lib/oral.mjs";
+import { assemble, oralCatalog, savedExample } from "../lib/oral.mjs";
 import { chunkNotes, guidanceFields, readChunkNotes } from "../lib/chunk-guidance.mjs";
 import { createCard } from "../lib/learning.mjs";
 
 const pageSize = 10;
 
-export function ChunkGuidance({ entry, notes }) {
-  const values = entry || readChunkNotes(notes);
-  const fields = guidanceFields.filter(([key]) => values[key]);
-  if (!fields.length) return <p dir="auto" className="chunk-usage">
-    {notes || "Ajoutez des indications d’usage à cette carte."}
-  </p>;
-  return <dl lang="ar" dir="rtl" className="chunk-details-list">
-    {fields.map(([key, label]) => (
-      <div key={key}><dt>{label}</dt><dd dir="auto">{values[key]}</dd></div>
-    ))}
-  </dl>;
+function Dialogue({ before, front, after, variant, variantMeaning, speech }) {
+  const [stage, setStage] = useState(0);
+  const line = (text, mine = false) => <div className={mine ? "my-reply" : ""}>
+    <small>{mine ? "Toi" : "Interlocuteur"}</small>
+    <div lang="fr" dir="ltr">{text}</div>
+  </div>;
+  function close() { speech?.stop(); setStage(0); }
+  return <section className="chunk-scene">
+    <strong lang="ar" dir="rtl">كيف تدخل العبارة في الحوار؟</strong>
+    {line(before)}{line(front, true)}{line(after)}
+    {variant && <div className="chunk-variant">
+      <small lang="ar" dir="rtl">جرّب العبارة في مثال آخر</small>
+      <div lang="fr">{variant}</div>
+      <div lang="ar" dir="rtl">{variantMeaning}</div>
+    </div>}
+    <Button tone="secondary" onClick={() => { speech?.stop(); setStage(1); }}>À toi de répondre</Button>
+    {stage > 0 && <Sheet title="À toi de répondre" onClose={close}>
+      <div className="chunk-scene">
+        <p lang="ar" dir="rtl">تخيّل أن شخصًا يخاطبك بهذه الجملة. أجب بصوت مرتفع بالفرنسية قبل كشف الردّ.</p>
+        {line(before)}
+        {speech && <Button tone="ghost" icon="volume" onClick={() => speech.speak(before, { id: "dialogue-prompt" })}>Écouter la réplique</Button>}
+        {stage === 1 ? <Button onClick={() => setStage(2)}>Voir la réponse</Button> : <>
+          {line(front, true)}{line(after)}
+          <p lang="ar" dir="rtl">كيف ستواصل الحديث بعد ردّه؟ أضف تفصيلًا من حياتك أو اطرح سؤال متابعة.</p>
+          <Button onClick={() => setStage(1)}>Réessayer</Button>
+        </>}
+      </div>
+    </Sheet>}
+  </section>;
+}
+
+export function ChunkGuidance({ entry, notes, card, speech, onExplain }) {
+  const saved = readChunkNotes(notes);
+  const source = entry || (card && savedExample(card.level, card.front));
+  const front = card?.front || entry?.front;
+  const values = { ...source, ...saved };
+  if (source && saved.how?.startsWith("خلي القالب")) {
+    values.how = source.how;
+    values.usage = source.usage;
+  }
+  const scene = front && values.before && values.after;
+  const fields = guidanceFields.filter(([key]) => values[key] &&
+    !(scene && ["before", "after", "variant", "variantMeaning"].includes(key)));
+  return <>
+    {fields.length > 0 && <dl lang="ar" dir="rtl" className="chunk-details-list">
+      {fields.map(([key, label]) => (
+        <div key={key}><dt>{label}</dt><dd dir="auto">{values[key]}</dd>
+          {key === "how" && source?.values && <dd lang="fr" dir="ltr">{source.label}</dd>}
+        </div>
+      ))}
+    </dl>}
+    {scene && <Dialogue key={front} before={values.before} after={values.after} front={front}
+      variant={values.variant} variantMeaning={values.variantMeaning} speech={speech} />}
+    {saved.previous && <p dir="auto" className="chunk-usage">{saved.previous}</p>}
+    {!values.meaning && card?.back && card.back !== front && <p dir="auto">{card.back}</p>}
+    {(!scene || !values.meaning) && onExplain &&
+      <Button tone="secondary" icon="spark" onClick={onExplain}>Compléter dans l’éditeur Gemini</Button>}
+  </>;
 }
 
 export function ChunkAudio({ text, speech, id = text, compact = false }) {
@@ -44,6 +91,7 @@ export function ChunkAudio({ text, speech, id = text, compact = false }) {
 function Practice({ model, speech }) {
   const [value, change] = useState("");
   const phrase = assemble(model, value);
+  const example = model.values?.includes(value) && savedExample(model.level, phrase);
   return <div className="chunk-practice">
     {model.values && <>
       <strong>{model.cue} · {model.values.length} phrases guidées</strong>
@@ -62,6 +110,7 @@ function Practice({ model, speech }) {
     </label>
     {value.trim() && <div className="row wrap">
       <span lang="fr">{phrase}</span>
+      {example && <span dir="rtl" lang="ar">{example.meaning}</span>}
       <ChunkAudio text={phrase} id={model.key + ":practice"} speech={speech} compact />
     </div>}
   </div>;
@@ -80,10 +129,12 @@ function Reflex({ entries, speech, onPractice }) {
     <div className="chunk-detail">
       <small>{index + 1} / {entries.length} · Lis la situation, détourne les yeux et réponds en trois secondes.</small>
       <strong lang="fr">{entry.topic} · {entry.cue}</strong>
+      {entry.before && <p lang="fr">Interlocuteur · {entry.before}</p>}
       <p lang="fr">À utiliser · {entry.value}</p>
       {revealed ? <>
         <p className="chunk-example">{entry.front}</p>
         <ChunkAudio speech={speech} text={entry.front} id={"reflex:" + entry.key} />
+        {entry.after && <p lang="fr">Interlocuteur · {entry.after}</p>}
         <p>Redis ta réponse sans lire. Change un détail de ta vie, puis pose une question pour poursuivre l’échange.</p>
       </> : <Button tone="secondary" onClick={() => reveal(true)}>Voir une réponse</Button>}
       {entries.length > 1 && <Button tone="ghost" onClick={() => {
@@ -162,8 +213,8 @@ export default function ChunkModels({ cards, set, speech, level }) {
               <p lang="fr" className="chunk-example">{entry.front}</p>
               <ChunkAudio text={entry.front} id={audioId} speech={speech} />
               <details className="chunk-guidance">
-                <summary><Icon name="eye" size={16} /> Voir le sens</summary>
-                <ChunkGuidance entry={entry} />
+                <summary><Icon name="eye" size={16} /> Voir le sens et le dialogue</summary>
+                <ChunkGuidance entry={entry} speech={speech} />
               </details>
               {(entry.values || mode === 1) && <Practice model={entry} speech={speech} />}
               <Button tone="secondary" icon={added ? "check" : "plus"} disabled={added} onClick={() => add(entry)}>
