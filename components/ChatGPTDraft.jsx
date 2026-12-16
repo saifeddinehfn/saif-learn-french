@@ -1,17 +1,41 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { Button } from "./ui";
 
-const storageKey = "french-ai-access";
+export const KeyContext = createContext(null);
+
+export function KeySettings({ close }) {
+  const [apiKey, setKey] = useContext(KeyContext);
+  const [draft, change] = useState("");
+  const valid = /^sk-[A-Za-z0-9_-]{16,500}$/.test(draft.trim());
+  function apply(value) {
+    setKey(value);
+    change("");
+    close?.();
+  }
+  return <div className="stack-sm">
+    {apiKey && <small>Clé configurée pour cette page.</small>}
+    <label>Clé API OpenAI
+      <input type="password" autoComplete="off" spellCheck={false} autoCapitalize="none"
+        value={draft} placeholder="sk-…" maxLength={512}
+        onChange={event => change(event.target.value)} />
+    </label>
+    <small>La clé reste en mémoire jusqu’au rechargement ou à la fermeture. Chaque génération passe par le serveur Cloudflare du site, qui transmet la demande à OpenAI. L’API est facturée séparément.</small>
+    <a href="https://platform.openai.com/api-keys" rel="noopener noreferrer" target="_blank">Créer une clé OpenAI ↗</a>
+    {draft && !valid && <small role="alert">Vérifie la clé complète commençant par sk-.</small>}
+    <div className="row wrap">
+      <Button disabled={!valid} onClick={() => apply(draft.trim())}>Utiliser cette clé</Button>
+      {apiKey && <Button tone="ghost" onClick={() => apply("")}>Oublier la clé</Button>}
+    </div>
+  </div>;
+}
+
 export default function ChatGPTDraft({ text, level, speech, passage = false, onApply }) {
-  const [code, setCode] = useState("");
+  const [apiKey, setKey] = useContext(KeyContext);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [status, report] = useState("");
   const active = useRef(null);
-  useEffect(() => {
-    try { setCode(window.sessionStorage.getItem(storageKey) || ""); } catch {}
-  }, []);
   useEffect(() => {
     setBusy(false);
     setError("");
@@ -20,7 +44,7 @@ export default function ChatGPTDraft({ text, level, speech, passage = false, onA
   }, [text, level, passage]);
 
   async function run(task) {
-    if (active.current) return;
+    if (!apiKey || active.current) return;
     const controller = new AbortController();
     active.current = controller;
     setBusy(true);
@@ -29,21 +53,17 @@ export default function ChatGPTDraft({ text, level, speech, passage = false, onA
     try {
       const response = await fetch("/api/generate", {
         method:"POST", signal:controller.signal, redirect:"error",
-        headers:{"Content-Type":"application/json", Authorization:"Bearer " + code.trim()},
+        headers:{"Content-Type":"application/json", Authorization:"Bearer " + apiKey},
         body:JSON.stringify({task, level, text:text.trim()}),
       });
       const audio = task === "audio" && response.ok;
       const data = audio ? await response.blob() : await response.json();
       if (controller.signal.aborted) return;
       if (!response.ok) {
-        if (response.status === 401) {
-          setCode("");
-          try { window.sessionStorage.removeItem(storageKey); } catch {}
-        }
+        if (response.status === 401) setKey("");
         setError(data.error || "Génération indisponible.");
         return;
       }
-      try { window.sessionStorage.setItem(storageKey, code.trim()); } catch {}
       if (audio) {
         if (!data.size || !data.type.startsWith("audio/")) return setError("Son indisponible.");
         try { await speech.saveAudio(text, data); }
@@ -58,15 +78,9 @@ export default function ChatGPTDraft({ text, level, speech, passage = false, onA
       if (active.current === controller) { active.current = null; setBusy(false); }
     }
   }
-  const disabled = busy || !text.trim() || !code.trim();
+  const disabled = busy || !text.trim() || !apiKey;
   return <div className="stack-sm">
-    <div className="stack-sm">
-      <label>Code personnel Cloudflare
-        <input type="password" autoComplete="off" disabled={busy} value={code}
-          onChange={e => setCode(e.target.value)} placeholder="Code privé du site" />
-      </label>
-      <small>Jamais ta clé API. Le code reste dans cet onglet après la première génération.</small>
-    </div>
+    {!apiKey && <KeySettings />}
     <div className="row wrap">
       <Button tone="secondary" icon="spark" disabled={disabled}
         onClick={() => run(passage ? "passage" : "card")}>

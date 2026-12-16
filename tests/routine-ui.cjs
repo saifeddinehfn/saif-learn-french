@@ -35,7 +35,7 @@ async function run() {
     let stored = {version:1,state:{start:"2026-12-10",days:{},cards:[],clock:{id:"reading"},help:true}};
     globalThis.fetch = async (path, options={}) => {
       if(path==="/api/generate") {
-        assert.equal(options.headers.Authorization,"Bearer demo-code-123456789");
+        assert.equal(options.headers.Authorization,"Bearer sk-test-placeholder-only");
         const payload = JSON.parse(options.body);
         assert.deepEqual(Object.keys(payload).sort(),["level","task","text"]);
         if(payload.task==="passage") return Response.json({passage:"Un matin à Rabat, je suis sorti."});
@@ -131,12 +131,16 @@ async function run() {
     await (await find("Tous les niveaux (1)")).click();
     await find("Supprimer");
     const pause = () => new Promise(r => setTimeout(r, 50));
-    await find("ChatGPT");
-    document.querySelector('[aria-label="Modifier le chunk"]').click();
+    await (await find("ChatGPT")).click();
     await pause();
     const code = document.querySelector('dialog input[type=password]');
-    Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,"value").set.call(code, "demo-code-123456789");
+    Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,"value").set.call(code, "sk-test-placeholder-only");
     code.dispatchEvent(new window.Event("input", { bubbles:true }));
+    await pause();
+    await (await find("Utiliser cette clé")).click();
+    await pause();
+    assert.doesNotMatch(JSON.stringify([stored,localStorage,window.sessionStorage]),/sk-test/);
+    document.querySelector('[aria-label="Modifier le chunk"]').click();
     await pause();
     await (await find("Corriger et expliquer avec ChatGPT")).click();
     await pause();
@@ -229,6 +233,13 @@ async function run() {
     await pause();
     assert.match(document.body.textContent,/Un matin à Rabat/);
     assert.ok(await find("Voix de l’appareil"));
+    await (await find("ChatGPT")).click();
+    await (await find("Oublier la clé")).click();
+    await pause();
+    await (await find("ChatGPT")).click();
+    await pause();
+    assert.doesNotMatch(document.body.textContent, /Oublier la clé/);
+    await find("Utiliser cette clé");
     root.unmount();
   } finally {
     dom.window.close();

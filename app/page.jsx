@@ -1,4 +1,5 @@
 "use client";
+import { KeyContext, KeySettings } from "../components/ChatGPTDraft";
 import { useEffect, useMemo, useState } from "react";
 import {
   Arabic,
@@ -217,6 +218,7 @@ function Workspace({ session, changeAccount }) {
   const [editor, edit] = useState(null),
     [error, warn] = useState(""),
     [notice, notify] = useState("");
+  const keyState = useState("");
   const [settings, showSettings] = useState(false);
   const speech = useSpeech();
   const done = useMemo(() => completedRules(state.days), [state.days]);
@@ -358,6 +360,7 @@ function Workspace({ session, changeAccount }) {
     </div>
   );
   return (
+    <KeyContext.Provider value={keyState}>
     <div className="app-shell">
       <a className="skip-link" href="#main">
         Aller au contenu
@@ -679,9 +682,8 @@ function Workspace({ session, changeAccount }) {
       {settings && (
         <Sheet title="Pratiquer avec ChatGPT" onClose={() => showSettings(false)}>
           <div className="routine-stack">
-            <p>Entre ton code personnel une fois par onglet. Dans Mes chunks, clique sur « Corriger et expliquer avec ChatGPT » ou « Phonétique seule ». Vérifie la proposition avant de sauvegarder.</p>
-            <p>Dans Écoute, indique le sujet puis génère le texte. Il sera aussi disponible dans Shadowing.</p>
-            <small>Seuls le texte, le niveau et la tâche sont envoyés pour la génération. Le serveur utilise l’API payante OpenAI. La lecture utilise les sons enregistrés ou la voix de l’appareil.</small>
+            <KeySettings close={() => showSettings(false)} />
+            <p>Dans Mes chunks, corrige une phrase ou génère sa prononciation écrite et audio. Dans Écoute, génère un texte pour le Shadowing.</p>
           </div>
         </Sheet>
       )}
@@ -695,5 +697,6 @@ function Workspace({ session, changeAccount }) {
         />
       )}
     </div>
+    </KeyContext.Provider>
   );
 }
