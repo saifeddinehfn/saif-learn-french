@@ -1,37 +1,84 @@
 "use client";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { readDeviceKey, saveDeviceKey } from "../lib/device-key.mjs";
 import { Button } from "./ui";
 
 export const KeyContext = createContext(null);
 
+export function useDeviceKey() {
+  const [apiKey, setKey] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [problem, warn] = useState("");
+  const version = useRef(0);
+  useEffect(() => {
+    const channel = typeof window.BroadcastChannel === "function" ? new window.BroadcastChannel("saif-key-change") : null;
+    async function refresh() {
+      const turn = ++version.current;
+      try {
+        const key = await readDeviceKey();
+        if (version.current === turn) { setKey(key); warn(""); }
+      } catch {
+        if (version.current === turn) warn("Stockage local inaccessible. Réessaie dans un navigateur autorisant IndexedDB.");
+      } finally { if (version.current === turn) setLoading(false); }
+    }
+    if (channel) channel.onmessage = refresh;
+    refresh();
+    return () => { version.current++; channel?.close(); };
+  }, []);
+  async function update(value) {
+    version.current++;
+    if (typeof indexedDB !== "undefined") {
+      await saveDeviceKey(value);
+      warn("");
+      if (typeof window.BroadcastChannel === "function") {
+        const channel = new window.BroadcastChannel("saif-key-change");
+        channel.postMessage("refresh");
+        channel.close();
+      }
+    }
+    setKey(value);
+  }
+  return {apiKey, update, problem, loading};
+}
+
 export function KeySettings({ close }) {
-  const [apiKey, setKey] = useContext(KeyContext);
+  const {apiKey, update, problem, loading} = useContext(KeyContext);
   const [draft, change] = useState("");
   const valid = /^sk-[A-Za-z0-9_-]{16,500}$/.test(draft.trim());
-  function apply(value) {
-    setKey(value);
-    change("");
-    close?.();
+  const [pending, wait] = useState(false);
+  const [failure, fail] = useState("");
+  const temporary = typeof indexedDB === "undefined";
+  async function apply(value) {
+    wait(true);
+    try {
+      await update(value);
+      change("");
+      close?.();
+    } catch {
+      fail("Modification impossible. Vérifie le stockage de ce navigateur.");
+    } finally { wait(false); }
   }
   return <div className="stack-sm">
-    {apiKey && <small>Clé configurée pour cette page.</small>}
+    {apiKey && <small>{temporary ? "Clé temporaire" : "Clé enregistrée sur cet appareil"}</small>}
+    {problem && <small role="alert">{problem}</small>}
+    {failure && <small role="alert">{failure}</small>}
     <label>Clé API OpenAI
       <input type="password" autoComplete="off" spellCheck={false} autoCapitalize="none"
         value={draft} placeholder="sk-…" maxLength={512}
         onChange={event => change(event.target.value)} />
     </label>
-    <small>La clé reste en mémoire jusqu’au rechargement ou à la fermeture. Chaque génération passe par le serveur Cloudflare du site, qui transmet la demande à OpenAI. L’API est facturée séparément.</small>
+    <small>{temporary ? "Clé temporaire, perdue au rechargement." : "La clé est chiffrée dans ce navigateur. Toute personne utilisant ce profil peut dépenser ton crédit."} Chaque génération passe par le serveur Cloudflare du site, qui transmet la demande à OpenAI. L’API est facturée séparément.</small>
     <a href="https://platform.openai.com/api-keys" rel="noopener noreferrer" target="_blank">Créer une clé OpenAI ↗</a>
     {draft && !valid && <small role="alert">Vérifie la clé complète commençant par sk-.</small>}
     <div className="row wrap">
-      <Button disabled={!valid} onClick={() => apply(draft.trim())}>Utiliser cette clé</Button>
-      {apiKey && <Button tone="ghost" onClick={() => apply("")}>Oublier la clé</Button>}
+      <Button disabled={!valid || pending || loading} onClick={() => apply(draft.trim())}>Utiliser cette clé</Button>
+      {apiKey && <Button tone="ghost" disabled={pending} onClick={() => apply("")}>Oublier la clé</Button>}
     </div>
   </div>;
 }
 
 export default function ChatGPTDraft({ text, level, speech, passage = false, onApply }) {
-  const [apiKey, setKey] = useContext(KeyContext);
+  const {apiKey, loading} = useContext(KeyContext);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [status, report] = useState("");
@@ -60,8 +107,8 @@ export default function ChatGPTDraft({ text, level, speech, passage = false, onA
       const data = audio ? await response.blob() : await response.json();
       if (controller.signal.aborted) return;
       if (!response.ok) {
-        if (response.status === 401) setKey("");
-        setError(data.error || "Génération indisponible.");
+        if (response.status === 401) setError("Clé refusée. Remplace-la dans ChatGPT.");
+        else setError(data.error || "Génération indisponible.");
         return;
       }
       if (audio) {
@@ -80,7 +127,7 @@ export default function ChatGPTDraft({ text, level, speech, passage = false, onA
   }
   const disabled = busy || !text.trim() || !apiKey;
   return <div className="stack-sm">
-    {!apiKey && <KeySettings />}
+    {!loading && !apiKey && <KeySettings />}
     <div className="row wrap">
       <Button tone="secondary" icon="spark" disabled={disabled}
         onClick={() => run(passage ? "passage" : "card")}>
