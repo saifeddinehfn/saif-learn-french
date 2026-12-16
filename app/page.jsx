@@ -1,5 +1,5 @@
 "use client";
-import { KeyContext, KeySettings } from "../components/ChatGPTDraft";
+import { KeyContext, KeySettings, useDeviceKey } from "../components/ChatGPTDraft";
 import { useEffect, useMemo, useState } from "react";
 import {
   Arabic,
@@ -218,7 +218,7 @@ function Workspace({ session, changeAccount }) {
   const [editor, edit] = useState(null),
     [error, warn] = useState(""),
     [notice, notify] = useState("");
-  const keyState = useState("");
+  const keyState = useDeviceKey();
   const [settings, showSettings] = useState(false);
   const speech = useSpeech();
   const done = useMemo(() => completedRules(state.days), [state.days]);

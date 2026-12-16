@@ -10,7 +10,7 @@ La première ouverture de l’atelier dans la journée fixe la règle du jour. L
 
 ## ChatGPT en un clic
 
-Dans ChatGPT, saisir sa clé API OpenAI et choisir « Utiliser cette clé ». La clé reste en mémoire dans la page. Elle est transmise dans l’en-tête Authorization au Worker, puis à OpenAI, à chaque génération. Elle ne fait pas partie du journal partagé. « Oublier la clé » ou recharger la page pour la retirer. La génération utilise gpt-4.1-mini et la voix IA utilise gpt-4o-mini-tts. Le son reste dans IndexedDB sur cet appareil et les anciens enregistrements sont conservés. Chaque demande envoie le texte choisi, la tâche et le niveau.
+Dans ChatGPT, saisir sa clé API OpenAI et choisir « Utiliser cette clé ». La clé est chiffrée dans IndexedDB avec une clé AES-GCM non exportable enregistrée dans le même navigateur. Utiliser uniquement un profil privé. Toute personne ou tout script ayant accès à ce profil et au site peut utiliser la clé. Elle est transmise dans l’en-tête Authorization au Worker, puis à OpenAI, à chaque génération. Elle ne fait pas partie du journal partagé. Choisir « Oublier la clé » pour la retirer. La génération utilise gpt-4.1-mini et la voix IA utilise gpt-4o-mini-tts. Le son reste dans IndexedDB sur cet appareil et les anciens enregistrements sont conservés. Chaque demande envoie le texte choisi, la tâche et le niveau.
 
 ## Développement
 
