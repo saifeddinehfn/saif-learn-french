@@ -38,10 +38,14 @@ async function run() {
     globalThis.fetch = async (path, options={}) => {
       if (path.endsWith(":generateContent")) {
         const request = JSON.parse(options.body);
+        if (request.generationConfig.responseSchema.required.length === 1 &&
+            request.generationConfig.responseSchema.required[0] === "translationAr") {
+          return Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify({ translationAr: "لقد عدت للتوّ." }) }] } }] });
+        }
         if (request.generationConfig.responseSchema.required.includes("meaningAr")) {
           assert.match(request.systemInstruction.parts[0].text, /Ne la reformule pas/);
           const result = {
-            meaningAr: "عدت إلى المنزل للتوّ.", usageAr: "للحديث عن عودة حديثة.", howAr: "استعمل المصدر.",
+            translationAr: "عدت إلى المنزل للتوّ.", meaningAr: "تؤكد أن عودتك حدثت قبل لحظات.", usageAr: "للحديث عن عودة حديثة.", howAr: "استعمل المصدر.",
             timeAr: "الماضي القريب · passé récent", beforeFr: "Tu es chez toi ?", afterFr: "Repose-toi !",
             variantFr: "Je viens de sortir.", variantAr: "خرجت للتوّ.",
           };
@@ -159,13 +163,18 @@ async function run() {
     assert.deepEqual(audioRequests, ["Je viens de rentrer.", "Je viens de rentrer."]);
     await (await find("Expliquer sans reformuler")).click();
     await new Promise(r => setTimeout(r, 60));
+    assert.ok([...document.querySelectorAll("dialog textarea")].some(t => t.value === "عدت إلى المنزل للتوّ."));
+    await (await find("Traduire selon le contexte")).click();
+    await new Promise(r => setTimeout(r, 60));
     await (await find("Générer la phonétique")).click();
     await new Promise(r => setTimeout(r, 60));
     assert.match(document.querySelector("dialog").textContent, /Prononciation écrite/);
     await (await find("Enregistrer la carte")).click();
     await new Promise(r => setTimeout(r, 60));
     assert.match(document.body.textContent, /ʒə vjɛ̃/);
-    assert.match(document.body.textContent, /عدت إلى المنزل للتوّ/);
+    assert.match(document.body.textContent, /الترجمة حسب السياق/);
+    assert.match(document.body.textContent, /لقد عدت للتوّ/);
+    assert.match(document.body.textContent, /تؤكد أن عودتك/);
     assert.match(document.body.textContent, /Tu es chez toi/);
     assert.match(document.querySelector(".my-reply").textContent, /Je viens de rentrer/);
     assert.match(document.body.textContent, /passé récent/);

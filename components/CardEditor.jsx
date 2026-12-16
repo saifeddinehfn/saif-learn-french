@@ -34,25 +34,34 @@ export function CardEditor({ card, onSave, onClose, apiKey, speech, level = "A2"
   const [showMic, setShowMic] = useState(false);
   const [transcript, setTranscript] = useState("");
   const [explainedText, setExplainedText] = useState(front);
-  async function explain(blob, keep = false) {
+  const [translatedText, setTranslatedText] = useState(front);
+  const [context, setContext] = useState(card?.context || "");
+  const staleTranslation = guidance.translation && translatedText.trim() !== front.trim();
+  async function explain(task, blob = null) {
+    const keep = task === "translate" || task === "explain";
     setBusy(true);
     setError("");
     try {
       const r = await generate(
         apiKey,
-        blob ? "recording" : keep ? "explain" : "chunk",
+        task,
         {
           français: front,
-          contexte: card?.context || card?.sourceAuthor || "",
+          contexte: context.trim() || (keep && front === explainedText ? guidance.before : "") || "",
           niveau: cardLevel,
         },
         blob,
       );
+      setTranslatedText(keep ? front : r.corrected);
+      if (task === "translate") {
+        setGuidance(old => ({ ...old, translation: r.translationAr }));
+        return;
+      }
       setTranscript(blob ? r.transcript : "");
       if (!keep) setFront(r.corrected);
       setExplainedText(keep ? front : r.corrected);
       setGuidance(old => ({ ...old,
-        meaning: r.meaningAr, usage: r.usageAr, how: r.howAr, time: r.timeAr,
+        translation: r.translationAr, meaning: r.meaningAr, usage: r.usageAr, how: r.howAr, time: r.timeAr,
         before: r.beforeFr, after: r.afterFr, variant: r.variantFr, variantMeaning: r.variantAr,
        }));
     } catch (e) {
@@ -64,6 +73,7 @@ export function CardEditor({ card, onSave, onClose, apiKey, speech, level = "A2"
   function save(e) {
     e.preventDefault();
     try {
+      if (staleTranslation) throw Error("Actualise ou efface la traduction après avoir modifié la phrase.");
       const notes = chunkNotes({ ...guidance, pronunciation: front === spokenText ? guidance.pronunciation : "" }, legacyNotes);
       const back = card?.back && card.back !== card.front ? card.back : front;
       onSave(createCard({ ...card, front, back, notes, level: cardLevel }));
@@ -106,7 +116,7 @@ export function CardEditor({ card, onSave, onClose, apiKey, speech, level = "A2"
             <Button
               disabled={busy || phonetics || !recording}
               tone="secondary"
-              onClick={() => explain(recording)}
+              onClick={() => explain("recording", recording)}
             >
               Transcrire et reformuler
             </Button>
@@ -127,17 +137,33 @@ export function CardEditor({ card, onSave, onClose, apiKey, speech, level = "A2"
             placeholder="J’aimerais prendre rendez-vous."
           />
         </label>
+        <label>Contexte pour Gemini (facultatif, non enregistré)
+          <input dir="auto" disabled={busy} value={context} maxLength={500}
+            placeholder="Ex. Un ami propose de se retrouver à 18 h."
+            onChange={e => setContext(e.target.value)} />
+        </label>
         <Button
           tone="secondary"
           icon="spark"
-          onClick={() => explain(null)}
+          onClick={() => explain("chunk")}
           disabled={busy || phonetics || !front.trim()}
         >
           {busy ? "Analyse…" : "Reformuler et expliquer"}
         </Button>
-        <Button tone="secondary" icon="spark" onClick={() => explain(null, true)}
+        <Button tone="secondary" icon="spark" onClick={() => explain("explain")}
           disabled={busy || phonetics || !front.trim()}>Expliquer sans reformuler</Button>
-        <small>Gemini explique le sens et l’usage en arabe standard et crée un dialogue en français. Enregistre pour les conserver.</small>
+        <Button tone="secondary" icon="spark" onClick={() => explain("translate")}
+          disabled={busy || phonetics || !front.trim()}>Traduire selon le contexte</Button>
+        <small>Gemini traduit aussi lors de l’explication. La traduction seule conserve ta phrase et tes notes. Enregistre pour la garder.</small>
+        <label>Traduction naturelle en arabe standard
+          <textarea lang="ar" dir="rtl" rows={2} maxLength={2000} disabled={busy}
+            value={guidance.translation || ""}
+            onChange={e => {
+              setTranslatedText(front);
+              setGuidance(old => ({ ...old, translation: e.target.value }));
+            }} />
+        </label>
+        {staleTranslation && <small role="status">Phrase modifiée. Actualise ou efface la traduction avant d’enregistrer.</small>}
         {guidance.meaning && explainedText !== front && <small role="status">Phrase modifiée. Vérifie le sens et le dialogue ou relance l’explication.</small>}
         {front.trim() && !busy && <ChunkAudio id="card-editor" text={front} speech={speech} />}
         <div className="stack-sm">

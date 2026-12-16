@@ -5,7 +5,8 @@ import { encodeWav } from "../lib/voice.mjs";
 test("chunk generation validates structured fields and sends the key only as a header", async (t) => {
   const answer = {
     corrected: "Bonjour, vous avez une minute ?",
-    meaningAr: "مرحبًا، هل لديك دقيقة؟",
+    translationAr: "مرحبًا، هل لديك دقيقة؟",
+    meaningAr: "تطلب من مخاطبك أن يخصّص لك قليلًا من وقته.",
     usageAr: "لطلب وقت من زميل في العمل بأدب.",
     howAr: "قل Bonjour ثم اسأل باستعمال vous.",
     timeAr: "الحاضر (présent) للسؤال عن الوقت المتاح الآن.",
@@ -64,4 +65,20 @@ test("voice recordings are encoded as mono 16-bit WAV", async () => {
   assert.equal(v.getUint32(24, true), 16000);
   assert.equal(v.getUint32(40, true), 6);
   assert.equal(v.getInt16(46, true), -32768);
+});
+
+test("translation alone uses the situation and rejects a non-Arabic response", async t => {
+  const context = { français: "Ça marche !", contexte: "On se retrouve à 18 h ?" };
+  let translationAr = "اتفقنا!";
+  t.mock.method(globalThis, "fetch", async (_, req) => {
+    const body = JSON.parse(req.body);
+    assert.deepEqual(JSON.parse(body.contents[0].parts[0].text), context);
+    assert.deepEqual(body.generationConfig.responseSchema.required, ["translationAr"]);
+    assert.match(body.systemInstruction.parts[0].text, /sans dialecte ni traduction mot à mot/);
+    const text = JSON.stringify({ translationAr });
+    return Response.json({ candidates: [{ content: { parts: [{ text }] } }] });
+  });
+  assert.deepEqual(await generate("demo", "translate", context), { translationAr });
+  translationAr = "Agreed!";
+  await assert.rejects(generate("demo", "translate", context), /Traduction arabe/);
 });
