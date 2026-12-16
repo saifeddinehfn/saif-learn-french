@@ -20,11 +20,13 @@ export async function generate(request, env, send = fetch) {
   const schema = { ...spec.inputSchema, properties: Object.fromEntries(
     spec.inputSchema.required.map(key => [key, { type:"string", description:spec.inputSchema.properties[key].description }])
   ) };
+  const audio = task === "audio";
+  let response;
   try {
-    const audio = task === "audio";
     const url = audio ? "https://api.openai.com/v1/audio/speech" : "https://api.openai.com/v1/chat/completions";
-    const response = await send(url, {
-      method:"POST", redirect:"error", signal:AbortSignal.timeout(55000),
+    response = await send(url, {
+      // Reject redirects ourselves on Workers predating fetch_redirect_error.
+      method:"POST", redirect:"manual", signal:AbortSignal.timeout(55000),
       headers:{Authorization:authorization, "Content-Type":"application/json"},
       body:JSON.stringify(audio ? {
         model:"gpt-4o-mini-tts", voice:"coral", input:text.trim(), response_format:"mp3",
@@ -38,17 +40,35 @@ export async function generate(request, env, send = fetch) {
         response_format:{type:"json_schema", json_schema:{name:"exercise", strict:true, schema}},
       }),
     });
-    if (response.status === 429) return reply({error:"Limite ou crédit API OpenAI atteint. Vérifie le quota avant de réessayer."},429);
-    if (response.status === 401) return reply({error:"Clé refusée par OpenAI. Vérifie ta clé API."},401);
-    if (!response.ok) throw Error();
+  } catch (err) {
+    if (err?.name === "TimeoutError" || err?.name === "AbortError")
+      return reply({error:"Délai OpenAI dépassé. Réessaie avec un texte plus court."},504);
+    return reply({error:"Connexion du serveur à OpenAI impossible. Réessaie dans un instant."},502);
+  }
+  if (response.status >= 300 && response.status < 400)
+    return reply({error:"Redirection OpenAI bloquée pour protéger la clé."},502);
+  if (response.status === 401) return reply({error:"Clé refusée par OpenAI. Vérifie ta clé API."},401);
+  if (response.status === 429) {
+    const detail = await response.json().catch(() => null);
+    const quota = detail?.error?.code === "insufficient_quota";
+    return reply({error:quota ? "Crédit ou quota API épuisé. Vérifie la facturation OpenAI."
+      : "Limite de requêtes OpenAI atteinte. Patiente avant de réessayer ou vérifie ton quota."},429);
+  }
+  if (response.status === 403 || response.status === 404)
+    return reply({error:"Accès au modèle indisponible. Vérifie les permissions du projet OpenAI (" + response.status + ")."},502);
+  if (!response.ok)
+    return reply({error:"Échec de la demande OpenAI (" + response.status + "). Réessaie plus tard."},502);
+  try {
     if (audio) {
       if (!response.headers.get("content-type")?.startsWith("audio/")) throw Error();
       return new Response(response.body, {headers:{"Content-Type":"audio/mpeg","Cache-Control":"no-store"}});
     }
     const choice = (await response.json()).choices?.[0];
+    if (choice?.finish_reason === "length")
+      return reply({error:"Réponse trop longue. Essaie une phrase plus courte."},502);
     if (choice?.finish_reason !== "stop" || choice.message.refusal) throw Error();
     return reply(parseDraft(spec, JSON.stringify(JSON.parse(choice.message.content))));
   } catch {
-    return reply({error:"Réponse OpenAI indisponible ou incomplète. Réessaie."},502);
+    return reply({error:"Format de réponse OpenAI inattendu. Réessaie."},502);
   }
 }
