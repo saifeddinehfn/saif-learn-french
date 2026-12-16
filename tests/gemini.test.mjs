@@ -5,15 +5,20 @@ import { encodeWav } from "../lib/voice.mjs";
 test("chunk generation validates structured fields and sends the key only as a header", async (t) => {
   const answer = {
     corrected: "Bonjour, vous avez une minute ?",
+    meaningAr: "مرحبًا، هل لديك دقيقة؟",
     usageAr: "لطلب وقت من زميل في العمل بأدب.",
     howAr: "قل Bonjour ثم اسأل باستعمال vous.",
     timeAr: "الحاضر (présent) للسؤال عن الوقت المتاح الآن.",
+    beforeFr: "Oui, je vous écoute.",
+    afterFr: "Bien sûr, entrez.",
+    variantFr: "Vous avez un moment cet après-midi ?",
+    variantAr: "هل لديك بعض الوقت بعد ظهر اليوم؟",
   };
   t.mock.method(globalThis, "fetch", async (url, req) => {
     assert.equal(new URL(url).hostname, "generativelanguage.googleapis.com");
     assert.equal(req.headers["x-goog-api-key"], "demo-private");
     const body = JSON.parse(req.body);
-    assert.match(body.systemInstruction.parts[0].text, /Ne fournis pas de traduction/);
+    assert.match(body.systemInstruction.parts[0].text, /arabe standard moderne/);
     assert.deepEqual(body.generationConfig.responseSchema.required, Object.keys(answer));
     assert.ok(
       !url.includes("demo-private") && !req.body.includes("demo-private"),

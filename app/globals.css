@@ -588,3 +588,11 @@
 .chunk-practice .field-help { display:block; }
 .chunk-audio .icon-button { min-width:44px; min-height:44px; }
 @media(max-width:540px) { .chunk-filters { grid-template-columns:minmax(0,1fr); } }
+
+.chunk-scene { display:grid; gap:10px; margin-block:14px; text-align:left; overflow-wrap:anywhere; }
+.chunk-scene [dir=rtl] { text-align:right; line-height:1.75; }
+.chunk-scene > div { padding:10px 14px; border:1px solid var(--line); border-radius:14px 14px 14px 3px; margin-right:8%; line-height:1.55; }
+.chunk-scene small { display:block; color:var(--muted); font-weight:600; }
+.chunk-scene .my-reply { margin:0 0 0 8%; background:var(--blue-soft); border-color:var(--blue-dark); border-radius:14px 14px 3px; font-weight:600; }
+.chunk-scene .chunk-variant { margin:0; border:none; border-top:1px solid var(--line); border-radius:0; padding-inline:0; }
+.chunk-details-list dd[lang=fr] { text-align:left; color:var(--blue-dark); }

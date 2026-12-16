@@ -39,3 +39,22 @@ test("elision and contractions in oral practice", () => {
     ["Je parle de ", "les enfants", "Je parle des enfants"],
   ]) assert.equal(assemble({prefix, suffix:""}, value), result);
 });
+
+test("every example has a full Arabic meaning, a dialogue and a reusable alternative", async () => {
+  const { chunkNotes, readChunkNotes } = await import("../lib/chunk-guidance.mjs");
+  for (const level of ["A1", "A2", "B1", "B2", "C1"]) {
+    const [rows] = oralCatalog(level);
+    const meanings = new Map(rows.map(row => [row.front, row.meaning]));
+    for (const row of rows) {
+      const notes = chunkNotes(row);
+      assert.ok(notes.length < 8000);
+      assert.doesNotMatch(notes, /undefined|[_%]|خلي القالب/);
+      const saved = readChunkNotes(notes);
+      for (const key of ["meaning", "usage", "how", "time", "variantMeaning"])
+        assert.match(saved[key], /\p{Script=Arabic}/u);
+      for (const key of ["before", "after", "variant"]) assert.match(saved[key], /[a-z]/i);
+      assert.notEqual(saved.variant, row.front);
+      assert.equal(saved.variantMeaning, meanings.get(saved.variant));
+    }
+  }
+});

@@ -33,13 +33,14 @@ export function CardEditor({ card, onSave, onClose, apiKey, speech, level = "A2"
   const [recording, setRecording] = useState(null);
   const [showMic, setShowMic] = useState(false);
   const [transcript, setTranscript] = useState("");
-  async function explain(blob) {
+  const [explainedText, setExplainedText] = useState(front);
+  async function explain(blob, keep = false) {
     setBusy(true);
     setError("");
     try {
       const r = await generate(
         apiKey,
-        blob ? "recording" : "chunk",
+        blob ? "recording" : keep ? "explain" : "chunk",
         {
           français: front,
           contexte: card?.context || card?.sourceAuthor || "",
@@ -48,8 +49,12 @@ export function CardEditor({ card, onSave, onClose, apiKey, speech, level = "A2"
         blob,
       );
       setTranscript(blob ? r.transcript : "");
-      setFront(r.corrected);
-      setGuidance(old => ({ ...old, usage: r.usageAr, how: r.howAr, time: r.timeAr }));
+      if (!keep) setFront(r.corrected);
+      setExplainedText(keep ? front : r.corrected);
+      setGuidance(old => ({ ...old,
+        meaning: r.meaningAr, usage: r.usageAr, how: r.howAr, time: r.timeAr,
+        before: r.beforeFr, after: r.afterFr, variant: r.variantFr, variantMeaning: r.variantAr,
+       }));
     } catch (e) {
       setError(e.message);
     } finally {
@@ -130,6 +135,10 @@ export function CardEditor({ card, onSave, onClose, apiKey, speech, level = "A2"
         >
           {busy ? "Analyse…" : "Reformuler et expliquer"}
         </Button>
+        <Button tone="secondary" icon="spark" onClick={() => explain(null, true)}
+          disabled={busy || phonetics || !front.trim()}>Expliquer sans reformuler</Button>
+        <small>Gemini explique le sens et l’usage en arabe standard et crée un dialogue en français. Enregistre pour les conserver.</small>
+        {guidance.meaning && explainedText !== front && <small role="status">Phrase modifiée. Vérifie le sens et le dialogue ou relance l’explication.</small>}
         {front.trim() && !busy && <ChunkAudio id="card-editor" text={front} speech={speech} />}
         <div className="stack-sm">
           <strong>Prononciation · Gemini</strong>
@@ -146,7 +155,7 @@ export function CardEditor({ card, onSave, onClose, apiKey, speech, level = "A2"
             <Button icon="spark" tone="secondary" disabled={busy || phonetics || !front.trim()}
               onClick={transcribeSounds}>{phonetics ? "Transcription…" : "Générer la phonétique"}</Button>
           </div>
-          <small>Gemini reçoit la phrase seule. Le son reste sur cet appareil. Enregistre la carte pour conserver la phonétique et les conseils en darija.</small>
+          <small>Gemini reçoit la phrase seule. Le son reste sur cet appareil. Enregistre la carte pour conserver la phonétique et les conseils en arabe standard.</small>
           {guidance.pronunciation && spokenText !== front && <small role="status">Phrase modifiée. Régénère la phonétique avant d’enregistrer pour la garder.</small>}
           {guidance.pronunciation && spokenText === front && <label>Prononciation écrite
             <textarea dir="auto" rows={4} maxLength={2000} disabled={phonetics || busy}
@@ -156,9 +165,14 @@ export function CardEditor({ card, onSave, onClose, apiKey, speech, level = "A2"
         </div>
         {speech.error && <p className="notice error" role="alert">{speech.error}</p>}
         {[
+          ["meaning", "Sens en arabe standard"],
           ["usage", "Quand l’employer ?"],
           ["how", "Comment l’employer ?"],
           ["time", "Quel temps employer ?"],
+          ["before", "Dialogue · Ce que tu entends"],
+          ["after", "Dialogue · Réaction à ta phrase"],
+          ["variant", "Autre exemple en français"],
+          ["variantMeaning", "Sens de l’autre exemple"],
         ].map(([field, label]) => (
           <label key={field}>
             {label}
