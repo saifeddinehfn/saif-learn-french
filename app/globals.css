@@ -609,6 +609,24 @@
 .notebook canvas.paper { height:auto; aspect-ratio:4/3; touch-action:none; cursor:crosshair; background-size:100% 8.3333%; }
 @media(max-width:410px){.bottom-nav button { font-size:clamp(9px,2.65vw,11px); padding-inline:0; }}
 
-.review-face { grid-template-columns:minmax(0,1fr); overflow-wrap:anywhere; }
-.review-face > h3 { font-size:clamp(1.2rem,4vw,1.6rem); line-height:1.5; padding:18px; border-radius:16px; background:var(--blue-soft); color:var(--blue-dark); }
-.review-face > .row.wrap { gap:8px; }
+.review-face { display:grid; gap:16px; grid-template-columns:minmax(0,1fr); overflow-wrap:anywhere; }
+.recall-counts,.recall-grades { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; text-align:center; }
+.recall-counts { border-block:1px solid var(--line); padding-block:12px; font-size:13px; font-weight:650; }
+.recall-counts strong { display:block; font-size:21px; }
+[data-queue=new] { color:var(--blue-dark); }
+[data-queue=learn] { color:#ae342e; }
+[data-queue=review] { color:#14714c; }
+.recall-prompt,.recall-answer { display:grid; justify-items:center; text-align:center; gap:16px; padding:20px 0; align-content:center; min-height:126px; }
+.recall-prompt h3 {font-size:clamp(1.35rem,4vw,2rem); line-height:1.45;}
+.recall-answer {border-top:1px solid var(--line); font-size:1.25rem; min-height:70px; white-space:pre-wrap; }
+.review-face [dir=auto] {font-family:var(--font-latin),var(--font-arabic),sans-serif;}
+.recall-grades { grid-template-columns:repeat(4,minmax(0,1fr)); }
+.recall-grades button {display:grid; justify-items:center; border:1px solid transparent; border-radius:12px; padding:10px 1px; gap:4px; font-size:clamp(11px,3vw,15px);}
+.recall-grades button:hover,.recall-grades button:focus-visible {border-color:currentColor;}
+.recall-grades small {font-size:12px;}
+[data-grade=again]{color:#9c2233;background:#ffecef;}
+[data-grade=hard]{color:#8d4c04;background:#fff2db;}
+[data-grade=good]{color:#145434;background:#e1f7ec;}
+[data-grade=easy]{color:var(--blue-dark);background:var(--blue-soft);}
+.recall-keys {text-align:center;color:var(--muted);}
+@media (pointer:coarse){.recall-keys {display:none;}}

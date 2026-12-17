@@ -137,7 +137,11 @@ test("Again schedules a 10 minute retry instead of an immediate repeat loop", ()
 });
 
 test("successive Good ratings expand retention intervals and Easy offers a longer interval", () => {
-  const first = scheduleReview(baseCard(), "good", NOW);
+  const start = scheduleReview(baseCard(), "good", NOW);
+  assert.equal(start.dueAt,NOW+600000);
+  assert.equal(start.learningStep,2);
+  const first = scheduleReview(start, "good", start.dueAt);
+  assert.equal(first.learningStep,undefined);
   const second = scheduleReview(first, "good", first.dueAt);
   const third = scheduleReview(second, "good", second.dueAt);
   assert.equal(first.interval, 1);
@@ -162,7 +166,8 @@ test("schedule values remain bounded through many failures or many successes", (
   assert.ok(easy.ease <= 3.5);
   assert.ok(easy.interval <= 3650);
   assert.ok(Number.isFinite(easy.dueAt));
-  assert.equal(reviewPreview(baseCard(), NOW).again.label, "10 min");
+  assert.deepEqual(Object.values(reviewPreview(baseCard(), NOW)).map(p=>p.label),["1 min","6 min","10 min","4 j"]);
+  assert.equal(reviewPreview(baseCard({reviews:3,interval:12}),NOW).again.label,"10 min");
   assert.equal(reviewPreview(baseCard(), NOW).easy.interval, 4);
 });
 

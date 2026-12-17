@@ -256,6 +256,12 @@ function Workspace({ session, changeAccount }) {
           : c,
       ),
     }));
+    return reviewedAt;
+  }
+  function undoRating({before,at}) {
+    set(s=>({...s,cards:s.cards.map(c=>c.id===before.id && c.reviews===before.reviews+1 && c.lastReviewedAt===at
+      ? {...c,...Object.fromEntries(["dueAt","interval","ease","reviews","lapses","lastReviewedAt","lastRating","lastLevel","learningStep"].map(k=>[k,before[k]]))}
+      : c)}));
   }
   function save(card) {
     if (
@@ -286,7 +292,7 @@ function Workspace({ session, changeAccount }) {
   const levelCards = state.cards.filter(card => (card.level || "A2") === chunkLevel);
   const savedCards = onlyCurrent ? levelCards : state.cards;
   const review = (
-    <ChunkReview level={chunkLevel} speech={speech} cards={state.cards} now={now} onRate={rate} onEdit={edit} />
+    <ChunkReview onUndo={undoRating} speech={speech} cards={state.cards} now={now} onRate={rate} onEdit={edit} />
   );
   const list = (
     <div className="routine-list">
@@ -555,7 +561,7 @@ function Workspace({ session, changeAccount }) {
                       {[["explore", "Explorer"], ["review", "Réviser"], ["saved", "Mes cartes"]].map(([view, label]) => (
                         <Button key={view} aria-pressed={chunkView === view}
                           tone={chunkView === view ? "primary" : "secondary"}
-                          onClick={() => { speech.stop(); setChunkView(view); }}>{label}</Button>
+                          onClick={() => { speech.stop(); tick(Date.now()); setChunkView(view); }}>{label}</Button>
                       ))}
                     </div>
                     {speech.error && <p role="alert">{speech.error}</p>}

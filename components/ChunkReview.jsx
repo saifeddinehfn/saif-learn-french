@@ -1,39 +1,69 @@
 "use client";
-import { useState, useMemo, useEffect } from "react";
-import { Button, Pill } from "./ui";
+import { useEffect, useMemo, useState } from "react";
+import { Button } from "./ui";
 import { ChunkAudio, ChunkGuidance } from "./ChunkModels";
 import { computeDue, reviewPreview } from "../lib/learning.mjs";
 import { readChunkNotes } from "../lib/chunk-guidance.mjs";
 
-const ratings = {
-  again: "À répéter",
-  hard: "Difficile",
-  good: "Bien",
-  easy: "Facile",
-  veryEasy: "Très facile",
-};
-function loadRound(key) {
-  try {
-    const ids = JSON.parse(localStorage.getItem(key));
-    if (Array.isArray(ids?.done) && Array.isArray(ids.later))
-      return { done: new Set(ids.done), later: ids.later };
-  } catch {}
-  return { done: new Set(), later: [] };
+const choices = [
+  ["again", "À revoir"],
+  ["hard", "Difficile"],
+  ["good", "Bien"],
+  ["easy", "Facile"],
+];
+function stage(c) {
+  return !c.reviews ? "new" : c.interval < 1 ? "learn" : "review";
 }
-
-function Flashcard({ card, speech, onEdit, children, reverse, flip }) {
+function StudyCard({ card, speech, onEdit, rate, now, reverse, flip }) {
   const [open, reveal] = useState(false);
   const notes = readChunkNotes(card.notes || "");
   const meaning =
     notes.translation ||
     notes.meaning ||
     (card.back !== card.front && card.back);
-
   const hidden = reverse && !!meaning;
+  const preview = reviewPreview(card, now);
+  function answer(id) {
+    speech.stop();
+    rate(card, id);
+  }
+  useEffect(() => {
+    function key(e) {
+      if (
+        e.repeat ||
+        e.ctrlKey ||
+        e.altKey ||
+        e.metaKey ||
+        e.shiftKey ||
+        e.isComposing ||
+        document.querySelector("dialog[open]") ||
+        e.target.closest?.("input,textarea,select,[contenteditable=true]")
+      )
+        return;
+      if (e.code === "Space") {
+        if (e.target.closest?.("button,a,summary")) return;
+        e.preventDefault();
+        if (open) answer("good");
+        else reveal(true);
+      } else if (open && /^[1-4]$/.test(e.key)) {
+        e.preventDefault();
+        answer(choices[Number(e.key) - 1][0]);
+      }
+    }
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  });
   return (
-    <div className="routine-stack review-face">
+    <div className="review-face">
       <div className="routine-heading wrap">
-        <Pill>{card.level || "A2"}</Pill>
+        <small>
+          {card.level || "A2"} ·{" "}
+          {
+            { new: "Nouvelle", learn: "Apprentissage", review: "Révision" }[
+              stage(card)
+            ]
+          }
+        </small>
         {meaning && (
           <button
             className="text-button"
@@ -56,300 +86,186 @@ function Flashcard({ card, speech, onEdit, children, reverse, flip }) {
           Modifier
         </button>
       </div>
-      {hidden && (
-        <>
-          <h3 dir="auto">{meaning}</h3>
-          <p>Retrouve la phrase en français à voix haute.</p>
-        </>
-      )}
-      {(!hidden || open) && (
-        <>
-          <h3 lang="fr">{card.front}</h3>
-          <ChunkAudio text={card.front} speech={speech} />
-        </>
-      )}
-      {!open ? (
-        <>
-          {!hidden && (
-            <p>
-              Que veut dire cette expression ? Imagine une situation où tu
-              pourrais la dire.
-            </p>
-          )}
-          <Button icon="eye" onClick={() => reveal(true)}>
-            {hidden ? "Voir la phrase" : "Voir le sens"}
-          </Button>
-        </>
-      ) : (
-        <>
-          <ChunkGuidance
-            card={card}
-            notes={card.notes || ""}
-            speech={speech}
-            onExplain={() => onEdit(card)}
-          />
-          {children}
-        </>
-      )}
-    </div>
-  );
-}
-
-function Round({
-  cards,
-  due,
-  scheduled,
-  speech,
-  onRate,
-  onEdit,
-  now,
-  scope,
-  showAll,
-}) {
-  const key = "saif-saved-round-v1:" + scope;
-  const [{ done, later }, mark] = useState(() => loadRound(key));
-  const [reverse, flip] = useState(false);
-  const [warning, warn] = useState(false);
-  const remaining = useMemo(
-    () => cards.filter((c) => !done.has(c.id)),
-    [cards, done],
-  );
-
-  const current = useMemo(() => {
-    if (!remaining.length) return null;
-    const postponed = new Set(later);
-    const first = remaining.find((c) => !postponed.has(c.id));
-    if (first) return first;
-    const byId = new Map(remaining.map((c) => [c.id, c]));
-    return byId.get(later.find((id) => byId.has(id)));
-  }, [remaining, later]);
-  const card = scheduled ? due[0] : current;
-  const finished = cards.length - remaining.length;
-  function persist(next, tail = []) {
-    mark({ done: next, later: tail });
-    try {
-      localStorage.setItem(
-        key,
-        JSON.stringify({ done: [...next], later: tail }),
-      );
-      warn(false);
-    } catch {
-      warn(true);
-    }
-  }
-  function restart() {
-    speech.stop();
-    persist(new Set());
-  }
-  if (scheduled && !card) {
-    const next = Math.min(...cards.map((c) => c.dueAt));
-    return (
-      <div className="stack-sm">
-        <h3>Révisions terminées</h3>
-        {Number.isFinite(next) && (
-          <p>
-            Prochaine carte le{" "}
-            {new Date(next).toLocaleString("fr-FR", {
-              dateStyle: "short",
-              timeStyle: "short",
-            })}
-            .
-          </p>
-        )}
-        <Button tone="secondary" onClick={showAll}>
-          Revoir mes cartes maintenant
-        </Button>
+      <div className="recall-prompt">
+        <h3 dir="auto">{hidden ? meaning : card.front}</h3>
+        {!hidden && <ChunkAudio text={card.front} speech={speech} />}
       </div>
-    );
-  }
-  if (!card)
-    return (
-      <div className="stack-sm">
-        {warning && (
-          <small role="alert">Le stockage local est indisponible.</small>
-        )}
-        <h3>
-          Tour terminé · {cards.length} / {cards.length}
-        </h3>
-        <p>Les nouvelles cartes enregistrées apparaîtront ici.</p>
-        <Button onClick={restart}>Refaire le tour</Button>
-      </div>
-    );
-  const previews = scheduled ? reviewPreview(card, now) : null;
-  return (
-    <>
-      {scheduled ? (
-        <Pill>{due.length} à revoir</Pill>
-      ) : (
-        <div className="stack-sm">
-          <div className="routine-heading wrap">
-            <strong>
-              {finished} / {cards.length} révisées
+      {open ? (
+        <>
+          <div className="recall-answer">
+            <strong dir="auto">
+              {hidden
+                ? card.front
+                : meaning ||
+                  notes.previous ||
+                  "Quel est le sens de cette expression ?"}
             </strong>
-            {(finished > 0 || later.length > 0) && (
-              <button className="text-button" onClick={restart}>
-                Reprendre du début
-              </button>
-            )}
+            {hidden && <ChunkAudio text={card.front} speech={speech} />}
           </div>
-          <progress
-            style={{ width: "100%", accentColor: "var(--blue)" }}
-            aria-label="Cartes révisées"
-            value={finished}
-            max={cards.length}
-          />
-          <small>
-            Tour libre enregistré sur cet appareil. Les dates de révision
-            restent inchangées.
-          </small>
-          {warning && (
-            <small role="alert">
-              Progression temporaire. Le stockage local est indisponible.
-            </small>
-          )}
-        </div>
-      )}
-      <Flashcard key={card.id} {...{ card, speech, onEdit, reverse, flip }}>
-        {scheduled ? (
-          <div className="row wrap">
-            {Object.entries(ratings).map(([id, label]) => (
-              <Button
+          <div
+            className="recall-grades"
+            role="group"
+            aria-label="Évaluer ma réponse"
+          >
+            {choices.map(([id, label], i) => (
+              <button
                 key={id}
-                tone="secondary"
-                onClick={() => {
-                  speech.stop();
-                  onRate(card, id);
-                }}
+                data-grade={id}
+                aria-keyshortcuts={String(i + 1)}
+                onClick={() => answer(id)}
               >
-                {label} · {previews[id].label}
-              </Button>
+                <small>{preview[id].label}</small>
+                <strong>{label}</strong>
+              </button>
             ))}
           </div>
-        ) : (
-          <div className="row wrap">
-            {remaining.length > 1 && (
-              <Button
-                tone="secondary"
-                onClick={() => {
-                  speech.stop();
-                  persist(done, [
-                    ...later.filter((id) => id !== card.id),
-                    card.id,
-                  ]);
-                }}
-              >
-                Revoir en fin de tour
-              </Button>
-            )}
-            <Button
-              onClick={() => {
-                speech.stop();
-                persist(
-                  new Set([...done, card.id]),
-                  later.filter((id) => id !== card.id),
-                );
-              }}
-            >
-              {remaining.length === 1 ? "Terminer le tour" : "Carte suivante"}
-            </Button>
-          </div>
-        )}
-      </Flashcard>
-    </>
+          <details className="chunk-entry">
+            <summary>Explication et dialogue</summary>
+            <div className="chunk-detail">
+              <ChunkGuidance
+                card={card}
+                notes={card.notes || ""}
+                speech={speech}
+                onExplain={() => onEdit(card)}
+              />
+            </div>
+          </details>
+        </>
+      ) : (
+        <Button
+          onClick={(e) => {
+            e.currentTarget.blur();
+            reveal(true);
+          }}
+        >
+          Afficher la réponse
+        </Button>
+      )}
+      <small className="recall-keys">
+        Espace ·{" "}
+        {open ? "Bien   /   1 à 4 · Choisir une note" : "Afficher la réponse"}
+      </small>
+    </div>
   );
 }
 
 export default function ChunkReview({
   cards,
-  level,
   speech,
   now,
   onRate,
   onEdit,
+  onUndo,
 }) {
-  const [scheduled, schedule] = useState(false);
-  const [local, filter] = useState(false);
+  const [last, remember] = useState(null);
+  const [reverse, flip] = useState(false);
+  const [ahead, advance] = useState(null);
   const active = useMemo(() => cards.filter((c) => !c.suspended), [cards]);
-  const subset = useMemo(
-    () => active.filter((c) => (c.level || "A2") === level),
-    [active, level],
-  );
-  const selected = local ? subset : active;
-  const due = computeDue(selected, now);
-  const scope = local ? level : "all";
-  useEffect(() => () => speech.stop(), [speech.stop]);
-  if (!active.length)
-    return (
-      <div className="stack-sm">
-        <h3>
-          {cards.length
-            ? "Toutes tes cartes sont en pause"
-            : "Votre première expression"}
-        </h3>
-        <p>
-          Seules tes cartes enregistrées apparaissent ici. Ajoute un chunk pour
-          commencer.
-        </p>
-      </div>
+  const due = computeDue(active, now);
+  const groups = { new: [], learn: [], review: [] };
+  for (const item of due) groups[stage(item)].push(item);
+  const [next] = active
+    .filter((c) => stage(c) === "learn" && c.dueAt > now)
+    .sort((a, b) => a.dueAt - b.dueAt);
+  // Keep the current prompt stable when another learning step becomes due.
+  const [focus, pin] = useState(null);
+  const card =
+    due.find((c) => c.id === focus) ||
+    groups.learn[0] ||
+    groups.review[0] ||
+    groups.new[0] ||
+    (ahead && next?.id === ahead ? next : null);
+  useEffect(() => {
+    pin(card?.id);
+  }, [card?.id]);
+  const canUndo =
+    last &&
+    cards.some(
+      (c) =>
+        c.id === last.before.id &&
+        c.reviews === last.before.reviews + 1 &&
+        c.lastReviewedAt === last.at,
     );
+  function rate(before, id) {
+    const at = onRate(before, id);
+    remember({ before, at });
+    advance(null);
+  }
+  useEffect(() => () => speech.stop(), [speech.stop]);
+  const firstDue = active.reduce(
+    (time, c) => Math.min(time, c.dueAt),
+    Infinity,
+  );
   return (
     <>
-      <h3>Réviser mes cartes</h3>
-      <div className="row wrap" role="group" aria-label="Niveaux de révision">
-        <Button
-          tone={local ? "ghost" : "secondary"}
-          aria-pressed={!local}
-          onClick={() => {
-            speech.stop();
-            filter(false);
-          }}
-        >
-          Tous les niveaux ({active.length})
-        </Button>
-        <Button
-          tone={local ? "secondary" : "ghost"}
-          aria-pressed={local}
-          onClick={() => {
-            speech.stop();
-            filter(true);
-          }}
-        >
-          {level} ({subset.length})
-        </Button>
+      <div className="routine-heading wrap">
+        <h3>Mes cartes · {active.length}</h3>
+        {canUndo && (
+          <button
+            className="text-button"
+            onClick={() => {
+              speech.stop();
+              pin(last.before.id);
+              onUndo(last);
+              remember(null);
+              advance(null);
+            }}
+          >
+            Annuler la dernière note
+          </button>
+        )}
       </div>
-      {!selected.length ? (
-        <p>Aucune carte enregistrée à ce niveau.</p>
-      ) : (
-        <>
-          <div className="row wrap" role="group" aria-label="Mode de révision">
-            <Button
-              tone={scheduled ? "ghost" : "primary"}
-              aria-pressed={!scheduled}
-              onClick={() => {
-                speech.stop();
-                schedule(false);
-              }}
-            >
-              Tour libre
-            </Button>
-            <Button
-              tone={scheduled ? "primary" : "ghost"}
-              aria-pressed={scheduled}
-              onClick={() => {
-                speech.stop();
-                schedule(true);
-              }}
-            >
-              À échéance ({due.length})
-            </Button>
+      <div className="recall-counts" aria-label="Cartes de la séance">
+        {[
+          ["new", "Nouvelles"],
+          ["learn", "En cours"],
+          ["review", "À réviser"],
+        ].map(([id, label]) => (
+          <div key={id} data-queue={id}>
+            <strong>
+              {id === "learn"
+                ? active.filter((c) => stage(c) === "learn").length
+                : groups[id].length}
+            </strong>
+            {label}
           </div>
-          <Round
-            key={scope + scheduled}
-            {...{ speech, now, onRate, onEdit, scheduled, due, scope }}
-            cards={selected}
-            showAll={() => schedule(false)}
-          />
-        </>
+        ))}
+      </div>
+      {card ? (
+        <StudyCard
+          key={card.id + ":" + card.reviews}
+          {...{ card, speech, onEdit, now, rate, reverse, flip }}
+        />
+      ) : (
+        <div className="stack-sm">
+          <h3>
+            {!cards.length
+              ? "Votre première expression"
+              : active.length
+                ? next
+                  ? "En attente de la prochaine carte"
+                  : "Session terminée"
+                : "Toutes tes cartes sont en pause"}
+          </h3>
+          {!cards.length && (
+            <p>Enregistre une carte dans Mes chunks pour commencer.</p>
+          )}
+          {Number.isFinite(firstDue) && (
+            <p>
+              Prochaine carte le{" "}
+              {new Date(firstDue).toLocaleString("fr-FR", {
+                dateStyle: "short",
+                timeStyle: "short",
+              })}
+              .
+            </p>
+          )}
+          {next && next.dueAt - now <= 20 * 60000 && (
+            <Button tone="secondary" onClick={() => advance(next.id)}>
+              Avancer la prochaine carte en apprentissage
+            </Button>
+          )}
+        </div>
       )}
     </>
   );
