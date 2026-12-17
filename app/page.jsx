@@ -10,6 +10,7 @@ import {
   ProgressRing,
   Recorder,
 } from "../components/ui";
+import ChunkReview from "../components/ChunkReview";
 import ChunkModels, { ChunkAudio, ChunkGuidance } from "../components/ChunkModels";
 import { CardEditor } from "../components/CardEditor";
 import GeminiSettings from "../components/GeminiSettings";
@@ -20,9 +21,7 @@ import { completedRules, dailyRule, recordRule, visitGrammar } from "../lib/gram
 import useSpeech from "../components/useSpeech";
 import {
   dayKey,
-  computeDue,
   scheduleReview,
-  reviewPreview,
   cardFingerprint,
   createCard,
 } from "../lib/learning.mjs";
@@ -79,68 +78,6 @@ function Field({ label, value, onChange, hint }) {
         onChange={(e) => onChange(e.target.value)}
       />
     </label>
-  );
-}
-function DeckReview({ speech, cards, now, onRate, onAdd }) {
-  const [shown, setShown] = useState(null);
-  const [repeatId, setRepeatId] = useState(null);
-  const queue = computeDue(cards, now),
-    card = queue.find(c => c.id === repeatId) || queue[0];
-  if (!card)
-    return (
-      <div>
-        <h3>
-          {cards.length ? "Révisions terminées" : "Votre première expression"}
-        </h3>
-        <p className="muted">
-          {cards.length
-            ? "Les cartes reviendront à leur prochaine échéance."
-            : "Enregistrez un chunk pour commencer le rappel actif."}
-        </p>
-        <Button tone="secondary" onClick={onAdd}>
-          Ajouter un chunk
-        </Button>
-      </div>
-    );
-  const previews = reviewPreview(card, now);
-  return (
-    <div className="routine-stack">
-      <Pill>{queue.length} à revoir</Pill>
-      <h3 lang="fr">{card.front}</h3>
-      <ChunkAudio text={card.front} speech={speech} />
-      <p>Dans quelle situation utiliseriez-vous cette expression ?</p>
-      {shown === card.id ? (
-        <>
-          <ChunkGuidance card={card} speech={speech} notes={card.notes} />
-
-          <div className="row wrap">
-            {Object.entries({
-              again: "À répéter",
-              hard: "Difficile",
-              good: "Bien",
-              easy: "Facile",
-              veryEasy: "Très facile",
-            }).map(([id, label]) => (
-              <Button
-                key={id}
-                tone="secondary"
-                onClick={() => {
-                  setShown(null);
-                  setRepeatId(id === "again" ? card.id : null);
-                  onRate(card, id);
-                }}
-              >
-                {label} · {previews[id].label}
-              </Button>
-            ))}
-          </div>
-        </>
-      ) : (
-        <Button icon="eye" onClick={() => setShown(card.id)}>
-          Voir le sens
-        </Button>
-      )}
-    </div>
   );
 }
 function ChunkImport({ cards, onImport, level }) {
@@ -349,7 +286,7 @@ function Workspace({ session, changeAccount }) {
   const levelCards = state.cards.filter(card => (card.level || "A2") === chunkLevel);
   const savedCards = onlyCurrent ? levelCards : state.cards;
   const review = (
-    <DeckReview key={chunkLevel} speech={speech} cards={levelCards} now={now} onRate={rate} onAdd={add} />
+    <ChunkReview level={chunkLevel} speech={speech} cards={state.cards} now={now} onRate={rate} onEdit={edit} />
   );
   const list = (
     <div className="routine-list">

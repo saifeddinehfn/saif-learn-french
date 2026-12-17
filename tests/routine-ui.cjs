@@ -183,7 +183,43 @@ async function run() {
     assert.doesNotMatch(document.body.textContent, /Je viens de rentrer/);
     await (await find("Réviser")).click();
     await new Promise(r => setTimeout(r, 35));
-    assert.match(document.body.textContent, /Votre première expression/);
+    // Reviews start with saved cards across levels, even when B1 has none.
+    const clickReview = async label => {
+      (await find(label)).click();
+      await new Promise(r=>setTimeout(r,35));
+    };
+    assert.match(document.querySelector(".review-face").textContent,/Je viens de rentrer/);
+    await clickReview("B1 (0)");
+    assert.equal(document.querySelector(".review-face"),null);
+    await clickReview("Tous les niveaux (1)");
+    await clickReview("À échéance (1)");
+    await clickReview("Voir le sens");
+    await clickReview("À répéter · 10 min");
+    assert.match(document.body.textContent,/Révisions terminées/);
+    await clickReview("Tour libre");
+    await clickReview("Sens → français");
+    assert.doesNotMatch(document.querySelector(".review-face").textContent,/Je viens de rentrer/);
+    await clickReview("Voir la phrase");
+    await clickReview("Terminer le tour");
+    await find("Refaire le tour");
+    await clickReview("Mes cartes");
+    const imported=document.querySelector("details.panel textarea");
+    Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype,"value").set.call(imported,
+      JSON.stringify([{front:"Voici ma nouvelle carte.",back:"هذه بطاقتي الجديدة."}]));
+    imported.dispatchEvent(new window.Event("input",{bubbles:true}));
+    await new Promise(r=>setTimeout(r,40));
+    await clickReview("Vérifier les cartes");
+    await clickReview("Ajouter les cartes");
+    await clickReview("Réviser");
+    assert.match(document.querySelector(".review-face").textContent,/Voici ma nouvelle carte/);
+    assert.match(document.body.textContent,/1 \/ 2 révisées/);
+    await clickReview("Reprendre du début");
+    await clickReview("Voir le sens");
+    await clickReview("Revoir en fin de tour");
+    assert.match(document.querySelector(".review-face").textContent,/Voici ma nouvelle carte/);
+    await clickReview("Voir le sens");
+    await clickReview("Carte suivante");
+    assert.match(document.querySelector(".review-face").textContent,/Je viens de rentrer/);
     await (await find("Explorer")).click();
     await find("Expressions");
     for (const level of ["B1", "A1", "C1"]) {

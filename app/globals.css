@@ -608,3 +608,7 @@
 .notebook textarea.paper { min-height:300px; font-size:18px; line-height:36px; padding:2px 16px; }
 .notebook canvas.paper { height:auto; aspect-ratio:4/3; touch-action:none; cursor:crosshair; background-size:100% 8.3333%; }
 @media(max-width:410px){.bottom-nav button { font-size:clamp(9px,2.65vw,11px); padding-inline:0; }}
+
+.review-face { grid-template-columns:minmax(0,1fr); overflow-wrap:anywhere; }
+.review-face > h3 { font-size:clamp(1.2rem,4vw,1.6rem); line-height:1.5; padding:18px; border-radius:16px; background:var(--blue-soft); color:var(--blue-dark); }
+.review-face > .row.wrap { gap:8px; }
