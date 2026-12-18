@@ -1,152 +1,657 @@
 "use client";
-import { useEffect, useState } from "react";
-import SpeedAudio from "./SpeedAudio";
-import { Button } from "./ui";
-import { generate, narrate } from "../lib/gemini.mjs";
-import { sample } from "../lib/routine.mjs";
-async function cacheSlot(text) {
-  const bytes = await crypto.subtle.digest(
-    "SHA-256",
-    new TextEncoder().encode(text),
+import { useState, useEffect, useRef, useMemo } from "react";
+import { Button, Arabic, Recorder } from "./ui";
+import { generate } from "../lib/gemini.mjs";
+import {
+  scenes,
+  lesson,
+  splitSpeech,
+  compareWords,
+} from "../lib/oral-training.mjs";
+import { oralCatalog } from "../lib/oral.mjs";
+import { readChunkNotes } from "../lib/chunk-guidance.mjs";
+
+function Check({ data, seed }) {
+  const [picked, choose] = useState("");
+  const [question, right, ...wrong] = data;
+  const options = [...wrong];
+  options.splice(seed % 3, 0, right);
+  return (
+    <div className="stack-sm">
+      <strong>{question}</strong>
+      <div className="row wrap">
+        {options.map((x) => (
+          <Button
+            key={x}
+            className="small"
+            tone={picked === x ? "secondary" : "ghost"}
+            aria-pressed={picked === x}
+            onClick={() => choose(x)}
+          >
+            {x}
+          </Button>
+        ))}
+      </div>
+      <div role="status">
+        {picked &&
+          (picked === right ? "Exact !" : "Réécoute avant de réessayer.")}
+      </div>
+    </div>
   );
-  const hash = Array.from(new Uint8Array(bytes), (x) =>
-    x.toString(16).padStart(2, "0"),
-  ).join("");
-  return {
-    cache: await caches.open("saif-french-audio-v1"),
-    path: "/__audio/" + hash,
-  };
 }
-export function Listening({ apiKey, notes, note, level, shadow, speech }) {
-  const [busy, setBusy] = useState(""),
-    [error, fail] = useState(""),
-    [audio, setAudio] = useState(null);
-  const excerpt = notes.excerpt || sample;
-  useEffect(() => {
-    let active = true;
-    setAudio(null);
-    cacheSlot(excerpt)
-      .then(async ({ cache, path }) => {
-        const hit = await cache.match(path);
-        if (hit) {
-          const blob = await hit.blob();
-          if (active) setAudio({ text: excerpt, blob });
-        }
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [excerpt]);
-  const [url, setUrl] = useState("");
-  useEffect(() => {
-    if (!audio || audio.text !== excerpt) {
-      setUrl("");
-      return;
+function Dictation({ target }) {
+  const [draft, write] = useState(""),
+    [checked, check] = useState(false);
+  return (
+    <div className="stack-sm">
+      <label>
+        Écris ce que tu entends
+        <input
+          value={draft}
+          spellCheck={false}
+          autoComplete="off"
+          onChange={(e) => {
+            write(e.target.value);
+            check(false);
+          }}
+        />
+      </label>
+      <Button
+        tone="secondary"
+        disabled={!draft.trim()}
+        onClick={() => check(true)}
+      >
+        Vérifier ma dictée
+      </Button>
+      {checked && (
+        <p role="status">
+          {compareWords(draft, target)
+            ? "Exact !"
+            : "Compare les mots et les accents avec le modèle."}{" "}
+          <strong>{target}</strong>
+        </p>
+      )}
+    </div>
+  );
+}
+
+const listenSteps = ["Sens", "Détail", "Dictée", "Récit"];
+const shadowSteps = ["Écho", "En décalé", "Comparaison", "Réponse"];
+const listenTips = [
+  "Sans lire, cherche ce que les personnes veulent obtenir.",
+  "Réécoute en ciblant une information précise. Note-la de mémoire.",
+  "Écoute un groupe de mots, écris-le, puis vérifie avant de continuer.",
+  "Cache le texte. Résume la scène en deux phrases, puis réponds à la personne.",
+];
+const shadowTips = [
+  "Écoute le modèle en entier. Pendant la pause, répète en gardant les mêmes groupes de souffle.",
+  "Commence un ou deux mots après la voix, sans attendre la fin. Suis les accents et les pauses. Refais-le sans texte à vitesse normale.",
+  "Avec des écouteurs, lance le micro puis le modèle. Parle juste derrière la voix. Arrête le micro et alterne les deux écoutes.",
+  "Sans lire ni imiter, réponds à la situation en changeant un détail. Fais un deuxième essai plus naturel.",
+];
+const cuesAr = [
+  "استمع أولًا، ثم كرّر أثناء الصمت مع الحفاظ على مواضع الوقف.",
+  "ابدأ بعد كلمة أو كلمتين واستمرّ مع الصوت دون انتظار نهاية الجملة. أخفِ النص في المحاولة التالية.",
+  "شغّل الميكروفون ثم النموذج بسماعات الأذن. قارن تسجيلك بالنموذج وركّز على فرق واحد.",
+  "أجب بكلماتك دون قراءة، وغيّر تفصيلًا ثم أعد المحاولة.",
+];
+function Session({
+  scene,
+  level,
+  speech,
+  apiKey,
+  help,
+  shadow,
+  notes,
+  note,
+  switchTo,
+  sourceId,
+}) {
+  const parts = useMemo(
+    () => splitSpeech(scene.text, level),
+    [scene.text, level],
+  );
+  const posKey = "clip-" + level + "-" + sourceId;
+  const [pos, select] = useState(() =>
+    Math.max(0, Math.min(parts.length - 1, Number(notes[posKey]) || 0)),
+  );
+  const [phase, phaseSet] = useState(0),
+    [speed, setSpeed] = useState(shadow ? 0.8 : 1),
+    [natural, voice] = useState(false);
+  const [script, show] = useState(shadow),
+    [status, tell] = useState(""),
+    [loops, loop] = useState(3);
+  const [focus, choose] = useState("Rythme"),
+    [rated, rate] = useState("");
+  const timer = useRef(null),
+    box = useRef(null),
+    sequence = useRef(0);
+  const line = parts[pos],
+    segment = shadow ? phase !== 3 : phase === 2;
+  const [span, group] = useState(3);
+  const connected = shadow && (phase === 1 || phase === 2);
+  const text = connected
+    ? parts.slice(pos, pos + span).join(" ")
+    : segment
+      ? line
+      : scene.text;
+  const steps = shadow ? shadowSteps : listenSteps;
+  function stop() {
+    sequence.current++;
+    clearTimeout(timer.current);
+    speech.stop();
+    tell("");
+    box.current?.querySelectorAll("audio").forEach((el) => {
+      if (!el.paused) el.pause();
+    });
+  }
+  useEffect(
+    () => () => {
+      sequence.current++;
+      clearTimeout(timer.current);
+      speech.stop();
+    },
+    [speech.stop],
+  );
+  const [take, setTake] = useState("");
+  const [warning, warn] = useState("");
+  const takeId = [pos, span, phase].join("/");
+  const answerKey =
+    (phase ? "detail" : "gist") +
+    (sourceId === "own" ? "" : ":" + level + ":" + sourceId);
+  function play(count, compare = false) {
+    warn("");
+    stop();
+    const turn = sequence.current;
+    function run(n) {
+      if (turn !== sequence.current) return;
+      tell(count > 1 ? "Passage " + n + " / " + count : "");
+      speech.speak(text, {
+        rate: speed,
+        natural,
+        onEnd: () => {
+          if (turn !== sequence.current) return;
+          if (compare) {
+            tell("");
+            const recording = box.current?.querySelector("audio");
+            if (recording) {
+              recording.currentTime = 0;
+              recording
+                .play()
+                .catch(() =>
+                  warn(
+                    "Lance manuellement ton enregistrement avec le lecteur.",
+                  ),
+                );
+            }
+            return;
+          }
+          const echo = shadow && phase === 0;
+          if (echo) tell("À toi · répète à voix haute");
+          if (n === count && !echo) {
+            tell("");
+            return;
+          }
+          timer.current = setTimeout(
+            () => {
+              if (turn !== sequence.current) return;
+              if (n < count) run(n + 1);
+              else tell("");
+            },
+            echo
+              ? Math.max(
+                  1900,
+                  Math.round((500 * line.split(/\s+/).length) / speed) + 650,
+                )
+              : 550,
+          );
+        },
+      });
     }
-    const url = URL.createObjectURL(audio.blob);
-    setUrl(url);
-    return () => URL.revokeObjectURL(url);
-  }, [audio, excerpt]);
-  async function produce(withText) {
-    setBusy(withText ? "Création du texte…" : "Préparation de l’audio…");
+    run(1);
+  }
+  function step(i) {
+    stop();
+    if (i !== phase) setTake("");
+    phaseSet(i);
+    show(shadow && i === 0);
+    rate("");
+    setSpeed(shadow && i === 0 ? 0.8 : 1);
+  }
+  function change(i) {
+    stop();
+    setTake("");
+    select(i);
+    note(posKey, String(i));
+    rate("");
+  }
+  const active = !!speech.playing || (!!status && !speech.error);
+  const ref = scene.checks?.[phase];
+  return (
+    <div
+      ref={box}
+      className="routine-stack oral-session"
+      onPlayCapture={() => {
+        speech.stop();
+        sequence.current++;
+        clearTimeout(timer.current);
+        tell("");
+      }}
+    >
+      <div role="group" aria-label="Étapes" className="oral-steps">
+        {steps.map((label, i) => (
+          <button
+            key={label}
+            aria-pressed={phase === i}
+            onClick={() => step(i)}
+          >
+            <small>0{i + 1}</small>
+            {label}
+          </button>
+        ))}
+      </div>
+      <div className="stack-sm">
+        <p>{(shadow ? shadowTips : listenTips)[phase]}</p>
+        {help && (
+          <Arabic>
+            {shadow
+              ? cuesAr[phase]
+              : [
+                  "حدّد غرض الحوار دون قراءة النص.",
+                  "استمع مجددًا وحدّد معلومة دقيقة.",
+                  "اكتب ما سمعته ثم قارن إجابتك بالنص.",
+                  "لخّص الموقف ثم أجب بأسلوبك دون قراءة.",
+                ][phase]}
+          </Arabic>
+        )}
+      </div>
+      {phase === 3 && <strong className="oral-line">{scene.task}</strong>}
+      {segment && (
+        <div className="routine-heading wrap">
+          <Button
+            className="small"
+            tone="ghost"
+            disabled={!pos}
+            onClick={() => change(pos - 1)}
+          >
+            ← Avant
+          </Button>
+          <strong aria-live="polite">
+            Extrait {pos + 1}
+            {connected && span > 1 && pos + 1 < parts.length
+              ? "–" + Math.min(parts.length, pos + span)
+              : ""}{" "}
+            / {parts.length}
+          </strong>
+          <Button
+            className="small"
+            tone="ghost"
+            disabled={pos === parts.length - 1}
+            onClick={() => change(pos + 1)}
+          >
+            Après →
+          </Button>
+        </div>
+      )}
+      {script && (
+        <div className="oral-line" lang="fr">
+          {text}
+        </div>
+      )}
+      <div className="row wrap">
+        <Button
+          icon={active ? "stop" : "volume"}
+          onClick={() => (active ? stop() : play(1))}
+        >
+          {active
+            ? "Arrêter"
+            : segment
+              ? "Écouter le modèle"
+              : "Écouter la scène"}
+        </Button>
+        <Button tone="ghost" onClick={() => show(!script)}>
+          {script ? "Masquer le texte" : "Afficher le texte"}
+        </Button>
+      </div>
+      <div className="row wrap">
+        <label>
+          Vitesse
+          <select
+            value={speed}
+            onChange={(e) => {
+              stop();
+              setSpeed(+e.target.value);
+            }}
+          >
+            {[0.65, 0.8, 0.9, 1, 1.1].map((v) => (
+              <option key={v} value={v}>
+                {v}×
+              </option>
+            ))}
+          </select>
+        </label>
+        {connected && (
+          <label>
+            Enchaîner
+            <select
+              value={span}
+              onChange={(e) => {
+                stop();
+                group(+e.target.value);
+                setTake("");
+                rate("");
+              }}
+            >
+              <option value={1}>1 extrait</option>
+              <option value={3}>Jusqu’à 3</option>
+              <option value={6}>Jusqu’à 6</option>
+            </select>
+          </label>
+        )}
+        {segment && (
+          <>
+            <label>
+              Passages
+              <select
+                value={loops}
+                onChange={(e) => {
+                  stop();
+                  loop(+e.target.value);
+                }}
+              >
+                {[2, 3, 5].map((v) => (
+                  <option key={v}>{v}</option>
+                ))}
+              </select>
+            </label>
+            <Button
+              tone="secondary"
+              disabled={active}
+              onClick={() => play(loops)}
+            >
+              Boucle ×{loops}
+            </Button>
+          </>
+        )}
+        {apiKey && (
+          <label>
+            Voix
+            <select
+              value={natural ? "gemini" : "device"}
+              onChange={(e) => {
+                stop();
+                voice(e.target.value === "gemini");
+              }}
+            >
+              <option value="device">Appareil</option>
+              <option value="gemini">Gemini · quota</option>
+            </select>
+          </label>
+        )}
+      </div>
+      {speech.error ? (
+        <p role="alert">{speech.error}</p>
+      ) : (
+        <small role="status">
+          {speech.loading ? "Préparation audio…" : status}
+        </small>
+      )}
+      {!shadow &&
+        phase < 2 &&
+        (ref ? (
+          <Check key={phase} data={ref} seed={scene.text.length + phase} />
+        ) : (
+          <label>
+            {phase
+              ? "Quel détail as-tu entendu ?"
+              : "Quelle est l’idée principale ?"}
+            <textarea
+              dir="auto"
+              value={notes[answerKey] || ""}
+              onChange={(e) => note(answerKey, e.target.value)}
+            />
+          </label>
+        ))}
+      {!shadow && phase === 2 && <Dictation key={pos} target={line} />}
+      {(phase === 3 || (shadow && phase === 2)) && (
+        <Recorder
+          key={takeId}
+          limit={60}
+          onRecorded={() => {
+            stop();
+            setTake(takeId);
+          }}
+        />
+      )}
+      {shadow && phase === 2 && take === takeId && (
+        <>
+          <Button
+            tone="secondary"
+            disabled={active}
+            onClick={() => play(1, true)}
+          >
+            Comparer · modèle puis ma voix
+          </Button>
+          {warning && <p role="alert">{warning}</p>}
+        </>
+      )}
+      {shadow && phase === 2 && (
+        <>
+          <label>
+            À comparer
+            <select
+              value={focus}
+              onChange={(e) => {
+                choose(e.target.value);
+                rate("");
+              }}
+            >
+              {["Rythme", "Intonation", "Liaisons", "Voyelles"].map((v) => (
+                <option key={v}>{v}</option>
+              ))}
+            </select>
+          </label>
+          <p>
+            {
+              {
+                Rythme: "Tes pauses tombent-elles au même endroit ?",
+                Intonation:
+                  "La fin de la phrase monte-t-elle ou descend-elle comme le modèle ?",
+                Liaisons: "Entends-tu les mêmes consonnes entre les mots ?",
+                Voyelles: "Compare une syllabe à la fois, surtout u et ou.",
+              }[focus]
+            }
+          </p>
+          <div className="row wrap">
+            {["À retravailler", "Proche du modèle"].map((v) => (
+              <Button
+                key={v}
+                aria-pressed={rated === v}
+                tone={rated === v ? "secondary" : "ghost"}
+                onClick={() => rate(v)}
+              >
+                {v}
+              </Button>
+            ))}
+          </div>
+          {rated && (
+            <p>
+              {rated === "À retravailler"
+                ? "Reprends le passage à 0,8×, puis réenregistre à 1×."
+                : "Essaie maintenant sans le modèle."}
+            </p>
+          )}
+        </>
+      )}
+      {phase < 3 ? (
+        <Button onClick={() => step(phase + 1)}>
+          Continuer · {steps[phase + 1]}
+        </Button>
+      ) : (
+        <Button onClick={() => switchTo(shadow ? "chunks" : "shadow")}>
+          {shadow ? "Passer à Mes chunks" : "Imiter cette scène"}
+        </Button>
+      )}
+    </div>
+  );
+}
+export function Listening({
+  apiKey,
+  level,
+  date,
+  shadow,
+  speech,
+  notes,
+  note,
+  cards,
+  help,
+  switchTo,
+}) {
+  const rows = scenes[level] || scenes.A2;
+  const day = Math.floor(Date.parse(date) / 86400000);
+  const sourceKey = "oralSource" + level;
+  const [draft, write] = useState(notes.excerpt || "");
+  const [busy, wait] = useState(false),
+    [error, fail] = useState("");
+  const valid = useRef(true);
+  useEffect(() => {
+    valid.current = true;
+    return () => {
+      valid.current = false;
+    };
+  }, []);
+  const personal = useMemo(
+    () => cards.filter((c) => !c.suspended && (c.level || "A2") === level),
+    [cards, level],
+  );
+  const sources = rows.map((row, i) => ({ id: "scene" + i, ...lesson(row) }));
+  const collection = oralCatalog(level)[0];
+  const daily = collection[day % collection.length];
+  const task =
+    "Réutilise l’expression dans une situation de ta vie et pose une question.";
+  sources.push({
+    id: "daily",
+    title: "Réplique du jour · " + daily.topic,
+    text: [daily.before, daily.front, daily.after].filter(Boolean).join("\n"),
+    task,
+  });
+  for (const card of personal) {
+    const n = readChunkNotes(card.notes || "");
+    sources.push({
+      id: "card" + card.id,
+      title: "Ma carte · " + card.front.slice(0, 42),
+      text: [n.before, card.front, n.after].filter(Boolean).join("\n"),
+      task,
+    });
+  }
+  if (notes.excerpt?.trim())
+    sources.push({
+      id: "own",
+      title: "Mon texte",
+      text: notes.excerpt.trim(),
+      task: "Résume ce passage et donne ton avis en deux phrases.",
+    });
+  const scene =
+    sources.find((s) => s.id === notes[sourceKey]) ||
+    sources[day % rows.length];
+  function useText(value) {
+    if (!value.trim()) return;
+    speech.stop();
+    write(value);
+    note("excerpt", value);
+    note(sourceKey, "own");
+    note("clip-" + level + "-own", "0");
+  }
+  async function create() {
+    wait(true);
     fail("");
     speech.stop();
     try {
-      let text = excerpt;
-      if (withText) {
-        const r = await generate(apiKey, "passage", {
-          situation: notes.topic,
-          niveau: level,
-          duréeMinimumMinutes: 3,
-        });
-        text = r.passage;
-        if(text.trim().split(/\s+/).length < 500) throw Error("Extrait trop court pour trois minutes. Relancez la génération.");
-        note("excerpt", text);
-        setBusy("Préparation de l’audio…");
-      }
-      const blob = await narrate(apiKey, text);
-      try {
-        const { cache, path } = await cacheSlot(text);
-        await cache.put(path, new Response(blob));
-      } catch {}
-      setAudio({ text, blob });
+      const r = await generate(apiKey, "passage", {
+        situation: notes.topic,
+        niveau: level,
+      });
+      if (valid.current) useText(r.passage);
     } catch (e) {
-      fail(e.message);
+      if (valid.current) fail(e.message);
     } finally {
-      setBusy("");
+      if (valid.current) wait(false);
     }
   }
   return (
-    <div className="routine-stack">
-      <h2>{shadow ? "Imiter mon extrait" : "Mon extrait du jour"}</h2>
-      {!shadow && (
-        <>
-          <p className="caption">Objectif : au moins 3 minutes d’écoute, adaptées à votre niveau.</p>
+    <div className="routine-stack oral-work">
+      <label>
+        Situation · {level}
+        <select
+          disabled={busy}
+          value={scene.id}
+          onChange={(e) => {
+            speech.stop();
+            note(sourceKey, e.target.value);
+          }}
+        >
+          {sources.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.title}
+            </option>
+          ))}
+        </select>
+      </label>
+      <Session
+        key={scene.id + scene.text}
+        {...{
+          scene,
+          level,
+          speech,
+          apiKey,
+          help,
+          shadow,
+          notes,
+          note,
+          switchTo,
+        }}
+        sourceId={scene.id}
+      />
+      <details className="chunk-entry">
+        <summary>Mon texte ou une scène Gemini</summary>
+        <div className="chunk-detail">
+          <label>
+            Mon extrait
+            <textarea
+              disabled={busy}
+              value={draft}
+              maxLength={10000}
+              onChange={(e) => write(e.target.value)}
+            />
+          </label>
+          <Button
+            disabled={busy || !draft.trim()}
+            onClick={() => useText(draft)}
+          >
+            Utiliser cet extrait
+          </Button>
           <label>
             Sujet ou situation
             <textarea
               value={notes.topic || ""}
               maxLength={1500}
               onChange={(e) => note("topic", e.target.value)}
-              placeholder="Par exemple, demander un changement d’horaire au travail"
             />
           </label>
           <Button
-            disabled={!!busy || !notes.topic?.trim()}
-            onClick={() => produce(true)}
-          >
-            Créer le texte et l’audio avec Gemini
-          </Button>
-        </>
-      )}
-      {busy && <p role="status">{busy}</p>}
-      {error && <p role="alert">{error}</p>}
-      {url && (
-        <SpeedAudio
-          key={url}
-          controls
-          src={url}
-          aria-label="Écouter la narration Gemini"
-        />
-      )}
-      <div className="row wrap">
-        {!url && (
-          <Button
-            disabled={!!busy}
             tone="secondary"
-            onClick={() => produce(false)}
+            disabled={busy || !notes.topic?.trim() || !apiKey}
+            onClick={create}
           >
-            Générer l’audio Gemini
+            {busy ? "Création…" : "Créer un dialogue avec Gemini"}
           </Button>
-        )}
-        <Button
-          tone="ghost"
-          onClick={() =>
-            speech.playing
-              ? speech.stop()
-              : speech.speak(excerpt, { rate: shadow ? 0.85 : 1 })
-          }
-        >
-          {speech.playing ? "Arrêter" : "Voix de l’appareil"}
-        </Button>
-      </div>
-      {speech.error && <p role="alert">{speech.error}</p>}
-      <details>
-        <summary>Transcription française</summary>
-        <p style={{ whiteSpace: "pre-line" }}>{excerpt}</p>
-      </details>
-      <details>
-        <summary>Utiliser mon propre texte</summary>
-        <label>
-          Mon extrait
-          <textarea
-            disabled={!!busy}
-            value={notes.excerpt || ""}
-            maxLength={10000}
-            onChange={(e) => note("excerpt", e.target.value)}
-          />
-        </label>
+          {!apiKey && (
+            <small>
+              Configure ta clé Gemini pour créer un dialogue personnalisé.
+            </small>
+          )}
+          {error && <p role="alert">{error}</p>}
+        </div>
       </details>
     </div>
   );

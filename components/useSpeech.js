@@ -57,7 +57,7 @@ export default function useSpeech(apiKey = "") {
     cache.current.clear();
     stop();
   }, [apiKey, stop]);
-  const speak = useCallback((text, { id = text, rate = 1, audioUrl = null, repeat = 1, natural = false, regenerate = false } = {}) => {
+  const speak = useCallback((text, { id = text, rate = 1, audioUrl = null, repeat = 1, onEnd, natural = false, regenerate = false } = {}) => {
     stop(); setError('');
     if (!text?.trim()) return;
     const turn = generation.current;
@@ -66,7 +66,7 @@ export default function useSpeech(apiKey = "") {
     const times = Math.max(1, Math.min(3, repeat));
     function playBuffer(ac, buffer, remaining, playbackRate = 1) {
       if (generation.current !== turn) return;
-      if (!remaining) { source.current = null; setPlaying(null); return; }
+      if (!remaining) { source.current = null; setPlaying(null); onEnd?.(); return; }
       const node = ac.createBufferSource();
       source.current = node;
       node.buffer = buffer;
@@ -119,7 +119,7 @@ export default function useSpeech(apiKey = "") {
       const queue = Array.from({ length: times }, () => units).flat();
       function next(index) {
         if (generation.current !== turn) return;
-        if (index >= queue.length) { setPlaying(null); current.current = null; return; }
+        if (index >= queue.length) { setPlaying(null); current.current = null; onEnd?.(); return; }
         const utterance = new window.SpeechSynthesisUtterance(queue[index]);
         current.current = utterance;
         utterance.lang = voice.lang;

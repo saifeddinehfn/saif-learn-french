@@ -1,137 +1,125 @@
 "use client";
-import { useRef, useState } from "react";
-import { Arabic, Button, IconButton, Pill } from "./ui";
-import RuleLab from "./RuleLab";
-import { lessons, stages } from "../lib/grammar.mjs";
-
-function Example({ text, speech }) {
-  const playing = speech.playing === text;
-  return (
-    <div className="grammar-example row">
-      <strong>{text}</strong>
-      <IconButton
-        name={playing ? "pause" : "volume"}
-        label={playing ? "Arrêter le son" : "Écouter « " + text + " »"}
-        onClick={() => playing ? speech.stop() : speech.speak(text, { rate: 0.9 })}
-      />
-    </div>
-  );
-}
-
-const milestones = {
-  A1: ["Entrer en conversation", "Construis une phrase simple, puis transforme-la en question et en négation.",
-    "Présente-toi en 30 secondes, commande quelque chose et demande le prix sans lire."],
-  A2: ["Gérer le quotidien", "Passe du présent au passé composé. Remplace les noms répétés par des pronoms et relie cause et résultat.",
-    "Raconte ta journée en une minute, explique un contretemps et propose une autre heure."],
-  B1: ["Improviser", "Installe le décor à l’imparfait, raconte l’événement, puis propose une solution avec si.",
-    "Pendant deux minutes, raconte un voyage perturbé. Réponds à deux questions imprévues et négocie une solution."],
-  B2: ["Défendre une idée", "Construis un argument, illustre-le et concède un point avec bien que. Compare ensuite les conséquences de deux options.",
-    "Défends une mesure en trois minutes. Réponds à une objection et formule un compromis précis."],
-  C1: ["Nuancer et synthétiser", "Compare deux témoignages. Distingue les faits des hypothèses, reformule une divergence et ajuste ton registre.",
-    "Résume deux avis opposés en cinq minutes sans notes. Défends ta position, réponds à une interruption et conclus en nommant une limite."],
-  C2: ["Pour aller plus loin", "Travaille les sous-entendus, les concessions complexes et les effets de style.",
-    "Reprends le même débat devant deux publics différents en adaptant ton ton et tes formulations."],
+const rules = {
+  A1: [
+    "La phrase simple · sujet, verbe, complément",
+    "Les pronoms sujets et le choix entre tu et vous",
+    "Être et avoir au présent",
+    "Le présent des verbes en -er",
+    "Aller, faire, venir et prendre",
+    "Pouvoir, vouloir et devoir + infinitif",
+    "Les articles définis et indéfinis",
+    "Les partitifs et les quantités",
+    "Le genre et le pluriel des noms",
+    "L’accord et la place des adjectifs",
+    "Les possessifs et les démonstratifs",
+    "C’est, il est et il y a",
+    "À, de et les articles contractés",
+    "Les prépositions de lieu et de destination",
+    "La négation avec ne… pas",
+    "L’interrogation par intonation et avec est-ce que",
+    "Qui, quoi, où, quand, comment, pourquoi et combien",
+    "Le futur proche",
+  ],
+  A2: [
+    "On pour nous",
+    "Les pronoms toniques",
+    "Les verbes pronominaux",
+    "Les verbes en -ir et -re au présent",
+    "Savoir et connaître",
+    "L’impératif affirmatif et négatif",
+    "Le passé récent et le présent progressif",
+    "Le passé composé avec avoir et être",
+    "Les participes passés irréguliers",
+    "L’imparfait de description et d’habitude",
+    "Les pronoms COD et COI",
+    "Les pronoms y et en",
+    "Ne… plus, ne… jamais et ne… rien",
+    "Les adverbes de fréquence",
+    "Depuis, pendant, dans et il y a",
+    "Le comparatif et le superlatif",
+    "La cause et la conséquence · parce que, donc, alors",
+    "Le conditionnel de politesse",
+  ],
+  B1: [
+    "L’alternance imparfait et passé composé",
+    "Le plus-que-parfait",
+    "Le futur simple et les propositions de temps",
+    "Le conditionnel présent",
+    "Les hypothèses avec si + présent ou imparfait",
+    "Les relatives avec qui, que, où et dont",
+    "Les doubles pronoms compléments",
+    "La place des pronoms à l’impératif et à l’infinitif",
+    "Les verbes suivis de à ou de",
+    "Les questions indirectes",
+    "Le discours rapporté au présent",
+    "Le subjonctif de nécessité et de volonté",
+    "Le gérondif",
+    "Le but avec pour et pour que",
+    "La restriction avec ne… que",
+    "Les connecteurs du récit et de l’opinion",
+  ],
+  B2: [
+    "Le futur antérieur",
+    "Le conditionnel passé et le regret",
+    "Si + plus-que-parfait et l’irréel du passé",
+    "Le subjonctif du doute et des émotions",
+    "Le subjonctif passé",
+    "L’opposition et la concession · alors que, même si, bien que",
+    "La condition · à condition que, à moins que",
+    "La concordance des temps au discours indirect",
+    "Ce qui, ce que et ce dont",
+    "Les relatifs composés",
+    "La mise en relief avec c’est… qui et c’est… que",
+    "La dislocation à gauche et à droite",
+    "La voix passive et le causatif faire + infinitif",
+    "Les articulateurs de l’argumentation",
+  ],
+  C1: [
+    "Les hypothèses mixtes",
+    "Le conditionnel de réserve et d’information non confirmée",
+    "Les nuances de certitude et la modalisation",
+    "L’indicatif et le subjonctif dans les relatives",
+    "L’antériorité avec l’infinitif passé",
+    "Le pronom neutre le et la reprise d’une proposition",
+    "Les constructions impersonnelles",
+    "La concession avec avoir beau et encore que",
+    "La distinction entre but et conséquence avec de sorte que",
+    "Les marqueurs de reformulation et de rectification",
+    "Les incises et les reprises dans le débat",
+    "L’ellipse dans la conversation",
+  ],
+  C2: [
+    "La portée de la négation et de la restriction",
+    "Le ne explétif",
+    "Les concessions complexes · quoique, quoi que, quel que",
+    "L’inversion après encore faut-il et toujours est-il",
+    "Les nuances de cause · non que, sous prétexte que",
+    "Les subordonnées hypothétiques sans si",
+    "La polyphonie et les marques de distanciation",
+    "Les valeurs modales des temps du passé",
+    "La focalisation et les constructions pseudo-clivées",
+    "Les sous-entendus et l’ironie par l’intonation",
+    "Les variations syntaxiques selon le registre oral",
+  ],
 };
-
-function Roadmap({ done, show }) {
-  const panel = useRef(null);
-  return <details ref={panel} className="chunk-entry">
-    <summary>Feuille de route orale · A1 → C1</summary>
-    <div className="chunk-detail">
-      <p>Commence à A1 ou teste directement ton niveau. Chaque jour, écoute 15 min, imite 10 min, réponds aux situations de Mes chunks 5 min, puis travaille une règle 10 min.</p>
-      <p>Réutilise la règle dans deux phrases de ta vie. Réécoute ton enregistrement le lendemain. Passe à la suite quand tu réussis la mission sans texte sur deux sujets différents.</p>
-      {stages.map(({level, lessons: items}) => {
-        const [goal, method, challenge] = milestones[level];
-        const pending = items.filter(x => !done.has(x.id));
-        const first = lessons.indexOf(items[0]) + 1;
-        return <details key={level} className="chunk-entry">
-          <summary><span><small>{level} · Règles {first} à {first + items.length - 1} · {items.length - pending.length}/{items.length} réussies</small>
-            <strong>{goal}</strong></span></summary>
-          <div className="chunk-detail">
-            <p>{method}</p>
-            <strong>Mission sans notes</strong>
-            <p>{challenge}</p>
-            <Button tone="secondary" onClick={() => {
-              panel.current.open = false;
-              show(pending[0] || items[0]);
-            }}>{pending.length === items.length ? "Commencer" : pending.length ? "Continuer" : "Revoir"} {level}</Button>
-          </div>
-        </details>;
-      })}
-    </div>
-  </details>;
-}
-
-export default function Grammar({ daily, done, onComplete, speech, help, apiKey, settings }) {
-  const [language, setLanguage] = useState(null);
-  const arabic = language ?? help;
-  const heading = useRef(null);
-  const [picked, pick] = useState(null);
-  const lesson = picked || daily.lesson;
-  const today = lesson.id === daily.lesson.id;
-  const number = lessons.indexOf(lesson) + 1;
-  const solved = lessons.filter(item => done.has(item.id)).length;
-  function show(item) {
-    speech.stop();
-    pick(item);
-    heading.current?.scrollIntoView?.({ block: "start" });
-  }
+export default function Grammar() {
   return (
-    <article ref={heading} className="panel routine-stack grammar" aria-label="Les règles de français">
-      <div className="routine-heading wrap">
-        <div className="eyebrow">{today ? daily.review ? "Révision du jour" : "Règle du jour" : "Mon parcours"} · {lesson.level}</div>
-        <Pill>{number} / {lessons.length}</Pill>
-      </div>
-      <Roadmap done={done} show={show} />
-      <h2 aria-live="polite">{lesson.title}</h2>
-      <div className="stack-sm">
-        <div className="row wrap"><strong>Comprendre la règle</strong>
-          <Button tone={arabic?"secondary":"ghost"} className="small" aria-pressed={arabic} onClick={()=>setLanguage(!arabic)}>الشرح بالعربية الفصحى</Button></div>
-        <p>{lesson.rule}</p>
-        {arabic && <Arabic>{lesson.ar}</Arabic>}
-        <Example text={lesson.example} speech={speech} />
-        {arabic && <details className="chunk-entry">
-          <summary lang="ar" dir="rtl">مثال محلول خطوة بخطوة</summary>
-          <div className="chunk-detail">
-            <Example text={lesson.question.replace("___",lesson.answer)} speech={speech} />
-            <Arabic>{lesson.whyAr}</Arabic>
-          </div>
-        </details>}
-        {speech.error && <small role="alert">{speech.error}</small>}
-      </div>
-      <RuleLab help={arabic} apiKey={apiKey} settings={settings} Example={Example} key={lesson.id} lesson={lesson} speech={speech} onComplete={onComplete} />
-      <div className="grammar-speak">
-        <h3>À toi de parler</h3>
-        <p>{lesson.practice}</p>
-      </div>
-      <div className="stack-sm">
-        <div className="routine-heading wrap">
-          <strong>Mon parcours · A1 à C2</strong>
-          <small>{solved} / {lessons.length} leçons réussies</small>
-        </div>
-        <small className="caption">Un défi réussi valide la leçon. Une nouvelle règle chaque jour où tu ouvres cet atelier. Tu peux aussi avancer à ton rythme.</small>
-        <progress aria-label="Leçons réussies" max={lessons.length} value={solved} />
-        <label>Choisir une règle
-          <select value={lesson.id} onChange={e => show(lessons.find(item => item.id === e.target.value))}>
-            {stages.map(stage => (
-              <optgroup key={stage.level} label={stage.level + " · " + stage.goal}>
-                {stage.lessons.map((item, i) => (
-                  <option value={item.id} key={item.id}>
-                    {done.has(item.id) ? "✓ " : ""}{stage.level} · {i+1}. {item.title}
-                  </option>
-                ))}
-              </optgroup>
+    <section
+      className="panel routine-stack grammar"
+      aria-label="Grammaire pour parler"
+    >
+      {Object.entries(rules).map(([level, titles]) => (
+        <details key={level} className="chunk-entry" open={level === "A1"}>
+          <summary>
+            {level} · {titles.length} règles
+          </summary>
+          <ol>
+            {titles.map((t) => (
+              <li key={t}>{t}</li>
             ))}
-          </select>
-        </label>
-        <div className="row wrap">
-          <Button className="small" tone="ghost" disabled={number === 1}
-            onClick={() => show(lessons[number - 2])}>Précédente</Button>
-          <Button className="small" tone="secondary" disabled={number === lessons.length}
-            onClick={() => show(lessons[number])}>Suivante</Button>
-          {!today && <button className="text-button" onClick={() => show(null)}>Règle du jour</button>}
-        </div>
-      </div>
-    </article>
+          </ol>
+        </details>
+      ))}
+    </section>
   );
 }

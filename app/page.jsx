@@ -1,6 +1,6 @@
 "use client";
 import { readDeviceKey, saveDeviceKey } from "../lib/device-key.mjs";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Arabic,
   Button,
@@ -8,7 +8,6 @@ import {
   IconButton,
   Pill,
   ProgressRing,
-  Recorder,
 } from "../components/ui";
 import ChunkReview from "../components/ChunkReview";
 import ChunkModels, { ChunkAudio, ChunkGuidance } from "../components/ChunkModels";
@@ -17,7 +16,6 @@ import GeminiSettings from "../components/GeminiSettings";
 import { Listening } from "../components/Listening";
 import Notebook from "../components/Notebook";
 import Grammar from "../components/Grammar";
-import { completedRules, dailyRule, recordRule, visitGrammar } from "../lib/grammar.mjs";
 import useSpeech from "../components/useSpeech";
 import {
   dayKey,
@@ -64,20 +62,6 @@ function Brand() {
         </div>
       </div>
     </a>
-  );
-}
-function Field({ label, value, onChange, hint }) {
-  return (
-    <label>
-      {label}
-      <textarea
-        dir="auto"
-        value={value || ""}
-        placeholder={hint}
-        maxLength={10000}
-        onChange={(e) => onChange(e.target.value)}
-      />
-    </label>
   );
 }
 function ChunkImport({ cards, onImport, level }) {
@@ -160,7 +144,6 @@ function Workspace({ session, changeAccount }) {
   const [apiKey, setKey] = useState(""),
     [settings, showSettings] = useState(false);
   const speech = useSpeech(apiKey);
-  const done = useMemo(() => completedRules(state.days), [state.days]);
   useEffect(() => {
     let mounted = true;
     async function loadKey() {
@@ -185,10 +168,6 @@ function Workspace({ session, changeAccount }) {
     if (state?.clock && state.clock.end <= now) set((s) => pause(s, now));
   }, [state?.clock, now]);
   const date = dayKey(now);
-  const daily = useMemo(() => dailyRule(state.days, date), [state.days, date]);
-  useEffect(() => {
-    if (tab === "practice" && id === "grammar") set(s => visitGrammar(s, date));
-  }, [tab, id, date]);
   if (!state)
     return (
       <main className="loading">
@@ -280,14 +259,6 @@ function Workspace({ session, changeAccount }) {
     notify("Chunk enregistré.");
   }
   const add = () => edit({});
-  const field = (name, label, hint) => (
-    <Field
-      label={label}
-      value={notes[name]}
-      hint={hint}
-      onChange={(v) => note(name, v)}
-    />
-  );
   const chunkLevel = state.level || "A2";
   const levelCards = state.cards.filter(card => (card.level || "A2") === chunkLevel);
   const savedCards = onlyCurrent ? levelCards : state.cards;
@@ -404,10 +375,9 @@ function Workspace({ session, changeAccount }) {
               <button className="panel daily-rule" onClick={() => go("practice", "grammar")}>
                 <span className="routine-icon"><Icon name="book" /></span>
                 <span>
-                  <span className="eyebrow">{daily.review ? "Révision du jour" : "Règle du jour"} · {daily.lesson.level}</span>
-                  <strong>{daily.lesson.title}</strong>
+                  <span className="eyebrow">A1 → C2</span>
+                  <strong>Les règles pour parler</strong>
                 </span>
-                {done.has(daily.lesson.id) && <Pill>✓</Pill>}
                 <Icon name="chevron" size={18} />
               </button>
               <section className="panel">
@@ -449,10 +419,7 @@ function Workspace({ session, changeAccount }) {
                   ))}
                 </select>
               </label>}
-              {id === "grammar" && (
-                <Grammar apiKey={apiKey} settings={() => showSettings(true)} key={date} daily={daily} done={done} speech={speech} help={state.help}
-                  onComplete={ruleId => set(s => recordRule(s, date, ruleId))} />
-              )}
+              {id === "grammar" && <Grammar />}
               <section className="panel routine-stack">
                 <div className="routine-heading">
                   <strong className="routine-clock" role="timer">
@@ -500,8 +467,8 @@ function Workspace({ session, changeAccount }) {
                     Ajuster la durée
                   </Button>
                 </form>
-                <p>{step.guide}</p>
-                {state.help && <Arabic>{step.ar}</Arabic>}
+                {id !== "grammar" && <><p>{step.guide}</p>
+                {state.help && <Arabic>{step.ar}</Arabic>}</>}
                 {state.clock && !running && (
                   <p className="caption">
                     En cours ·{" "}
@@ -535,18 +502,14 @@ function Workspace({ session, changeAccount }) {
                       level={state.level || "A2"}
                       notes={notes}
                       note={note}
+                      key={date+chunkLevel}
+                      date={date}
+                      cards={state.cards}
+                      help={state.help}
+                      switchTo={target=>{if(running)set(s=>pause(s,Date.now()));go("practice",target)}}
                       shadow={id === "shadow"}
                       speech={speech}
                     />
-                    {id === "shadow" ? (
-                      <Recorder />
-                    ) : (
-                      field(
-                        "gist",
-                        "L’idée que j’ai comprise",
-                        "De quoi parle cet extrait ?",
-                      )
-                    )}
                   </>
                 )}
                 {id === "chunks" && (

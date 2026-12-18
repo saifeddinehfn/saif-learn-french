@@ -2,19 +2,26 @@
 
 Quatre ateliers composent la routine de 40 minutes. Écoute compréhensible, Shadowing, Mes chunks et Règles de français ont chacun un minuteur réglable de 1 à 240 minutes.
 
-## Règles de français
+## Écoute et shadowing
 
-Le nouveau parcours oral contient 120 leçons originales de A1 à C2. Chaque leçon comporte une explication en français, une aide en arabe standard moderne, un exemple résolu et trois défis (choix, reconstruction, dictée). Le premier défi réussi valide la leçon. Les étoiles indiquent les défis réussis pendant la visite. Les liens thématiques renvoient au [répertoire des exercices de FrançaisFacile](https://www.francaisfacile.com/exercices/). Les identifiants oral2 séparent ce parcours des anciennes réussites conservées dans le journal.
+Choisir une des 18 scènes, la réplique du jour, une carte du niveau ou un texte personnel. Les scènes proposent une question générale et une question de détail. Enchaîner avec la dictée, le récit libre et l’imitation sur le même extrait. Le niveau, la date et la source déterminent la position de reprise dans le journal.
 
-Les leçons fonctionnent sans clé. Le tutorat facultatif envoie à Gemini la question, le contenu de la leçon, la tentative et les six derniers échanges au maximum. La conversation se termine au changement de leçon.
+La voix de l’appareil est proposée par défaut. La voix Gemini et la création de dialogues consomment le quota de la clé personnelle. Pour comparer sa voix au modèle, utiliser des écouteurs, lancer le micro et le modèle puis arrêter le micro. Télécharger la prise avant de changer de passage pour la conserver. La comparaison est une autoévaluation.
+
+Repères pédagogiques et fonctionnels
+
+- [British Council · écoute progressive](https://www.teachingenglish.org.uk/professional-development/teachers/planning-lessons-and-courses/framework-planning-listening-skills)
+- [Hamada · techniques de shadowing](https://doi.org/10.1177/00336882221087508)
+- [Speechling · comparaison des voix](https://speechling.com/pricing)
+- [Language Reactor · répétition et pauses](https://dev.languagereactor.com/help/basic)
+
+## Règles pour parler
+
+L’index A1 à C2 présente uniquement les intitulés. Le classement propose un ordre de travail pour la conversation. L’historique des anciennes leçons reste intact.
 
 ## Écriture
 
 Ce cahier indépendant du minuteur garde les pages et les corrections dans le stockage local du navigateur. Chaque page possède deux brouillons distincts pour le clavier et le stylet. La correction manuelle ou automatique utilise la clé personnelle Gemini. Seul le brouillon actif est envoyé, sous forme de texte ou d’image PNG. La correction automatique est désactivée à l’ouverture et attend 1,6 seconde de pause au clavier ou 2,8 secondes au stylet. Vérifier la transcription avant de retenir la correction.
-
-## Calendrier des règles
-
-La première ouverture de l’atelier dans la journée fixe la règle du jour. Le calendrier suit l’heure de Casablanca. Les jours sans ouverture ne font pas avancer le parcours. Après la dernière leçon, les révisions reprennent au début. Toutes les leçons restent accessibles. Le journal partagé conserve la règle du jour et les identifiants des exercices réussis avec les autres données de la journée. Les livres et l’historique de l’ancien atelier oral sont conservés.
 
 ## Développement
 
@@ -22,11 +29,10 @@ Avec Node 22.14 ou supérieur, exécuter `npm ci`, `npm test`, `npm run test:ui`
 
 ## Chunks et modèles
 
-Dans Mes chunks, le niveau de travail sélectionne exactement un niveau pour le catalogue, les révisions et les cartes enregistrées. Les 4 000 exemples (800 par niveau de A1 à C1) se travaillent aussi sous forme de 424 modèles. Les deux vues partagent les mêmes exemples. Les fiches C2 existantes restent hors de ce décompte.
+Dans Mes chunks, le niveau de travail filtre le catalogue. Les révisions regroupent les cartes enregistrées de tous les niveaux. Les 4 000 exemples (800 par niveau de A1 à C1) se travaillent aussi sous forme de 424 modèles. Les deux vues partagent les mêmes exemples. Les fiches C2 existantes restent hors de ce décompte.
 
 Chaque bloc dans `lib/oral-*.mjs` associe une situation à des compléments et à des intentions de communication. La consigne et le complément servent de déclencheurs dans « Réflexe oral ». La réponse reste cachée pendant l’essai. Le parcours fait un tour complet sans répétition tant que les filtres ne changent pas. Les tests vérifient les textes normalisés et les couples intention–complément. Des constructions grammaticales reviennent volontairement dans plusieurs contextes. Les niveaux sont des repères pédagogiques.
 
-Dans Règles, la feuille de route propose une mission orale par étape et reprend au premier exercice non réussi du niveau choisi. Les missions sont des autoévaluations. Elles ne constituent pas une certification.
 
 Repères pour les objectifs de communication et de progression
 
