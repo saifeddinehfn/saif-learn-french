@@ -57,7 +57,7 @@ export default function useSpeech(apiKey = "") {
     cache.current.clear();
     stop();
   }, [apiKey, stop]);
-  const speak = useCallback((text, { id = text, rate = 1, audioUrl = null, repeat = 1, onEnd, natural = false, regenerate = false } = {}) => {
+  const speak = useCallback((text, { id = text, rate = 1, audioUrl = null, repeat = 1, onEnd, turns, natural = false, regenerate = false } = {}) => {
     stop(); setError('');
     if (!text?.trim()) return;
     const turn = generation.current;
@@ -145,17 +145,18 @@ export default function useSpeech(apiKey = "") {
         // Start audio while the browser still has the user's click, before the network request.
         const ac = context.current ||= new (window.AudioContext || window.webkitAudioContext)();
         const resume = ac.resume();
-        const phrase = text.trim();
+        const phrase = turns ? "scene-v1:"+JSON.stringify(turns) : text.trim();
         const [, cached] = await Promise.all([
           resume,
           regenerate ? null : cache.current.get(phrase) || localRecording(phrase).catch(() => null),
         ]);
         if (generation.current !== turn) return;
         if (!cached && !apiKey) return deviceVoice();
-        const blob = cached || await narrate(apiKey, phrase, { conversational: true, signal: controller.signal });
+        const blob = cached || await narrate(apiKey, text.trim(), { turns, conversational: true, signal: controller.signal });
         if (generation.current !== turn) return;
         const buffer = await ac.decodeAudioData(await blob.arrayBuffer());
         if (generation.current !== turn) return;
+        if (turns && !cached && !regenerate) void localRecording(phrase,blob).catch(()=>{});
         if (regenerate) {
           try {
             await localRecording(phrase, blob);
@@ -165,7 +166,7 @@ export default function useSpeech(apiKey = "") {
           if (generation.current !== turn) return;
           cache.current.delete(phrase);
         }
-        if (!cache.current.has(phrase) && blob.size <= 1_000_000) {
+        if (!cache.current.has(phrase) && blob.size <= (turns ? 6_000_000 : 1_000_000)) {
           if (cache.current.size >= 12) cache.current.delete(cache.current.keys().next().value);
           cache.current.set(phrase, blob);
         }
@@ -173,7 +174,9 @@ export default function useSpeech(apiKey = "") {
       } catch (err) {
         controller.abort();
         if (generation.current !== turn) return;
-        if (regenerate) {
+        if (turns) {
+          setPlaying(null); setError((err.message || "Audio non disponible.")+" Choisis la voix de l’appareil ou réessaie Gemini.");
+        } else if (regenerate) {
           setPlaying(null);
           setError(err.message || "Impossible de générer la prononciation.");
         } else deviceVoice();

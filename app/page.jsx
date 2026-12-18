@@ -498,6 +498,7 @@ function Workspace({ session, changeAccount }) {
                 {["input", "shadow"].includes(id) && (
                   <>
                     <Listening
+                      settings={() => showSettings(true)}
                       apiKey={apiKey}
                       level={state.level || "A2"}
                       notes={notes}

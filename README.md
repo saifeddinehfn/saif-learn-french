@@ -6,7 +6,7 @@ Quatre ateliers composent la routine de 40 minutes. Écoute compréhensible, Sha
 
 Choisir une des 18 scènes, la réplique du jour, une carte du niveau ou un texte personnel. Les scènes proposent une question générale et une question de détail. Enchaîner avec la dictée, le récit libre et l’imitation sur le même extrait. Le niveau, la date et la source déterminent la position de reprise dans le journal.
 
-La voix de l’appareil est proposée par défaut. La voix Gemini et la création de dialogues consomment le quota de la clé personnelle. Pour comparer sa voix au modèle, utiliser des écouteurs, lancer le micro et le modèle puis arrêter le micro. Télécharger la prise avant de changer de passage pour la conserver. La comparaison est une autoévaluation.
+Avec une clé configurée, Gemini est proposé par défaut. Chaque dialogue utilise Kore et Puck, y compris pour les extraits isolés. Pour les textes personnels, utiliser des noms suivis de deux-points ou choisir Dialogue avec une réplique par ligne. Les audios sont mis en cache sur l’appareil lorsque le navigateur le permet. La voix Gemini et la création de dialogues consomment le quota de la clé personnelle. Pour comparer sa voix au modèle, utiliser des écouteurs, lancer le micro et le modèle puis arrêter le micro. Télécharger la prise avant de changer de passage pour la conserver. La comparaison est une autoévaluation.
 
 Repères pédagogiques et fonctionnels
 

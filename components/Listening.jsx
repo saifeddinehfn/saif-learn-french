@@ -1,13 +1,9 @@
 "use client";
+import { conversation, voiceClips, clipTurns } from "../lib/scene-voices.mjs";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { Button, Arabic, Recorder } from "./ui";
 import { generate } from "../lib/gemini.mjs";
-import {
-  scenes,
-  lesson,
-  splitSpeech,
-  compareWords,
-} from "../lib/oral-training.mjs";
+import { scenes, lesson, compareWords } from "../lib/oral-training.mjs";
 import { oralCatalog } from "../lib/oral.mjs";
 import { readChunkNotes } from "../lib/chunk-guidance.mjs";
 
@@ -107,17 +103,20 @@ function Session({
   switchTo,
   sourceId,
 }) {
-  const parts = useMemo(
-    () => splitSpeech(scene.text, level),
-    [scene.text, level],
+  const turns = useMemo(
+    () => conversation(scene.text, scene.mode),
+    [scene.text, scene.mode],
   );
+  const clips = useMemo(() => voiceClips(turns, level), [turns, level]);
+  const parts = clips.map((c) => c.text);
   const posKey = "clip-" + level + "-" + sourceId;
   const [pos, select] = useState(() =>
     Math.max(0, Math.min(parts.length - 1, Number(notes[posKey]) || 0)),
   );
   const [phase, phaseSet] = useState(0),
     [speed, setSpeed] = useState(shadow ? 0.8 : 1),
-    [natural, voice] = useState(false);
+    [preference, voice] = useState("gemini");
+  const natural = !!apiKey && preference === "gemini";
   const [script, show] = useState(shadow),
     [status, tell] = useState(""),
     [loops, loop] = useState(3);
@@ -130,11 +129,10 @@ function Session({
     segment = shadow ? phase !== 3 : phase === 2;
   const [span, group] = useState(3);
   const connected = shadow && (phase === 1 || phase === 2);
-  const text = connected
-    ? parts.slice(pos, pos + span).join(" ")
-    : segment
-      ? line
-      : scene.text;
+  const spoken = segment ? clipTurns(clips, pos, connected ? span : 1) : turns;
+  const text = spoken.map((t) => t.text).join("\n");
+  const two = new Set(spoken.map((t) => t.role)).size > 1;
+  const [heard, remember] = useState("");
   const steps = shadow ? shadowSteps : listenSteps;
   function stop() {
     sequence.current++;
@@ -169,6 +167,7 @@ function Session({
       speech.speak(text, {
         rate: speed,
         natural,
+        turns: natural ? spoken : undefined,
         onEnd: () => {
           if (turn !== sequence.current) return;
           if (compare) {
@@ -186,6 +185,7 @@ function Session({
             }
             return;
           }
+          if (natural) remember(text);
           const echo = shadow && phase === 0;
           if (echo) tell("À toi · répète à voix haute");
           if (n === count && !echo) {
@@ -293,6 +293,15 @@ function Session({
           </Button>
         </div>
       )}
+      <small className="caption">
+        {natural
+          ? two
+            ? "Gemini · Dialogue à deux voix · Kore et Puck"
+            : "Gemini · Une voix · " + (spoken[0]?.role ? "Puck" : "Kore")
+          : apiKey
+            ? "Voix de l’appareil"
+            : "Voix de l’appareil · Ajoute ta clé dans Gemini pour les voix naturelles."}
+      </small>
       {script && (
         <div className="oral-line" lang="fr">
           {text}
@@ -305,9 +314,13 @@ function Session({
         >
           {active
             ? "Arrêter"
-            : segment
-              ? "Écouter le modèle"
-              : "Écouter la scène"}
+            : natural && heard === text
+              ? "Réécouter"
+              : natural
+                ? "Générer et écouter"
+                : segment
+                  ? "Écouter le modèle"
+                  : "Écouter la scène"}
         </Button>
         <Button tone="ghost" onClick={() => show(!script)}>
           {script ? "Masquer le texte" : "Afficher le texte"}
@@ -380,7 +393,7 @@ function Session({
               value={natural ? "gemini" : "device"}
               onChange={(e) => {
                 stop();
-                voice(e.target.value === "gemini");
+                voice(e.target.value);
               }}
             >
               <option value="device">Appareil</option>
@@ -496,6 +509,7 @@ function Session({
   );
 }
 export function Listening({
+  settings,
   apiKey,
   level,
   date,
@@ -511,6 +525,7 @@ export function Listening({
   const day = Math.floor(Date.parse(date) / 86400000);
   const sourceKey = "oralSource" + level;
   const [draft, write] = useState(notes.excerpt || "");
+  const [mode, setMode] = useState(notes.voiceMode || "auto");
   const [busy, wait] = useState(false),
     [error, fail] = useState("");
   const valid = useRef(true);
@@ -548,16 +563,27 @@ export function Listening({
     sources.push({
       id: "own",
       title: "Mon texte",
+      mode: notes.voiceMode || "auto",
       text: notes.excerpt.trim(),
       task: "Résume ce passage et donne ton avis en deux phrases.",
     });
   const scene =
     sources.find((s) => s.id === notes[sourceKey]) ||
     sources[day % rows.length];
-  function useText(value) {
+  function useText(value, format = mode) {
     if (!value.trim()) return;
+    if (
+      format === "dialogue" &&
+      value.split(/\r?\n/).filter((s) => s.trim()).length < 2
+    ) {
+      fail("Pour deux voix, mets chaque réplique sur une ligne distincte.");
+      return;
+    }
+    fail("");
     speech.stop();
     write(value);
+    setMode(format);
+    note("voiceMode", format);
     note("excerpt", value);
     note(sourceKey, "own");
     note("clip-" + level + "-own", "0");
@@ -571,7 +597,7 @@ export function Listening({
         situation: notes.topic,
         niveau: level,
       });
-      if (valid.current) useText(r.passage);
+      if (valid.current) useText(r.passage, "dialogue");
     } catch (e) {
       if (valid.current) fail(e.message);
     } finally {
@@ -597,10 +623,15 @@ export function Listening({
           ))}
         </select>
       </label>
+      {!apiKey && (
+        <Button tone="secondary" onClick={settings}>
+          Configurer les voix Gemini
+        </Button>
+      )}
       <Session
-        key={scene.id + scene.text}
+        key={scene.id + scene.text + scene.mode}
         {...{
-          scene,
+          scene: { mode: "dialogue", ...scene },
           level,
           speech,
           apiKey,
@@ -624,6 +655,19 @@ export function Listening({
               onChange={(e) => write(e.target.value)}
             />
           </label>
+          <label>
+            Type du texte
+            <select value={mode} onChange={(e) => setMode(e.target.value)}>
+              <option value="auto">Détection automatique</option>
+              <option value="dialogue">Dialogue · deux voix</option>
+              <option value="solo">Narration · une voix</option>
+            </select>
+          </label>
+          <small>
+            Dialogue : une réplique par ligne. Pour la détection automatique,
+            commence chaque ligne par un tiret ou par le prénom suivi de
+            deux-points.
+          </small>
           <Button
             disabled={busy || !draft.trim()}
             onClick={() => useText(draft)}

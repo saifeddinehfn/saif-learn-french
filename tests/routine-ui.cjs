@@ -250,7 +250,12 @@ async function run() {
     assert.equal(document.querySelectorAll(".grammar button,.grammar textarea").length,0);
     assert.match(document.querySelector(".grammar").textContent,/Le futur proche/);
     await clickReview("Écoute");
-    await find("Écouter la scène");
+    const beforeScene=audioRequests.length;
+    await clickReview("Générer et écouter");
+    await find("Réécouter");
+    assert.match(document.querySelector(".oral-session").textContent,/Dialogue à deux voix/);
+    await clickReview("Réécouter");
+    assert.equal(audioRequests.length,beforeScene+1);
     assert.equal(document.querySelector(".oral-line"),null);
     await clickReview("Afficher le texte");
     assert.ok(document.querySelector(".oral-line").textContent.length>20);
@@ -267,6 +272,10 @@ async function run() {
     await clickReview("Continuer · Récit");
     await clickReview("Imiter cette scène");
     assert.equal(document.querySelector(".oral-line").textContent,clip);
+    const voice=document.querySelector('.oral-session option[value="device"]').parentElement;
+    voice.value="device";
+    voice.dispatchEvent(new window.Event("change",{bubbles:true}));
+    await find("Écouter le modèle");
     const heard=[];
     window.speechSynthesis={getVoices:()=>[{lang:"fr-FR",voiceURI:"test"}],cancel(){},speak(u){heard.push(u.text);queueMicrotask(()=>u.onend())}};
     window.SpeechSynthesisUtterance=class {constructor(text){this.text=text}};
