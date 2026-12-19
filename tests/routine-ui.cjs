@@ -47,9 +47,9 @@ async function run() {
           const result = {
             translationAr: "عدت إلى المنزل للتوّ.", meaningAr: "تؤكد أن عودتك حدثت قبل لحظات.", usageAr: "للحديث عن عودة حديثة.", howAr: "استعمل المصدر.",
             timeAr: "الماضي القريب · passé récent", beforeFr: "Tu es chez toi ?", afterFr: "Repose-toi !",
-            patternFr: "Je viens de [infinitif].", partsDarija: "Je هو الفاعل.",
-            reuseDarija: "خلي الفعل فالمصدر.", exampleOneFr: "Je viens de manger.", exampleTwoFr: "Je viens de finir.",
-            challengeDarija: "قول بلّي يالله شربتي قهوة.", solutionFr: "Je viens de boire un café.",
+            patternFr: "Je viens de [infinitif].", partsAr: "Je هو الفاعل.",
+            reuseAr: "ضع الفعل في صيغة المصدر.", exampleOneFr: "Je viens de manger.", exampleTwoFr: "Je viens de finir.",
+            challengeAr: "قل إنك شربت فنجان قهوة للتوّ.", solutionFr: "Je viens de boire un café.",
             variantFr: "Je viens de sortir.", variantAr: "خرجت للتوّ.",
           };
           return Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify(result) }] } }] });

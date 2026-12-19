@@ -11,7 +11,7 @@ function PatternPractice({ pattern }) {
   const blocks = pattern.split(/(\[[^\[\]\n]+\])/g);
   if (blocks.length < 3) return null;
   return <div className="stack-sm">
-    <strong>À toi de construire une phrase</strong>
+    <strong lang="ar" dir="rtl">كوّن جملة بنفسك</strong>
     {blocks.map((block, i) => i % 2 === 1 && <label key={i}>
       {block.slice(1, -1)}
       <input lang="fr" dir="ltr" maxLength={200} value={answers[i] || ""}
@@ -21,7 +21,7 @@ function PatternPractice({ pattern }) {
     <p lang="fr" dir="ltr" aria-live="polite" style={{overflowWrap:"anywhere"}}>
       {blocks.map((block, i) => i % 2 ? <mark key={i}>{answers[i]?.trim() || block}</mark> : block)}
     </p>
-    <small>Brouillon libre, sans correction automatique ni enregistrement. Vérifie les accords et les élisions.</small>
+    <small lang="ar" dir="rtl">هذا تدريب لا يُحفظ ولا يُصحّح تلقائيًا. راجع المطابقة والحذف قبل حروف العلة.</small>
   </div>;
 }
 
@@ -187,7 +187,7 @@ export function CardEditor({ card, onSave, onClose, apiKey, speech, level = "A2"
         <small>Gemini traduit aussi lors de l’explication. La traduction seule conserve ta phrase et tes notes. Enregistre pour la garder.</small>
         <section className="chunk-scene" aria-label="Structure de la phrase">
           <strong>Structure de la phrase</strong>
-          <small>Découpe et méthode en darija, avec deux exemples en français. Ta phrase reste intacte.</small>
+          <small lang="ar" dir="rtl">تعرّف إلى دور كل جزء من الجملة وكيفية بناء جملة مماثلة من خلال مثالين بالفرنسية.</small>
           <Button tone="secondary" icon="spark" onClick={() => explain("structure")}
             disabled={busy || phonetics || !front.trim()}>Expliquer la structure</Button>
           {staleStructure && <small role="status">Phrase modifiée. Relance l’analyse pour enregistrer sa nouvelle structure.</small>}
@@ -195,15 +195,15 @@ export function CardEditor({ card, onSave, onClose, apiKey, speech, level = "A2"
             {structureLabels.map(([key, label]) => {
               const field = (
               <label key={key}>
-                <span dir="rtl" lang="ar-MA">{label}</span>
-                <textarea dir={key.endsWith("Fr") ? "ltr" : "rtl"} lang={key.endsWith("Fr") ? "fr" : "ar-MA"}
+                <span dir="rtl" lang="ar">{label}</span>
+                <textarea dir={key.endsWith("Fr") ? "ltr" : "rtl"} lang={key.endsWith("Fr") ? "fr" : "ar"}
                   rows={key.endsWith("Fr") ? 2 : 4} maxLength={1200} disabled={busy}
                   value={guidance[key] || ""}
                   onChange={e => setGuidance(old => ({ ...old, [key]: e.target.value }))} />
               </label>
               );
               return key === "solutionFr" ? <details key={key}>
-                <summary>Voir une réponse possible</summary>
+                <summary lang="ar" dir="rtl">عرض إجابة ممكنة</summary>
                 {field}
                 {guidance.solutionFr && <ChunkAudio text={guidance.solutionFr} speech={speech} />}
               </details> : field;

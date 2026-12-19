@@ -51,9 +51,9 @@ export function ChunkGuidance({ entry, notes, card, speech, onExplain }) {
   if (values.translation && values.meaning && searchKey(values.translation) === searchKey(values.meaning))
     delete values.meaning;
   const scene = front && values.before && values.after;
-  const challenge = values.challengeDarija && values.solutionFr;
+  const challenge = values.challengeAr && values.solutionFr;
   const fields = guidanceFields.filter(([key]) => values[key] &&
-    !(challenge && ["challengeDarija", "solutionFr"].includes(key)) &&
+    !(challenge && ["challengeAr", "solutionFr"].includes(key)) &&
     !(scene && ["before", "after", "variant", "variantMeaning"].includes(key)));
   return <>
     {fields.length > 0 && <dl lang="ar" dir="rtl" className="chunk-details-list">
@@ -64,10 +64,10 @@ export function ChunkGuidance({ entry, notes, card, speech, onExplain }) {
       ))}
     </dl>}
     {challenge && <section className="chunk-scene" key={front}>
-      <strong lang="ar-MA" dir="rtl">دابا نوبتك · قولها بالفرنسية بنفس التركيبة قبل ما تشوف الجواب</strong>
-      <p lang="ar-MA" dir="rtl">{values.challengeDarija}</p>
+      <strong lang="ar" dir="rtl">حان دورك · عبّر عن الموقف بالفرنسية مستخدمًا التركيب نفسه قبل كشف الإجابة.</strong>
+      <p lang="ar" dir="rtl">{values.challengeAr}</p>
       <details>
-        <summary>Voir une réponse possible</summary>
+        <summary lang="ar" dir="rtl">عرض إجابة ممكنة</summary>
         <p lang="fr" dir="ltr">{values.solutionFr}</p>
         {speech && <ChunkAudio text={values.solutionFr} speech={speech} />}
       </details>

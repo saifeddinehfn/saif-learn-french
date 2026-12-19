@@ -15,11 +15,11 @@ test("chunk generation validates structured fields and sends the key only as a h
     variantFr: "Vous avez un moment cet après-midi ?",
     variantAr: "هل لديك بعض الوقت بعد ظهر اليوم؟",
     patternFr: "Bonjour, vous avez [durée] ?",
-    partsDarija: "Bonjour للتحية وvous هو الفاعل وavez هو الفعل.",
-    reuseDarija: "بدّل المدة وخلي السؤال كيف ما هو.",
+    partsAr: "Bonjour للتحية وvous هو الفاعل وavez هو الفعل.",
+    reuseAr: "غيّر المدة وأبقِ صيغة السؤال كما هي.",
     exampleOneFr: "Bonjour, vous avez cinq minutes ?",
     exampleTwoFr: "Bonjour, vous avez une heure ?",
-    challengeDarija: "سول بأدب واش عندهم عشر دقايق.",
+    challengeAr: "اسأل بأدب إن كان لديهم عشر دقائق.",
     solutionFr: "Bonjour, vous avez dix minutes ?",
   };
   t.mock.method(globalThis, "fetch", async (url, req) => {
@@ -27,6 +27,7 @@ test("chunk generation validates structured fields and sends the key only as a h
     assert.equal(req.headers["x-goog-api-key"], "demo-private");
     const body = JSON.parse(req.body);
     assert.match(body.systemInstruction.parts[0].text, /arabe standard moderne/);
+    assert.doesNotMatch(body.systemInstruction.parts[0].text, /darija|dialecte marocain/i);
     assert.deepEqual(body.generationConfig.responseSchema.required, Object.keys(answer));
     assert.ok(
       !url.includes("demo-private") && !req.body.includes("demo-private"),
