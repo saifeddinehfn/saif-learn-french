@@ -327,7 +327,7 @@ function Workspace({ session, changeAccount }) {
               {error}
             </p>
           )}
-          {tab === "reading" && <Reader apiKey={apiKey} level={chunkLevel} settings={() => showSettings(true)} edit={edit} cards={state.cards} set={set} now={now} />}
+          {tab === "reading" && <Reader apiKey={apiKey} level={chunkLevel} settings={() => showSettings(true)} save={save} speech={speech} cards={state.cards} set={set} now={now} />}
           {tab === "writing" && <Notebook apiKey={apiKey} settings={() => showSettings(true)} />}
           {tab === "today" && (
             <>

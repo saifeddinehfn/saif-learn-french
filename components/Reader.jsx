@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { Button, Icon, IconButton, Sheet } from "./ui";
+import { CardEditor } from "./CardEditor";
+import { Button, Icon, IconButton } from "./ui";
 import { wordsOnPage, selectWords, rect, crop, library } from "../lib/reader.mjs";
 import ReadingTimer from "./ReadingTimer";
 import { createCard } from "../lib/learning.mjs";
@@ -29,100 +30,9 @@ function loadPDF(){
 const percent=n=>100*n+"%";
 const storageWarning="Stockage local indisponible. Vous pouvez lire le PDF, mais il faudra le rouvrir.";
 
-function notesFor(answers){
-  const {usage,sense}=answers;
-  return chunkNotes({meaning:usage?.meaningAr,usage:usage?.usageAr,variant:usage?.exampleFr||sense?.exampleFr},
-    sense?.senseFr||"");
-}
-
-function Passage({selection,apiKey,level,settings,saveChunk,edit,cards,set,close,remember}){
-  const [link,linkTo]=useState(()=>cards.some(c=>c.id===selection.link?.id)?selection.link:null);
-  const card=cards.find(c=>c.id===link?.id);
-  const [text,setText]=useState(selection.text);
-  const [answers,setAnswers]=useState(selection.answers||{});
-  const [mode,setMode]=useState(selection.mode||"usage");
-  const [busy,setBusy]=useState(false);
-  const [error,setError]=useState("");
-  const controller=useRef(null);
-  useEffect(()=>()=>controller.current?.abort(),[]);
-  function attach(front,results){
-    if(!front.trim()||front.trim().length>3000)return;
-    if(!link)linkTo(saveChunk(front,results));
-    else if(link.created){
-      const notes=notesFor(results);
-      set(s=>({...s,cards:s.cards.map(c=>c.id===link.id&&c.front===front.trim()&&c.notes===link.notes?{...c,notes}:c)}));
-      linkTo({...link,notes});
-    }
-  }
-  async function explain(kind){
-    setMode(kind);setError("");
-    if(answers[kind])return;
-    if(!apiKey){dismiss();settings();return;}
-    const request=new AbortController();
-    controller.current=request;setBusy(true);
-    try{
-      const result=await readPassage(apiKey,{text:text.trim(),image:selection.image,level,french:kind==="sense"},request.signal);
-      if(request.signal.aborted)return;
-      if(!text.trim())setText(result.quote);
-      const results={...answers,[kind]:result};
-      setAnswers(results);
-      attach(text.trim()||result.quote,results);
-    }catch(err){if(!request.signal.aborted)setError(err.message);}
-    finally{setBusy(false);}
-  }
-  // Only a user-drawn image region needs transcription. Ordinary highlights stay local to the reader and chunks.
-  useEffect(()=>{
-    if(!selection.image||selection.text||!apiKey||selection.attempted)return;
-    const delay=setTimeout(()=>explain("usage"),0);
-    return ()=>clearTimeout(delay);
-  },[]);
-  const answer=answers[mode];
-  const disabled=busy||(!text.trim()&&!selection.image)||text.length>3000;
-  function dismiss(){
-    const saved=link||(text.trim()&&text.trim().length<=3000?saveChunk(text,answers):null);
-    remember({...selection,answers,text,mode,link:saved,attempted:!!apiKey});
-    close();
-  }
-  return <Sheet title="Étudier le passage" onClose={dismiss}>
-    <div className="routine-stack">
-      {selection.image&&<img className="reading-crop" alt="Extrait de la page" src={selection.image}/>}
-      {card&&<div className="reading-saved">
-        <strong role="status">{link.created?"✓ Ajouté à Mes chunks":"Déjà dans Mes chunks"}</strong>
-        {link.created&&<button className="text-button" disabled={busy} onClick={()=>{
-          set(s=>({...s,cards:s.cards.filter(c=>c.id!==card.id)}));
-          remember(null);close();
-        }}>Annuler l’ajout</button>}
-      </div>}
-      <label>Passage en français
-        <textarea rows={3} lang="fr" disabled={busy} readOnly={!!card} value={text}
-          placeholder="Gemini peut lire la zone ou vous pouvez saisir le texte."
-          onChange={e=>{setText(e.target.value);setAnswers({});setError("");}}/>
-      </label>
-      <small>{text.length>3000?"Raccourcissez le passage à 3 000 caractères.":text.trim()?"Seul ce texte est envoyé à Gemini si vous demandez une explication.":"Seule la zone cadrée est transmise à Gemini. Le texte reconnu rejoint Mes chunks."}</small>
-      {!apiKey&&<Button tone="secondary" icon="settings" onClick={()=>{dismiss();settings();}}>Configurer Gemini</Button>}
-      <div className="reading-actions">
-        <Button disabled={disabled} tone={mode==="usage"?"primary":"secondary"} onClick={()=>explain("usage")}>Quand l’utiliser ?</Button>
-        <Button disabled={disabled} tone={mode==="sense"?"primary":"secondary"} onClick={()=>explain("sense")}>Sens en français</Button>
-      </div>
-      <small lang="ar" dir="rtl">اختر شرح الاستعمال بالعربية الفصحى أو تفسير المعنى بالفرنسية دون ترجمة.</small>
-      {error&&<p role="alert" className="notice error">{error}</p>}
-      {busy&&<p role="status">Lecture du passage…</p>}
-      {answer&&<div className="reading-answer" aria-live="polite">
-        {mode==="sense"?<><strong>En français simple</strong><p lang="fr">{answer.senseFr}</p></>:
-          <div lang="ar" dir="rtl"><strong>المعنى والتركيب</strong><p>{answer.meaningAr}</p>
-          <strong>متى أستعمل هذه العبارة؟</strong><p>{answer.usageAr}</p></div>}
-        <strong>Exemple</strong><p lang="fr">{answer.exampleFr}</p>
-      </div>}
-      {card?<Button icon="edit" tone="ghost" disabled={busy} onClick={()=>{dismiss();edit(card);}}>
-        Modifier le chunk
-      </Button>:<Button icon="plus" tone="ghost" disabled={busy||!text.trim()||text.length>3000}
-        onClick={()=>attach(text,answers)}>Ajouter à Mes chunks</Button>}
-    </div>
-  </Sheet>;
-}
-
-function Page({book,page,zoom,mode,setMode,onSelect}){
+function Page({book,page,zoom,mode,setMode,onSelect,speech}){
   const canvas=useRef(null),words=useRef([]),drag=useRef(null);
+  const [pageText,setPageText]=useState("");
   const [marks,mark]=useState([]),[ready,setReady]=useState(false),[error,setError]=useState("");
   useEffect(()=>{
     let active=true,renderTask,pdfPage;
@@ -143,6 +53,7 @@ function Page({book,page,zoom,mode,setMode,onSelect}){
       if(!active)return;
       const layer=await pdfPage.getTextContent().catch(()=>({items:[]}));
       if(!active)return;
+      setPageText(layer.items.map(item=>item.str||"").join(" ").replace(/\s+/g," ").trim());
       words.current=wordsOnPage(layer.items,viewport,pdf.Util.transform,context);
       if(!words.current.length)setMode(previous=>previous==="read"?"read":"area");
       setReady(true);
@@ -170,6 +81,14 @@ function Page({book,page,zoom,mode,setMode,onSelect}){
     }else onSelect({text:boxes.map(w=>w.text).join(" ").replace(/- (?=\p{Ll})/gu,"").replace(/ +([,.])/g,"$1")});
   }
   return <>
+    {ready&&pageText&&<div className="row wrap reading-audio">
+      <Button tone="secondary" icon={speech.playing==="pdf-page"?"stop":"volume"}
+        onClick={()=>speech.playing==="pdf-page"?speech.stop():speech.speak(pageText,{id:"pdf-page"})}>
+        {speech.playing==="pdf-page"?"Arrêter la lecture":"Écouter la page"}
+      </Button>
+      <Button tone="ghost" onClick={()=>speech.speak(pageText,{id:"pdf-page",rate:.72})}>Lecture lente</Button>
+    </div>}
+    {speech.error&&<p role="alert">{speech.error}</p>}
     {!ready&&!error&&<p role="status">Préparation de la page…</p>}
     {ready&&!words.current.length&&<p className="caption">Page scannée. Avec votre clé, Gemini lit la zone cadrée et le texte rejoint Mes chunks.</p>}
     {error&&<p role="alert" className="notice error">{error}</p>}
@@ -192,23 +111,48 @@ function Page({book,page,zoom,mode,setMode,onSelect}){
   </>;
 }
 
-export default function Reader({apiKey,level,settings,edit,cards,set,now}){
+export default function Reader({apiKey,level,settings,save,speech,cards,set,now}){
   const [books,setBooks]=useState([]),[book,setBook]=useState(null);
   const [page,setPage]=useState(1),[mode,setMode]=useState("text"),[zoom,setZoom]=useState(100);
   const [busy,setBusy]=useState(false),[error,setError]=useState(""),[selection,select]=useState(null);
   const [openSheet,show]=useState(false);
   const input=useRef(null),task=useRef(null),generation=useRef(0);
-  function saveChunk(front,answers={}){
-    const existing=findHighlight(cards,front);
-    if(existing)return {id:existing.id,created:false};
-    const notes=notesFor(answers);
-    const card=createCard({front,back:front,level,notes,deck:"Lecture"});
-    set(s=>findHighlight(s.cards,front)?s:{...s,cards:[...s.cards,card]});
-    return {id:card.id,created:true,notes};
+  const scan=useRef(null);
+  useEffect(()=>()=>scan.current?.abort(),[]);
+  const current=cards.find(card=>card.id===selection?.id);
+  function closeEditor(){
+    scan.current?.abort();speech.stop();show(false);
   }
-  function highlight(value){
-    const link=value.text.trim()&&value.text.trim().length<=3000?saveChunk(value.text):null;
-    select({...value,link});show(true);
+  function attach(value,notes=""){
+    const front=value.text.trim();
+    if(!front||front.length>3000){
+      select({...value,loading:false,message:front?"Raccourcissez ce passage à 3 000 caractères avant de l’enregistrer.":"Saisissez le texte pour enregistrer cette zone."});
+      return;
+    }
+    const existing=findHighlight(cards,front);
+    const card=existing||createCard({front,back:front,level,notes,deck:"Lecture"});
+    if(!existing)set(s=>findHighlight(s.cards,front)?s:{...s,cards:[...s.cards,card]});
+    select({...value,loading:false,id:card.id,created:!existing,text:front,message:""});
+  }
+  async function highlight(value){
+    speech.stop();scan.current?.abort();show(true);
+    if(!value.image){attach(value);return;}
+    const region={image:value.image,text:""};
+    if(!apiKey){select({...region,message:"Configurez Gemini pour lire la zone ou saisissez le texte."});return;}
+    const request=new AbortController();
+    scan.current=request;select({...region,loading:true});
+    try{
+      const result=await readPassage(apiKey,{text:"",image:value.image,level,french:false},request.signal);
+      if(!request.signal.aborted)attach({...region,text:result.quote},chunkNotes({
+        meaning:result.meaningAr,usage:result.usageAr,variant:result.exampleFr
+      }));
+    }catch(error){
+      if(!request.signal.aborted)select({...region,message:error.message});
+    }
+  }
+  function reopen(){
+    if(current)show(true);
+    else highlight(selection);
   }
   function list(){
     library("list").then(data=>setBooks(data.sort((a,b)=>b.updated-a.updated))).catch(()=>setError(storageWarning));
@@ -242,14 +186,14 @@ export default function Reader({apiKey,level,settings,edit,cards,set,now}){
   },[book,page]);
   function jump(value){
     const n=Number(value);
-    if(Number.isInteger(n)&&n>=1&&n<=book.count&&n!==page){select(null);setPage(n);}
+    if(Number.isInteger(n)&&n>=1&&n<=book.count&&n!==page){speech.stop();select(null);setPage(n);}
   }
   return <section className="reader routine-stack">
     <div className="reading-heading">
       <div><p className="eyebrow">{book?"Lecture · PDF":"Ma bibliothèque"}</p>
         <h1>{book?book.name.replace(/\.pdf$/i,""):"Lecture"}</h1></div>
       {book?<Button tone="secondary" icon="book" onClick={()=>{
-        setBook(null);select(null);task.current?.destroy();task.current=null;list();
+        speech.stop();setBook(null);select(null);task.current?.destroy();task.current=null;list();
       }}>Bibliothèque</Button>:<Button icon="upload" disabled={busy} onClick={()=>input.current.click()}>Ouvrir un PDF</Button>}
       <input hidden ref={input} type="file" accept="application/pdf,.pdf" onChange={e=>{
         const file=e.target.files?.[0];e.target.value="";if(file)open(file);
@@ -293,13 +237,33 @@ export default function Reader({apiKey,level,settings,edit,cards,set,now}){
         <div className="row wrap">
           {[["read","Défiler"],["text","Surligner"],["area","Zone"]].map(([key,label])=>
             <button key={key} aria-pressed={mode===key} onClick={()=>setMode(key)}>{label}</button>)}
-          {selection&&<button onClick={()=>show(true)}>Extrait</button>}
+          {selection&&<button onClick={reopen}>Extrait</button>}
         </div>
       </div>
       <small>{mode==="read"?"Faites défiler la page puis choisissez un outil.":mode==="area"?"Cadrez le texte. Gemini lit automatiquement la zone avec votre clé et ajoute le texte à Mes chunks.":"Glissez du premier au dernier mot pour ajouter le passage à Mes chunks (partagé). Pour déplacer la page, choisissez « Défiler »."}</small>
       <Page key={page} book={book} page={page} zoom={zoom} mode={mode} setMode={setMode}
-        onSelect={highlight}/>
-      {openSheet&&selection&&<Passage selection={selection} remember={select} apiKey={apiKey} level={level} settings={settings} saveChunk={saveChunk} cards={cards} set={set} edit={edit} close={()=>show(false)}/>}
+        speech={speech} onSelect={highlight}/>
+      {openSheet&&selection&&<CardEditor key={current?.id||"scan"}
+        card={current||{front:selection.text}} apiKey={apiKey} speech={speech} level={level}
+        onClose={closeEditor}
+        onSave={card=>{
+          save(card);
+          select({...selection,id:card.id,text:card.front,created:false,message:""});closeEditor();
+        }}
+        reading={{
+          ...selection,
+          configure:()=>{closeEditor();settings();},
+          retry:()=>highlight(selection),
+          undo:()=>{
+            set(s=>({...s,cards:s.cards.filter(c=>c.id!==current.id)}));
+            select(null);closeEditor();
+          },
+          update:notes=>{
+            if(!current||!selection.created||notes.length>8000)return;
+            set(s=>({...s,cards:s.cards.map(c=>c.id===current.id&&c.notes===current.notes&&c.front===current.front?{...c,notes}:c)}));
+          }
+        }}
+      />}
     </>}
   </section>;
 }

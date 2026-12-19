@@ -1,6 +1,6 @@
 "use client";
-import { useState } from "react";
-import { generate } from "../lib/gemini.mjs";
+import { useEffect, useRef, useState } from "react";
+import { generate, readPassage } from "../lib/gemini.mjs";
 import { chunkNotes, readChunkNotes, structureLabels } from "../lib/chunk-guidance.mjs";
 import { ChunkAudio } from "./ChunkModels";
 import { createCard } from "../lib/learning.mjs";
@@ -25,7 +25,7 @@ function PatternPractice({ pattern }) {
   </div>;
 }
 
-export function CardEditor({ card, onSave, onClose, apiKey, speech, level = "A2" }) {
+export function CardEditor({ card, onSave, onClose, apiKey, speech, reading, level = "A2" }) {
   const [front, setFront] = useState(card?.front || ""),
     [guidance, setGuidance] = useState(() => readChunkNotes(card?.notes)),
     [legacyNotes, setLegacyNotes] = useState(() => readChunkNotes(card?.notes).previous || ""),
@@ -59,7 +59,32 @@ export function CardEditor({ card, onSave, onClose, apiKey, speech, level = "A2"
   const hasStructure = structureLabels.some(([key]) => guidance[key]);
   const staleStructure = hasStructure && structureText.trim() !== front.trim();
   const staleTranslation = guidance.translation && translatedText.trim() !== front.trim();
+  const passageRequest=useRef(null);
+  useEffect(()=>()=>passageRequest.current?.abort(),[]);
+  const [senseText,setSenseText]=useState(front);
+  const [readingMode,setReadingMode]=useState(reading&&guidance.usage?"usage":"");
+  const sameSense=senseText.trim()===front.trim();
+  async function study(french){
+    const request=new AbortController();
+    passageRequest.current=request;
+    speech.stop();setBusy(true);setError("");
+    try{
+      const result=await readPassage(apiKey,{text:front.trim(),level:cardLevel,french},request.signal);
+      if(request.signal.aborted)return;
+      const patch=french?{senseFr:result.senseFr,senseExampleFr:result.exampleFr}:
+        {meaning:result.meaningAr,usage:result.usageAr,variant:result.exampleFr,variantMeaning:""};
+      if(french)setSenseText(front);
+      setReadingMode(french?"sense":"usage");
+      setGuidance(old=>({...old,...patch}));
+      if(reading&&card?.front===front){
+        const saved=readChunkNotes(card.notes);
+        reading.update(chunkNotes({...saved,...patch},saved.previous));
+      }
+    }catch(err){if(!request.signal.aborted)setError(err.message);}
+    finally{if(!request.signal.aborted)setBusy(false);}
+  }
   async function explain(task, blob = null) {
+    if(task!=="translate"&&task!=="structure")setReadingMode("");
     const keep = task === "translate" || task === "explain";
     setBusy(true);
     setError("");
@@ -104,6 +129,7 @@ export function CardEditor({ card, onSave, onClose, apiKey, speech, level = "A2"
       if (staleTranslation) throw Error("Actualise ou efface la traduction après avoir modifié la phrase.");
       const current = { ...guidance, pronunciation: front === spokenText ? guidance.pronunciation : "" };
       if (staleStructure) for (const [key] of structureLabels) delete current[key];
+      if(!sameSense){delete current.senseFr;delete current.senseExampleFr;}
       const notes = chunkNotes(current, legacyNotes);
       const back = card?.back && card.back !== card.front ? card.back : front;
       onSave(createCard({ ...card, front, back, notes, level: cardLevel }));
@@ -116,7 +142,18 @@ export function CardEditor({ card, onSave, onClose, apiKey, speech, level = "A2"
       title={card?.id ? "Modifier ma carte" : "Une expression à retenir"}
       onClose={onClose}
     >
+      {reading?.loading?<p role="status">Lecture de la zone par Gemini…</p>:
       <form className="form-grid" onSubmit={save}>
+        {reading&&<>
+          {card?.id&&<div className="reading-saved">
+            <strong role="status">{reading.created?"✓ Ajouté à Mes chunks":"Déjà dans Mes chunks"}</strong>
+            {reading.created&&<button className="text-button" type="button" disabled={busy||phonetics} onClick={reading.undo}>Annuler l’ajout</button>}
+          </div>}
+          {reading.image&&<img className="reading-crop" alt="Zone sélectionnée" src={reading.image}/>}
+          {reading.message&&<p role="alert">{reading.message}</p>}
+          {!apiKey&&<Button tone="secondary" icon="settings" onClick={reading.configure}>Configurer Gemini</Button>}
+          {apiKey&&reading.image&&!card.id&&<Button tone="secondary" onClick={reading.retry}>Relire la zone</Button>}
+        </>}
         <label>
           Niveau de travail
           <select
@@ -163,10 +200,25 @@ export function CardEditor({ card, onSave, onClose, apiKey, speech, level = "A2"
             maxLength={3000}
             rows={3}
             value={front}
-            onChange={(e) => { speech.stop(); setFront(e.target.value); }}
+            onChange={(e) => { speech.stop(); setReadingMode(""); setFront(e.target.value); }}
             placeholder="J’aimerais prendre rendez-vous."
           />
         </label>
+        {front.trim()&&<ChunkAudio id="card-editor" text={front} speech={speech} />}
+        <div className="reading-actions">
+          <Button tone="secondary" disabled={busy||phonetics||!front.trim()} onClick={()=>study(false)}>Quand l’utiliser ?</Button>
+          <Button tone="secondary" disabled={busy||phonetics||!front.trim()} onClick={()=>study(true)}>Sens en français</Button>
+        </div>
+        {busy&&<small role="status">Analyse en cours…</small>}
+        {error&&<p className="notice error" role="alert">{error}</p>}
+        {readingMode==="usage"&&guidance.usage&&<div className="reading-answer">
+          <div lang="ar" dir="rtl"><strong>المعنى والاستعمال</strong><p>{guidance.meaning}</p><p>{guidance.usage}</p></div>
+          {guidance.variant&&<><p lang="fr">{guidance.variant}</p><ChunkAudio speech={speech} text={guidance.variant}/></>}
+        </div>}
+        {sameSense&&guidance.senseFr&&<div className="reading-answer">
+          <strong>En français simple</strong><p lang="fr">{guidance.senseFr}</p>
+          {guidance.senseExampleFr&&<><p lang="fr">{guidance.senseExampleFr}</p><ChunkAudio speech={speech} text={guidance.senseExampleFr}/></>}
+        </div>}
         <label>Contexte pour Gemini (facultatif, non enregistré)
           <input dir="auto" disabled={busy} value={context} maxLength={500}
             placeholder="Ex. Un ami propose de se retrouver à 18 h."
@@ -221,7 +273,6 @@ export function CardEditor({ card, onSave, onClose, apiKey, speech, level = "A2"
         </label>
         {staleTranslation && <small role="status">Phrase modifiée. Actualise ou efface la traduction avant d’enregistrer.</small>}
         {guidance.meaning && explainedText !== front && <small role="status">Phrase modifiée. Vérifie le sens et le dialogue ou relance l’explication.</small>}
-        {front.trim() && !busy && <ChunkAudio id="card-editor" text={front} speech={speech} />}
         <div className="stack-sm">
           <strong>Prononciation · Gemini</strong>
           <div className="row wrap">
@@ -268,15 +319,11 @@ export function CardEditor({ card, onSave, onClose, apiKey, speech, level = "A2"
           <textarea aria-label="Notes précédentes" dir="auto" maxLength={8000} rows={4}
             value={legacyNotes} onChange={e => setLegacyNotes(e.target.value)} />
         </details>}
-        {error && (
-          <p className="notice error" role="alert">
-            {error}
-          </p>
-        )}
+
         <Button type="submit" disabled={busy || phonetics || (speaking && speech.loading)} icon="check">
           Enregistrer la carte
         </Button>
-      </form>
+      </form>}
     </Sheet>
   );
 }

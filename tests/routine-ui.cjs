@@ -42,6 +42,10 @@ async function run() {
             request.generationConfig.responseSchema.required[0] === "translationAr") {
           return Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify({ translationAr: "لقد عدت للتوّ." }) }] } }] });
         }
+        if (request.generationConfig.responseSchema.required.includes("senseFr")) {
+          const text = JSON.stringify({quote:"Je viens de rentrer.",senseFr:"Je suis rentré il y a un instant.",exampleFr:"Je viens de partir."});
+          return Response.json({candidates:[{content:{parts:[{text}]}}]});
+        }
         if (request.generationConfig.responseSchema.required.includes("patternFr")) {
           if (request.generationConfig.responseSchema.required.includes("meaningAr")) assert.match(request.systemInstruction.parts[0].text, /Ne la reformule pas/);
           const result = {
@@ -164,6 +168,10 @@ async function run() {
     await (await find("Générer la prononciation audio")).click();
     await new Promise(r => setTimeout(r, 60));
     assert.deepEqual(audioRequests, ["Je viens de rentrer.", "Je viens de rentrer."]);
+    await (await find("Sens en français")).click();
+    await new Promise(r => setTimeout(r, 60));
+    assert.match(document.querySelector("dialog .reading-answer").textContent,/il y a un instant/);
+    assert.match(document.querySelector('dialog [aria-label="Audio · Je viens de rentrer."]').textContent,/Répéter ×3/);
     await (await find("Expliquer sans reformuler")).click();
     await new Promise(r => setTimeout(r, 60));
     assert.ok([...document.querySelectorAll("dialog textarea")].some(t => t.value === "عدت إلى المنزل للتوّ."));
@@ -186,6 +194,7 @@ async function run() {
     await (await find("Enregistrer la carte")).click();
     await new Promise(r => setTimeout(r, 60));
     assert.match(document.body.textContent, /ʒə vjɛ̃/);
+    assert.match(document.body.textContent, /il y a un instant/);
     assert.match(document.body.textContent, /Je viens de \[infinitif\]/);
     assert.match(document.body.textContent, /Je viens de manger/);
     assert.match(document.body.textContent, /الترجمة حسب السياق/);
