@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {selectWords,rect,wordsOnPage} from "../lib/reader.mjs";
+import {selectWords,rect,wordsOnPage,findHighlight,loadTimer,timeLeft} from "../lib/reader.mjs";
 import {readPassage} from "../lib/gemini.mjs";
 
 test("a pen drag selects words across lines in either direction",()=>{
@@ -36,4 +36,21 @@ test("reading sends only the chosen passage or cropped scan and separates langua
   assert.equal(usage.contents[0].parts[1].inlineData.data,"QUJD");
   assert.match(usage.systemInstruction.parts[0].text,/arabe standard moderne/);
   assert.ok(usage.generationConfig.responseSchema.required.includes("usageAr"));
+});
+
+test("repeated highlights reuse an existing expression even with a different back",()=>{
+  const card={id:"saved",front:"J’aime   lire.",back:"Lire me plaît.",reviews:4};
+  assert.equal(findHighlight([card],"  J'AIME lire. "),card);
+  assert.equal(findHighlight([card],"Je lis."),undefined);
+});
+test("reading countdown survives a reload and a pause without changing routine time",()=>{
+  const timer=loadTimer();
+  assert.equal(timer.left,600000);
+  const running=loadTimer({...timer,end:601000});
+  assert.equal(timeLeft(running,11000),590000);
+  const paused=loadTimer({...running,left:timeLeft(running,11000),end:0});
+  assert.equal(timeLeft(paused,800000),590000);
+  assert.equal(timeLeft(running,800000),0);
+  assert.equal(loadTimer({minutes:0}).minutes,10);
+  assert.equal(loadTimer({minutes:240}).left,14400000);
 });

@@ -676,3 +676,12 @@
  .reader .reading-toolbar button { font-size:13px; }
  .reader .reading-toolbar { padding:6px; }
 }
+.reading-timer { display:flex; gap:8px; flex-wrap:wrap; align-items:center; color:var(--blue-dark); }
+.reading-timer strong { font-size:21px; font-variant-numeric:tabular-nums; }
+.reading-timer label { display:flex; gap:4px; align-items:center; font-size:13px; }
+.reading-timer input { width:64px; }
+.reading-timer button,.reading-timer input { min-height:40px; min-width:40px; padding:6px; border:1px solid #cad7eb; background:white; border-radius:12px; color:var(--blue-dark); font-weight:700; }
+.reading-timer button:first-of-type { background:var(--blue-soft); }
+.reading-timer [role=status] { background:#d8f8e7; padding:4px 10px; border-radius:10px; }
+.reading-saved { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; padding:12px; border-radius:14px; background:#e9f8f1; color:#135940; }
+@media(max-width:550px){.reading-timer { gap:5px; font-size:14px; } .reading-timer svg {display:none;} }

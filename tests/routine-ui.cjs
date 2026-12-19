@@ -262,6 +262,10 @@ async function run() {
     }
     await clickReview("Lecture");
     await find("Ouvrir un PDF");
+    assert.equal(document.querySelector(".reading-timer [role=timer]").textContent,"10:00");
+    await clickReview("Démarrer");
+    await find("Pause");
+    document.querySelector(".reading-timer button[aria-label]").click();
     assert.equal(document.querySelector(".reader input[type=file]").accept, "application/pdf,.pdf");
     await (await find("Règles")).click();
     await new Promise(r=>setTimeout(r,50));

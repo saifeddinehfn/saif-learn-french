@@ -2,6 +2,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Button, Icon, IconButton, Sheet } from "./ui";
 import { wordsOnPage, selectWords, rect, crop, library } from "../lib/reader.mjs";
+import ReadingTimer from "./ReadingTimer";
+import { createCard } from "../lib/learning.mjs";
+import { chunkNotes } from "../lib/chunk-guidance.mjs";
+import { findHighlight } from "../lib/reader.mjs";
 import { readPassage } from "../lib/gemini.mjs";
 
 const assets="/reader-5.4.624/";
@@ -25,7 +29,15 @@ function loadPDF(){
 const percent=n=>100*n+"%";
 const storageWarning="Stockage local indisponible. Vous pouvez lire le PDF, mais il faudra le rouvrir.";
 
-function Passage({selection,apiKey,level,settings,add,close,remember}){
+function notesFor(answers){
+  const {usage,sense}=answers;
+  return chunkNotes({meaning:usage?.meaningAr,usage:usage?.usageAr,variant:usage?.exampleFr||sense?.exampleFr},
+    sense?.senseFr||"");
+}
+
+function Passage({selection,apiKey,level,settings,saveChunk,edit,cards,set,close,remember}){
+  const [link,linkTo]=useState(()=>cards.some(c=>c.id===selection.link?.id)?selection.link:null);
+  const card=cards.find(c=>c.id===link?.id);
   const [text,setText]=useState(selection.text);
   const [answers,setAnswers]=useState(selection.answers||{});
   const [mode,setMode]=useState(selection.mode||"usage");
@@ -33,6 +45,15 @@ function Passage({selection,apiKey,level,settings,add,close,remember}){
   const [error,setError]=useState("");
   const controller=useRef(null);
   useEffect(()=>()=>controller.current?.abort(),[]);
+  function attach(front,results){
+    if(!front.trim()||front.trim().length>3000)return;
+    if(!link)linkTo(saveChunk(front,results));
+    else if(link.created){
+      const notes=notesFor(results);
+      set(s=>({...s,cards:s.cards.map(c=>c.id===link.id&&c.front===front.trim()&&c.notes===link.notes?{...c,notes}:c)}));
+      linkTo({...link,notes});
+    }
+  }
   async function explain(kind){
     setMode(kind);setError("");
     if(answers[kind])return;
@@ -43,25 +64,41 @@ function Passage({selection,apiKey,level,settings,add,close,remember}){
       const result=await readPassage(apiKey,{text:text.trim(),image:selection.image,level,french:kind==="sense"},request.signal);
       if(request.signal.aborted)return;
       if(!text.trim())setText(result.quote);
-      setAnswers(old=>({...old,[kind]:result}));
+      const results={...answers,[kind]:result};
+      setAnswers(results);
+      attach(text.trim()||result.quote,results);
     }catch(err){if(!request.signal.aborted)setError(err.message);}
     finally{setBusy(false);}
   }
+  // Only a user-drawn image region needs transcription. Ordinary highlights stay local to the reader and chunks.
+  useEffect(()=>{
+    if(!selection.image||selection.text||!apiKey||selection.attempted)return;
+    const delay=setTimeout(()=>explain("usage"),0);
+    return ()=>clearTimeout(delay);
+  },[]);
   const answer=answers[mode];
   const disabled=busy||(!text.trim()&&!selection.image)||text.length>3000;
   function dismiss(){
-    remember({...selection,answers,text,mode});
+    const saved=link||(text.trim()&&text.trim().length<=3000?saveChunk(text,answers):null);
+    remember({...selection,answers,text,mode,link:saved,attempted:!!apiKey});
     close();
   }
   return <Sheet title="Étudier le passage" onClose={dismiss}>
     <div className="routine-stack">
       {selection.image&&<img className="reading-crop" alt="Extrait de la page" src={selection.image}/>}
+      {card&&<div className="reading-saved">
+        <strong role="status">{link.created?"✓ Ajouté à Mes chunks":"Déjà dans Mes chunks"}</strong>
+        {link.created&&<button className="text-button" disabled={busy} onClick={()=>{
+          set(s=>({...s,cards:s.cards.filter(c=>c.id!==card.id)}));
+          remember(null);close();
+        }}>Annuler l’ajout</button>}
+      </div>}
       <label>Passage en français
-        <textarea rows={3} lang="fr" disabled={busy} value={text}
+        <textarea rows={3} lang="fr" disabled={busy} readOnly={!!card} value={text}
           placeholder="Gemini peut lire la zone ou vous pouvez saisir le texte."
           onChange={e=>{setText(e.target.value);setAnswers({});setError("");}}/>
       </label>
-      <small>{text.length>3000?"Raccourcissez le passage à 3 000 caractères.":text.trim()?"Seul cet extrait est envoyé à Gemini à votre demande.":"Seule la zone cadrée sera envoyée à Gemini."}</small>
+      <small>{text.length>3000?"Raccourcissez le passage à 3 000 caractères.":text.trim()?"Seul ce texte est envoyé à Gemini si vous demandez une explication.":"Seule la zone cadrée est transmise à Gemini. Le texte reconnu rejoint Mes chunks."}</small>
       {!apiKey&&<Button tone="secondary" icon="settings" onClick={()=>{dismiss();settings();}}>Configurer Gemini</Button>}
       <div className="reading-actions">
         <Button disabled={disabled} tone={mode==="usage"?"primary":"secondary"} onClick={()=>explain("usage")}>Quand l’utiliser ?</Button>
@@ -76,10 +113,10 @@ function Passage({selection,apiKey,level,settings,add,close,remember}){
           <strong>متى أستعمل هذه العبارة؟</strong><p>{answer.usageAr}</p></div>}
         <strong>Exemple</strong><p lang="fr">{answer.exampleFr}</p>
       </div>}
-      <Button icon="plus" tone="ghost" disabled={busy||!text.trim()||text.length>3000}
-        onClick={()=>{dismiss();add({front:text.trim(),notes:[answers.usage?.meaningAr,answers.usage?.usageAr,answers.sense?.senseFr,answer?.exampleFr].filter(Boolean).join("\n\n")});}}>
-        Ajouter à Mes chunks
-      </Button>
+      {card?<Button icon="edit" tone="ghost" disabled={busy} onClick={()=>{dismiss();edit(card);}}>
+        Modifier le chunk
+      </Button>:<Button icon="plus" tone="ghost" disabled={busy||!text.trim()||text.length>3000}
+        onClick={()=>attach(text,answers)}>Ajouter à Mes chunks</Button>}
     </div>
   </Sheet>;
 }
@@ -134,7 +171,7 @@ function Page({book,page,zoom,mode,setMode,onSelect}){
   }
   return <>
     {!ready&&!error&&<p role="status">Préparation de la page…</p>}
-    {ready&&!words.current.length&&<p className="caption">Page sans texte détectable. Encadrez les lignes avec « Zone ».</p>}
+    {ready&&!words.current.length&&<p className="caption">Page scannée. Avec votre clé, Gemini lit la zone cadrée et le texte rejoint Mes chunks.</p>}
     {error&&<p role="alert" className="notice error">{error}</p>}
     <div className="reading-scroll">
       <div className="reading-paper" style={{width:zoom+"%",touchAction:mode==="read"?"auto":"none"}}
@@ -155,12 +192,24 @@ function Page({book,page,zoom,mode,setMode,onSelect}){
   </>;
 }
 
-export default function Reader({apiKey,level,settings,add}){
+export default function Reader({apiKey,level,settings,edit,cards,set,now}){
   const [books,setBooks]=useState([]),[book,setBook]=useState(null);
   const [page,setPage]=useState(1),[mode,setMode]=useState("text"),[zoom,setZoom]=useState(100);
   const [busy,setBusy]=useState(false),[error,setError]=useState(""),[selection,select]=useState(null);
   const [openSheet,show]=useState(false);
   const input=useRef(null),task=useRef(null),generation=useRef(0);
+  function saveChunk(front,answers={}){
+    const existing=findHighlight(cards,front);
+    if(existing)return {id:existing.id,created:false};
+    const notes=notesFor(answers);
+    const card=createCard({front,back:front,level,notes,deck:"Lecture"});
+    set(s=>findHighlight(s.cards,front)?s:{...s,cards:[...s.cards,card]});
+    return {id:card.id,created:true,notes};
+  }
+  function highlight(value){
+    const link=value.text.trim()&&value.text.trim().length<=3000?saveChunk(value.text):null;
+    select({...value,link});show(true);
+  }
   function list(){
     library("list").then(data=>setBooks(data.sort((a,b)=>b.updated-a.updated))).catch(()=>setError(storageWarning));
   }
@@ -206,6 +255,7 @@ export default function Reader({apiKey,level,settings,add}){
         const file=e.target.files?.[0];e.target.value="";if(file)open(file);
       }}/>
     </div>
+    {!book&&<ReadingTimer now={now}/>}
     {error&&<p className="notice error" role="alert">{error}</p>}
     {busy&&<p role="status">Ouverture du PDF…</p>}
     {!book?<div className="routine-stack">
@@ -225,9 +275,10 @@ export default function Reader({apiKey,level,settings,add}){
           try{await library("delete",item.id);list();}catch{setError("Impossible de retirer le livre.");}
         }}/>
       </article>)}
-      <small>Les PDF et votre page de lecture restent dans ce navigateur. Gardez les originaux. Seuls les extraits que vous choisissez d’expliquer sont envoyés à Gemini.</small>
+      <small>Les PDF et votre page de lecture restent dans ce navigateur. Gardez les originaux. Vos surlignages rejoignent automatiquement Mes chunks dans le parcours partagé. En mode Zone, Gemini reçoit la zone cadrée pour lire le texte si une clé est configurée.</small>
     </div>:<>
       <div className="reading-toolbar">
+        <ReadingTimer now={now}/>
         <div className="row wrap">
           <button aria-label="Page précédente" disabled={page===1} onClick={()=>jump(page-1)}>←</button>
           <form key={page} onSubmit={e=>{e.preventDefault();e.currentTarget.elements.number.blur();}}>
@@ -245,10 +296,10 @@ export default function Reader({apiKey,level,settings,add}){
           {selection&&<button onClick={()=>show(true)}>Extrait</button>}
         </div>
       </div>
-      <small>{mode==="read"?"Faites défiler la page puis choisissez un outil.":mode==="area"?"Tracez un rectangle autour des lignes à étudier.":"Glissez du premier au dernier mot. Pour déplacer la page, choisissez « Défiler »."}</small>
+      <small>{mode==="read"?"Faites défiler la page puis choisissez un outil.":mode==="area"?"Cadrez le texte. Gemini lit automatiquement la zone avec votre clé et ajoute le texte à Mes chunks.":"Glissez du premier au dernier mot pour ajouter le passage à Mes chunks (partagé). Pour déplacer la page, choisissez « Défiler »."}</small>
       <Page key={page} book={book} page={page} zoom={zoom} mode={mode} setMode={setMode}
-        onSelect={value=>{select(value);show(true);}}/>
-      {openSheet&&selection&&<Passage selection={selection} remember={select} apiKey={apiKey} level={level} settings={settings} add={add} close={()=>show(false)}/>}
+        onSelect={highlight}/>
+      {openSheet&&selection&&<Passage selection={selection} remember={select} apiKey={apiKey} level={level} settings={settings} saveChunk={saveChunk} cards={cards} set={set} edit={edit} close={()=>show(false)}/>}
     </>}
   </section>;
 }
