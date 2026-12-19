@@ -258,8 +258,11 @@ async function run() {
     assert.equal(oral.querySelector(".chunk-example"), null);
     for (const nav of document.querySelectorAll("nav")) {
       assert.deepEqual([...nav.querySelectorAll("button")].map(b => b.textContent),
-        ["Écoute", "Shadowing", "Mes chunks", "Règles", "Écriture"]);
+        ["Écoute", "Shadowing", "Mes chunks", "Règles", "Écriture", "Lecture"]);
     }
+    await clickReview("Lecture");
+    await find("Ouvrir un PDF");
+    assert.equal(document.querySelector(".reader input[type=file]").accept, "application/pdf,.pdf");
     await (await find("Règles")).click();
     await new Promise(r=>setTimeout(r,50));
     assert.equal(document.querySelectorAll(".grammar details").length,6);

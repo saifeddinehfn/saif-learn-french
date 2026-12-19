@@ -14,6 +14,7 @@ import ChunkModels, { ChunkAudio, ChunkGuidance } from "../components/ChunkModel
 import { CardEditor } from "../components/CardEditor";
 import GeminiSettings from "../components/GeminiSettings";
 import { Listening } from "../components/Listening";
+import Reader from "../components/Reader";
 import Notebook from "../components/Notebook";
 import Grammar from "../components/Grammar";
 import useSpeech from "../components/useSpeech";
@@ -44,6 +45,7 @@ const nav = [
   ["cards", "cards", "Mes chunks"],
   ["grammar", "book", "Règles"],
   ["writing","edit","Écriture"],
+  ["reading","reader","Lecture"],
 ];
 const format = (ms) => {
   const seconds = Math.ceil(ms / 1000);
@@ -208,16 +210,16 @@ function Workspace({ session, changeAccount }) {
       <button
         key={value}
         className={
-          (value === "writing" ? tab === "writing" : tab === "practice" && id === (value === "cards" ? "chunks" : value))
+          (["writing","reading"].includes(value) ? tab === value : tab === "practice" && id === (value === "cards" ? "chunks" : value))
             ? "active"
             : ""
         }
         aria-current={
-          (value === "writing" ? tab === "writing" : tab === "practice" && id === (value === "cards" ? "chunks" : value))
+          (["writing","reading"].includes(value) ? tab === value : tab === "practice" && id === (value === "cards" ? "chunks" : value))
             ? "page"
             : undefined
         }
-        onClick={() => value === "writing" ? go("writing") : go("practice", value === "cards" ? "chunks" : value)}
+        onClick={() => ["writing","reading"].includes(value) ? go(value) : go("practice", value === "cards" ? "chunks" : value)}
       >
         <Icon name={icon} />
         <span>{label}</span>
@@ -325,6 +327,7 @@ function Workspace({ session, changeAccount }) {
               {error}
             </p>
           )}
+          {tab === "reading" && <Reader apiKey={apiKey} level={chunkLevel} settings={() => showSettings(true)} add={edit} />}
           {tab === "writing" && <Notebook apiKey={apiKey} settings={() => showSettings(true)} />}
           {tab === "today" && (
             <>

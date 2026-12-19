@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 const icons = {
+  reader: <><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 3v18m4-18v9l2.5-2 2.5 2V3"/></>,
   home: <><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"/></>,
   cards: <><rect x="6" y="5" width="14" height="16" rx="3"/><path d="M3 16V5a3 3 0 0 1 3-3h10M10 10h6m-6 4h4"/></>,
   book: <><path d="M12 6c-3-3-7-3-10-2v15c3-1 7-1 10 2 3-3 7-3 10-2V4c-3-1-7-1-10 2Zm0 0v15"/></>,

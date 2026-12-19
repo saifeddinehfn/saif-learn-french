@@ -63,7 +63,7 @@ export function ChunkGuidance({ entry, notes, card, speech, onExplain }) {
         </div>
       ))}
     </dl>}
-    {challenge && <section className="chunk-scene" key={front}>
+    {challenge && <section className="chunk-scene" key={"challenge:"+front}>
       <strong lang="ar" dir="rtl">حان دورك · عبّر عن الموقف بالفرنسية مستخدمًا التركيب نفسه قبل كشف الإجابة.</strong>
       <p lang="ar" dir="rtl">{values.challengeAr}</p>
       <details>
