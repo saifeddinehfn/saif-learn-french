@@ -14,6 +14,13 @@ test("chunk generation validates structured fields and sends the key only as a h
     afterFr: "Bien sûr, entrez.",
     variantFr: "Vous avez un moment cet après-midi ?",
     variantAr: "هل لديك بعض الوقت بعد ظهر اليوم؟",
+    patternFr: "Bonjour, vous avez [durée] ?",
+    partsDarija: "Bonjour للتحية وvous هو الفاعل وavez هو الفعل.",
+    reuseDarija: "بدّل المدة وخلي السؤال كيف ما هو.",
+    exampleOneFr: "Bonjour, vous avez cinq minutes ?",
+    exampleTwoFr: "Bonjour, vous avez une heure ?",
+    challengeDarija: "سول بأدب واش عندهم عشر دقايق.",
+    solutionFr: "Bonjour, vous avez dix minutes ?",
   };
   t.mock.method(globalThis, "fetch", async (url, req) => {
     assert.equal(new URL(url).hostname, "generativelanguage.googleapis.com");

@@ -42,11 +42,14 @@ async function run() {
             request.generationConfig.responseSchema.required[0] === "translationAr") {
           return Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify({ translationAr: "لقد عدت للتوّ." }) }] } }] });
         }
-        if (request.generationConfig.responseSchema.required.includes("meaningAr")) {
-          assert.match(request.systemInstruction.parts[0].text, /Ne la reformule pas/);
+        if (request.generationConfig.responseSchema.required.includes("patternFr")) {
+          if (request.generationConfig.responseSchema.required.includes("meaningAr")) assert.match(request.systemInstruction.parts[0].text, /Ne la reformule pas/);
           const result = {
             translationAr: "عدت إلى المنزل للتوّ.", meaningAr: "تؤكد أن عودتك حدثت قبل لحظات.", usageAr: "للحديث عن عودة حديثة.", howAr: "استعمل المصدر.",
             timeAr: "الماضي القريب · passé récent", beforeFr: "Tu es chez toi ?", afterFr: "Repose-toi !",
+            patternFr: "Je viens de [infinitif].", partsDarija: "Je هو الفاعل.",
+            reuseDarija: "خلي الفعل فالمصدر.", exampleOneFr: "Je viens de manger.", exampleTwoFr: "Je viens de finir.",
+            challengeDarija: "قول بلّي يالله شربتي قهوة.", solutionFr: "Je viens de boire un café.",
             variantFr: "Je viens de sortir.", variantAr: "خرجت للتوّ.",
           };
           return Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify(result) }] } }] });
@@ -164,6 +167,17 @@ async function run() {
     await (await find("Expliquer sans reformuler")).click();
     await new Promise(r => setTimeout(r, 60));
     assert.ok([...document.querySelectorAll("dialog textarea")].some(t => t.value === "عدت إلى المنزل للتوّ."));
+    await (await find("Expliquer la structure")).click();
+    await new Promise(r => setTimeout(r, 60));
+    const solution = document.querySelector('dialog section[aria-label="Structure de la phrase"] details');
+    assert.equal(solution.open, false);
+    solution.querySelector("summary").click();
+    assert.equal(solution.querySelector("textarea").value, "Je viens de boire un café.");
+    const slot = document.querySelector('dialog section[aria-label="Structure de la phrase"] input');
+    Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set.call(slot, "partir");
+    slot.dispatchEvent(new window.Event("input", { bubbles: true }));
+    await new Promise(r => setTimeout(r, 35));
+    assert.match(document.querySelector("dialog p[aria-live]").textContent, /Je viens de partir\./);
     await (await find("Traduire selon le contexte")).click();
     await new Promise(r => setTimeout(r, 60));
     await (await find("Générer la phonétique")).click();
@@ -172,6 +186,8 @@ async function run() {
     await (await find("Enregistrer la carte")).click();
     await new Promise(r => setTimeout(r, 60));
     assert.match(document.body.textContent, /ʒə vjɛ̃/);
+    assert.match(document.body.textContent, /Je viens de \[infinitif\]/);
+    assert.match(document.body.textContent, /Je viens de manger/);
     assert.match(document.body.textContent, /الترجمة حسب السياق/);
     assert.match(document.body.textContent, /لقد عدت للتوّ/);
     assert.match(document.body.textContent, /تؤكد أن عودتك/);

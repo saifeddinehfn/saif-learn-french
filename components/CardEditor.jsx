@@ -1,11 +1,30 @@
 "use client";
 import { useState } from "react";
 import { generate } from "../lib/gemini.mjs";
-import { chunkNotes, readChunkNotes } from "../lib/chunk-guidance.mjs";
+import { chunkNotes, readChunkNotes, structureLabels } from "../lib/chunk-guidance.mjs";
 import { ChunkAudio } from "./ChunkModels";
 import { createCard } from "../lib/learning.mjs";
 import { Button, Sheet, Recorder, IconButton } from "./ui";
 const LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"];
+function PatternPractice({ pattern }) {
+  const [answers, setAnswers] = useState({});
+  const blocks = pattern.split(/(\[[^\[\]\n]+\])/g);
+  if (blocks.length < 3) return null;
+  return <div className="stack-sm">
+    <strong>À toi de construire une phrase</strong>
+    {blocks.map((block, i) => i % 2 === 1 && <label key={i}>
+      {block.slice(1, -1)}
+      <input lang="fr" dir="ltr" maxLength={200} value={answers[i] || ""}
+        onKeyDown={e => { if (e.key === "Enter") e.preventDefault(); }}
+        onChange={e => setAnswers(old => ({ ...old, [i]: e.target.value }))} />
+    </label>)}
+    <p lang="fr" dir="ltr" aria-live="polite" style={{overflowWrap:"anywhere"}}>
+      {blocks.map((block, i) => i % 2 ? <mark key={i}>{answers[i]?.trim() || block}</mark> : block)}
+    </p>
+    <small>Brouillon libre, sans correction automatique ni enregistrement. Vérifie les accords et les élisions.</small>
+  </div>;
+}
+
 export function CardEditor({ card, onSave, onClose, apiKey, speech, level = "A2" }) {
   const [front, setFront] = useState(card?.front || ""),
     [guidance, setGuidance] = useState(() => readChunkNotes(card?.notes)),
@@ -36,6 +55,9 @@ export function CardEditor({ card, onSave, onClose, apiKey, speech, level = "A2"
   const [explainedText, setExplainedText] = useState(front);
   const [translatedText, setTranslatedText] = useState(front);
   const [context, setContext] = useState(card?.context || "");
+  const [structureText, setStructureText] = useState(front);
+  const hasStructure = structureLabels.some(([key]) => guidance[key]);
+  const staleStructure = hasStructure && structureText.trim() !== front.trim();
   const staleTranslation = guidance.translation && translatedText.trim() !== front.trim();
   async function explain(task, blob = null) {
     const keep = task === "translate" || task === "explain";
@@ -52,6 +74,12 @@ export function CardEditor({ card, onSave, onClose, apiKey, speech, level = "A2"
         },
         blob,
       );
+      if (task !== "translate") {
+        setStructureText(keep || task === "structure" ? front : r.corrected);
+        const fields = Object.fromEntries(structureLabels.map(([key]) => [key, r[key]]));
+        setGuidance(old => ({ ...old, ...fields }));
+        if (task === "structure") return;
+      }
       setTranslatedText(keep ? front : r.corrected);
       if (task === "translate") {
         setGuidance(old => ({ ...old, translation: r.translationAr }));
@@ -74,7 +102,9 @@ export function CardEditor({ card, onSave, onClose, apiKey, speech, level = "A2"
     e.preventDefault();
     try {
       if (staleTranslation) throw Error("Actualise ou efface la traduction après avoir modifié la phrase.");
-      const notes = chunkNotes({ ...guidance, pronunciation: front === spokenText ? guidance.pronunciation : "" }, legacyNotes);
+      const current = { ...guidance, pronunciation: front === spokenText ? guidance.pronunciation : "" };
+      if (staleStructure) for (const [key] of structureLabels) delete current[key];
+      const notes = chunkNotes(current, legacyNotes);
       const back = card?.back && card.back !== card.front ? card.back : front;
       onSave(createCard({ ...card, front, back, notes, level: cardLevel }));
     } catch (err) {
@@ -155,6 +185,32 @@ export function CardEditor({ card, onSave, onClose, apiKey, speech, level = "A2"
         <Button tone="secondary" icon="spark" onClick={() => explain("translate")}
           disabled={busy || phonetics || !front.trim()}>Traduire selon le contexte</Button>
         <small>Gemini traduit aussi lors de l’explication. La traduction seule conserve ta phrase et tes notes. Enregistre pour la garder.</small>
+        <section className="chunk-scene" aria-label="Structure de la phrase">
+          <strong>Structure de la phrase</strong>
+          <small>Découpe et méthode en darija, avec deux exemples en français. Ta phrase reste intacte.</small>
+          <Button tone="secondary" icon="spark" onClick={() => explain("structure")}
+            disabled={busy || phonetics || !front.trim()}>Expliquer la structure</Button>
+          {staleStructure && <small role="status">Phrase modifiée. Relance l’analyse pour enregistrer sa nouvelle structure.</small>}
+          {hasStructure && !staleStructure && <>
+            {structureLabels.map(([key, label]) => {
+              const field = (
+              <label key={key}>
+                <span dir="rtl" lang="ar-MA">{label}</span>
+                <textarea dir={key.endsWith("Fr") ? "ltr" : "rtl"} lang={key.endsWith("Fr") ? "fr" : "ar-MA"}
+                  rows={key.endsWith("Fr") ? 2 : 4} maxLength={1200} disabled={busy}
+                  value={guidance[key] || ""}
+                  onChange={e => setGuidance(old => ({ ...old, [key]: e.target.value }))} />
+              </label>
+              );
+              return key === "solutionFr" ? <details key={key}>
+                <summary>Voir une réponse possible</summary>
+                {field}
+                {guidance.solutionFr && <ChunkAudio text={guidance.solutionFr} speech={speech} />}
+              </details> : field;
+            })}
+            {guidance.patternFr && <PatternPractice key={guidance.patternFr} pattern={guidance.patternFr} />}
+          </>}
+        </section>
         <label>Traduction naturelle en arabe standard
           <textarea lang="ar" dir="rtl" rows={2} maxLength={2000} disabled={busy}
             value={guidance.translation || ""}
