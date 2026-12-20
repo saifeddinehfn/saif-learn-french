@@ -107,15 +107,23 @@ test("notebook image and lesson follow-ups use distinct requests", async t => {
   assert.equal(calls[1].length,1);
 });
 
-test("Parler requires a focus, a drill and evidence for the correction",async t=>{
-  const result={transcript:"Je vais au marché.",natural:"Je vais au marché.",strength:"Clair.",focus:"Liaisons",drill:"Répète puis varie.",fixes:"Aucune erreur."};
+test("Parler retains all sentences, explains errors and validates Arabic feedback",async t=>{
+  const entry={original:"Je vais à le parc.",natural:"Je vais au parc.",naturalAr:"أذهب إلى الحديقة.",status:"error",
+    why:"Contraction obligatoire.",whyAr:"يجب دمج الحرفين.",how:"À + le donne au.",howAr:"استعمل الصيغة المدمجة."};
+  const result={sentences:Array.from({length:7},()=>({...entry})),strength:"Clair.",focus:"Liaisons",drill:"Répète puis varie.",
+    strengthAr:"واضح",focusAr:"الوصل",drillAr:"كرّر ثم غيّر"};
   t.mock.method(globalThis,"fetch",async (_,request)=>{
-    const body=JSON.parse(request.body);
-    assert.deepEqual(body.generationConfig.responseSchema.required.sort(),Object.keys(result).sort());
-    assert.match(body.systemInstruction.parts[0].text,/inaudible/);
+    const schema=JSON.parse(request.body).generationConfig.responseSchema;
+    assert.deepEqual(schema.required.sort(),Object.keys(result).sort());
+    assert.equal(schema.properties.sentences.type,"ARRAY");
+    assert.equal(schema.properties.sentences.maxItems,undefined);
     return Response.json({candidates:[{content:{parts:[{text:JSON.stringify(result)}]}}]});
   });
-  assert.deepEqual(await generate("demo","speaking",{niveau:"A2"}),result);
-  result.focus="";
-  await assert.rejects(generate("demo","speaking",{}),/incomplète/);
+  assert.deepEqual(await generate("demo","speaking",{}),result);
+  result.sentences[5].howAr="";
+  await assert.rejects(generate("demo","speaking",{}),/incomplet/);
+  Object.assign(result.sentences[5],{status:"correct",why:"",whyAr:"",how:""});
+  assert.deepEqual(await generate("demo","speaking",{}),result);
+  result.sentences=[];
+  await assert.rejects(generate("demo","speaking",{}),/Aucune phrase/);
 });

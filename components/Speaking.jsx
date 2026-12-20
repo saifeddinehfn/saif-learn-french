@@ -34,16 +34,45 @@ function restore(){
   } catch {return [];}
 }
 function Feedback({result}){
+  const [translated,toggle]=useState(false);
+  const rows=result.sentences;
+  const errors=rows.filter(x=>x.status==="error").length;
+  const translation=(text)=>translated&&text?<Arabic className="speaking-ar">{text}</Arabic>:null;
   return <section className="panel routine-stack oral-feedback" aria-label="Bilan Gemini">
-    <h2>Ton bilan</h2>
-    <p dir="auto">{result.strength}</p>
-    <div className="oral-coach"><strong>Priorité pour le prochain essai</strong>
-      <p dir="auto">{result.focus}</p><p dir="auto">{result.drill}</p></div>
-    <h3>Corrections et explications</h3><p dir="auto">{result.fixes}</p>
-    <h3>Une façon naturelle de le dire</h3><p>{result.natural}</p>
-    <details><summary>Vérifier la transcription</summary><p>{result.transcript}</p></details>
-    <small>Gemini peut mal entendre un mot. Compare avec ta prise avant de retenir la correction.</small>
+    <div className="routine-heading wrap"><h2>Ton bilan</h2>
+      <Button tone="secondary" aria-pressed={translated} onClick={()=>toggle(v=>!v)}>
+        <span lang="ar" dir="rtl">{translated?"إخفاء الترجمة":"ترجمة إلى العربية الفصحى"}</span>
+      </Button>
+    </div>
+    <p>{result.strength}</p>{translation(result.strengthAr)}
+    <h3>Ton texte complet en français naturel</h3>
+    <p>{rows.map(x=>x.natural).join(" ")}</p>
+    {translation(rows.map(x=>x.naturalAr||"[؟]").join(" "))}
+    <details><summary>Comparer avec la transcription complète</summary>
+      <p>{rows.map(x=>x.original).join(" ")}</p>
+    </details>
+    <h3>{errors?errors+(errors===1?" phrase à corriger":" phrases à corriger"):"Aucune erreur repérée"}</h3>
+    <small>Les numéros suivent l’ordre de ton récit. Vérifie les passages incertains avec l’audio.</small>
+    {rows.map((x,i)=>x.status==="correct"?null:
+      <article className="speech-fix stack-sm" key={i}>
+        <strong>Phrase {i+1} · {x.status==="uncertain"?"À réécouter":"Tu as dit"}</strong>
+        <p>{x.original}</p>
+        {x.status==="error"?<>
+          <strong>Formulation naturelle</strong><p>{x.natural}</p>{translation(x.naturalAr)}
+          <strong>Pourquoi ?</strong><p>{x.why}</p>{translation(x.whyAr)}
+          <strong>Comment éviter cette erreur ?</strong><p>{x.how}</p>{translation(x.howAr)}
+        </>:translation("لم يتّضح هذا المقطع. استمع إليه من جديد.")}
+      </article>)}
+    <div className="oral-coach stack-sm"><strong>Priorité pour le prochain essai</strong>
+      <p>{result.focus}</p>{translation(result.focusAr)}
+      <strong>Entraînement · 30 s</strong><p>{result.drill}</p>{translation(result.drillAr)}</div>
   </section>;
+}
+function Priorities({item}){
+  return <><p dir="auto">{item.focus}</p><p dir="auto">{item.drill}</p>
+    {item.focusAr&&<details><summary lang="ar" dir="rtl">الترجمة إلى العربية الفصحى</summary>
+      <Arabic className="speaking-ar">{item.focusAr}</Arabic><Arabic className="speaking-ar">{item.drillAr}</Arabic>
+    </details>}</>;
 }
 export default function Speaking({apiKey,settings,level,date,help,cards}){
   const [history,save]=useState(restore), [warning,warn]=useState("");
@@ -69,24 +98,23 @@ export default function Speaking({apiKey,settings,level,date,help,cards}){
     request.current=controller;
     wait(true);fail("");
     try {
-      const data=await generate(apiKey,"speaking",{niveau:level,priorité:focus?.focus,langue:help?"arabe marocain":"français simple"},take.blob,controller.signal);
+      const data=await generate(apiKey,"speaking",{niveau:level,priorité:focus?.focus},take.blob,controller.signal);
       if(controller.signal.aborted)return;
-      if(data.transcript.trim()==="[inaudible]")throw Error("Aucune phrase claire. Rapproche le micro et réessaie.");
       show(data);
-      persist([{date,focus:data.focus,drill:data.drill,seconds:Math.max(take.seconds,history.find(h=>h.date===date)?.seconds||0)},...history.filter(h=>h.date!==date)].slice(0,30));
+      persist([{date,focus:data.focus,drill:data.drill,focusAr:data.focusAr,drillAr:data.drillAr,seconds:Math.max(take.seconds,history.find(h=>h.date===date)?.seconds||0)},...history.filter(h=>h.date!==date)].slice(0,30));
     } catch(e){if(!controller.signal.aborted)fail(e.message);}
     finally {if(!controller.signal.aborted)wait(false);}
   }
   return <div className="routine-stack speaking">
     <header className="page-header"><div><div className="eyebrow">DÉFI DU JOUR · {level}</div><h1>Parler</h1></div>
       <strong>{history.some(h=>h.date===date&&h.seconds>=180)?"✓ 3 min corrigées":completed===date?"✓ 3 min enregistrées":"Objectif · 3 min"}</strong></header>
-    {focus&&!result&&<div className="oral-coach"><strong>À travailler cette fois</strong><p dir="auto">{focus.focus}</p><p dir="auto">{focus.drill}</p></div>}
+    {focus&&!result&&<div className="oral-coach"><strong>À travailler cette fois</strong><Priorities item={focus}/></div>}
     <section className="panel routine-stack">
       <div className="routine-heading wrap"><strong>Sujet proposé</strong>
         <Button tone="ghost" className="small" disabled={active||busy} onClick={()=>change((index+1)%topics.length)}>Autre sujet</Button></div>
       <h2>{topics[index]}</h2>
       <p>Ou parle librement. Pose le contexte, donne un exemple, puis termine par ton avis.</p>
-      {help&&<Arabic>هضر على الموضوع ولا اختار شي حاجة من حياتك. من بعد سمع التسجيل وصيفطو للتصحيح إلا بغيتي.</Arabic>}
+      {help&&<Arabic>تحدّث عن الموضوع أو اختر موقفًا من حياتك. استمع إلى التسجيل ثم أرسله للتصحيح متى شئت.</Arabic>}
       {examples.length>0&&<details><summary>Réutiliser mes chunks</summary>{examples.map(c=><p key={c.id}>{c.front}</p>)}</details>}
       <Recorder limit={180} countdown disabled={busy} onActive={recording}
         onRecorded={value=>{
@@ -109,7 +137,7 @@ export default function Speaking({apiKey,settings,level,date,help,cards}){
     {warning&&<p role="alert">{warning}</p>}
     {history.length>0&&<details className="panel"><summary>Mes priorités · {history.length} j</summary>
       <p>Derniers 30 jours travaillés sur ce navigateur. Seuls la date, la durée maximale corrigée, le conseil et l’exercice restent ici.</p>
-      {history.map(h=><div key={h.date} className="oral-coach"><strong>{h.date} · {h.seconds} s</strong><p dir="auto">{h.focus}</p><p dir="auto">{h.drill}</p></div>)}
+      {history.map(h=><div key={h.date} className="oral-coach"><strong>{h.date} · {h.seconds} s</strong><Priorities item={h}/></div>)}
       <Button tone="ghost" onClick={()=>{if(window.confirm("Effacer les priorités sur cet appareil ?"))persist([]);}}>Effacer les priorités</Button>
     </details>}
   </div>;

@@ -2,6 +2,7 @@
 import { conversation, voiceClips, clipTurns } from "../lib/scene-voices.mjs";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { Button, Arabic, Recorder } from "./ui";
+import GuidedOral from "./GuidedOral";
 import { generate } from "../lib/gemini.mjs";
 import { scenes, lesson, compareWords } from "../lib/oral-training.mjs";
 import { oralCatalog } from "../lib/oral.mjs";
@@ -571,6 +572,7 @@ export function Listening({
   help,
   switchTo,
 }) {
+  const [guided,guide]=useState(true);
   const rows = scenes[level] || scenes.A2;
   const day = Math.floor(Date.parse(date) / 86400000);
   const sourceKey = "oralSource" + level;
@@ -683,7 +685,11 @@ export function Listening({
         </Button>
       )}
       {passage&&<small>Passage de Lecture · Choisis une autre situation pour le quitter.</small>}
-      <Session
+      <div role="group" aria-label="Mode de travail" className="row wrap">
+        {[true,false].map(value=><Button key={String(value)} tone={guided===value?"secondary":"ghost"} aria-pressed={guided===value}
+          onClick={()=>{if(value!==guided){speech.stop();guide(value);}}}>{value?"Parcours guidé":"Mode libre"}</Button>)}
+      </div>
+      {guided?<GuidedOral key={scene.id+scene.text+scene.mode} {...{scene,level,shadow,apiKey,speech,help,switchTo,notes,note,Check,Dictation,Retell}}/>:<Session
         key={scene.id + scene.text + scene.mode}
         {...{
           scene: { mode: "dialogue", ...scene },
@@ -697,7 +703,7 @@ export function Listening({
           switchTo,
         }}
         sourceId={scene.id}
-      />
+      />}
       <details className="chunk-entry">
         <summary>Mon texte ou une scène Gemini</summary>
         <div className="chunk-detail">

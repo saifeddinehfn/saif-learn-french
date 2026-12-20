@@ -53,7 +53,12 @@ Pour régénérer les scores localement, avec Python et `ufal.udpipe`, lancer `p
 
 Parler propose un sujet quotidien, trois minutes au micro et une correction à demander explicitement avec la clé personnelle. Le bilan distingue transcription, corrections, modèle naturel, point fort, priorité et exercice. La prise reste en mémoire jusqu’au changement d’atelier. Les priorités des 30 derniers jours travaillés sont conservées localement, hors du journal partagé.
 
-Dans Écoute, émettre une hypothèse dans Sens puis utiliser les trois passages de Détail. Dans Récit, répéter le même récit en 60/45/30 secondes ou 4/3/2 minutes. Dans Shadowing, En décalé propose trois passages guidés avant la comparaison. Dans Lecture, choisir Travailler la page à l’oral ou partir d’un surlignage. La voix de l’appareil est proposée par défaut pour ce transfert.
+Parler demande une entrée pour chaque phrase entendue, sans limite de trois erreurs. Le texte intégral est reconstitué dans l’ordre. Les erreurs sont expliquées individuellement, les passages incertains signalés. Le bouton de traduction affiche l’arabe standard moderne reçu avec le bilan. Il ne renvoie pas le son.
+
+Le parcours guidé est proposé à l’ouverture. Le mode libre permet de choisir une activité isolée.
+- Écoute suit six étapes. Anticiper et écouter sans lire, repérer un détail, sélectionner un passage dans le texte pendant l’écoute, faire sa dictée, réécouter sans texte et vérifier son résumé, puis raconter en 60/45/30 secondes ou 4/3/2 minutes.
+- Shadowing commence par trois écoutes entrecoupées de silences. Imiter avec le texte puis sans lire, travailler l’intonation, comparer deux prises avec le modèle sur un critère choisi et répondre librement.
+- Dans Lecture, choisir Travailler la page à l’oral ou partir d’un surlignage. La voix de l’appareil est proposée par défaut pour ce transfert.
 
 Les durées et la progression sont des choix pédagogiques. Travaux utilisés pour concevoir les exercices
 
