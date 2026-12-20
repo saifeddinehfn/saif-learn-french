@@ -330,7 +330,7 @@ function Workspace({ session, changeAccount }) {
               {error}
             </p>
           )}
-          {tab === "speaking" && <Speaking apiKey={apiKey} settings={()=>showSettings(true)} level={chunkLevel} date={date} help={state.help} cards={state.cards} />}
+          {tab === "speaking" && <Speaking openChunk={edit} apiKey={apiKey} settings={()=>showSettings(true)} level={chunkLevel} date={date} help={state.help} cards={state.cards} />}
           {tab === "reading" && <Reader practice={(text,target)=>{practicePassage(text);go("practice",target);}} apiKey={apiKey} level={chunkLevel} settings={() => showSettings(true)} save={save} speech={speech} cards={state.cards} set={set} now={now} />}
           {tab === "writing" && <Notebook apiKey={apiKey} settings={() => showSettings(true)} />}
           {tab === "today" && (

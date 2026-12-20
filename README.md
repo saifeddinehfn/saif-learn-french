@@ -54,6 +54,7 @@ Pour régénérer les scores localement, avec Python et `ufal.udpipe`, lancer `p
 Parler propose un sujet quotidien, trois minutes au micro et une correction à demander explicitement avec la clé personnelle. Le bilan distingue transcription, corrections, modèle naturel, point fort, priorité et exercice. La prise reste en mémoire jusqu’au changement d’atelier. Les priorités des 30 derniers jours travaillés sont conservées localement, hors du journal partagé.
 
 Parler demande une entrée pour chaque phrase entendue, sans limite de trois erreurs. La version orale est rédigée à partir du sens global. Les répétitions, hésitations inutiles et passages ambigus retirés sont expliqués séparément. La transcription et les corrections locales gardent l’ordre initial. Les erreurs sont expliquées individuellement, les passages incertains signalés. Le bouton de traduction affiche l’arabe standard moderne reçu avec le bilan. Il ne renvoie pas le son.
+Après la correction, toucher une phrase de la version reformulée ou sélectionner un passage, puis choisir Ajouter à Mes chunks. La carte reste un brouillon jusqu’à son enregistrement. Une expression déjà présente ouvre sa fiche existante.
 
 Le parcours guidé est proposé à l’ouverture. Le mode libre permet de choisir une activité isolée.
 - Écoute suit six étapes. Anticiper et écouter sans lire, repérer un détail, sélectionner un passage dans le texte pendant l’écoute, faire sa dictée, réécouter sans texte et vérifier son résumé, puis raconter en 60/45/30 secondes ou 4/3/2 minutes.

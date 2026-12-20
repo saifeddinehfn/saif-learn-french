@@ -711,3 +711,10 @@
 .guided-text {max-height:320px;overflow:auto;padding:12px;border-radius:14px;background:var(--canvas)}
 .guided-text button {border:0;border-radius:8px;text-align:left;padding:5px 7px;background:transparent;overflow-wrap:anywhere;max-width:100%}
 .guided-text button[aria-pressed=true] {color:white;background:var(--blue)}
+
+.spoken-rewrite [role=button] {cursor:pointer;user-select:text;-webkit-user-select:text;border-radius:4px;line-height:1.95}
+.spoken-rewrite [role=button][aria-pressed=true],.spoken-rewrite ::selection {background:#ffe48a;color:var(--navy)}
+.spoken-rewrite [role=button]:focus-visible {outline:2px solid var(--blue);outline-offset:2px}
+.speaking-selection {position:sticky;bottom:16px;z-index:3;padding:12px;border-radius:14px;background:white;border:1px solid var(--line);box-shadow:0 4px 16px #16275014;color:var(--navy)}
+.speaking-selection strong {max-height:5em;overflow:auto;overflow-wrap:anywhere}
+@media(max-width:850px){.speaking-selection{bottom:calc(84px + env(safe-area-inset-bottom))}}

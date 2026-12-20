@@ -1,6 +1,7 @@
 "use client";
-import {useEffect, useRef, useState} from "react";
+import {useEffect, useMemo, useRef, useState} from "react";
 import {Button, Recorder, Arabic} from "./ui";
+import {findHighlight} from "../lib/reader.mjs";
 import {generate} from "../lib/gemini.mjs";
 
 const topics = [
@@ -39,7 +40,61 @@ const editTitles = {
   rephrase:"Tournure plus naturelle",
   clarify:"Sens à préciser",
 };
-function Feedback({result}){
+export function CorrectedText({text,cards,openChunk}){
+  const paragraph=useRef(null);
+  const [selected,select]=useState(null);
+  const sentences=useMemo(()=>{
+    if(typeof Intl.Segmenter==="function"){
+      const segmenter=new Intl.Segmenter("fr",{granularity:"sentence"});
+      return Array.from(segmenter.segment(text),part=>part.segment);
+    }
+    return text.split(/(?<=[.!?…])(?=\s)/u);
+  },[text]);
+  const existing=selected&&findHighlight(cards,selected.front);
+  useEffect(()=>{
+    function capture(){
+      const selection=window.getSelection();
+      if(!selection||selection.isCollapsed||!paragraph.current?.contains(selection.anchorNode)||
+        !paragraph.current.contains(selection.focusNode))return;
+      const front=selection.toString().trim();
+      if(front)select({front,index:-1});
+    }
+    document.addEventListener("selectionchange",capture);
+    return ()=>document.removeEventListener("selectionchange",capture);
+  },[]);
+  function clear(){
+    window.getSelection()?.removeAllRanges();
+    select(null);
+  }
+  function pick(index){
+    if(selected?.index===index){clear();return;}
+    window.getSelection()?.removeAllRanges();
+    select({front:sentences[index].trim(),index});
+  }
+  return <>
+    <small>Touche une phrase pour l’ajouter à Mes chunks. Tu peux aussi sélectionner un passage avec le doigt ou la souris.</small>
+    <p className="spoken-rewrite" ref={paragraph} lang="fr">
+      {sentences.map((part,index)=>part.trim()?<span key={index} role="button" tabIndex={0}
+        aria-pressed={selected?.index===index}
+        onClick={()=>{if(window.getSelection()?.isCollapsed!==false)pick(index);}}
+        onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();pick(index);}}}
+      >{part}</span>:part)}
+    </p>
+    {selected&&<div className="speaking-selection stack-sm">
+      <strong lang="fr">{selected.front}</strong>
+      {selected.front.length>3000?<small role="alert">Sélectionne un passage de 3 000 caractères maximum.</small>:
+        <small role="status">{existing?"Déjà dans Mes chunks":"Vérifie la phrase avant de l’enregistrer dans tes cartes partagées."}</small>}
+      <div className="row wrap">
+        <Button className="small" icon={existing?"edit":"plus"} disabled={selected.front.length>3000}
+          onClick={()=>{window.getSelection()?.removeAllRanges();openChunk(existing||{front:selected.front,deck:"Parler"});}}>
+          {existing?"Voir ma carte":"Ajouter à Mes chunks"}
+        </Button>
+        <Button className="small" tone="ghost" onClick={clear}>Désélectionner</Button>
+      </div>
+    </div>}
+  </>;
+}
+function Feedback({result,cards,openChunk}){
   const [translated,toggle]=useState(false);
   const rows=result.sentences;
   const errors=rows.filter(x=>x.status==="error").length;
@@ -52,7 +107,7 @@ function Feedback({result}){
     </div>
     <div className="oral-coach stack-sm">
       <h3>Comment je le dirais en français</h3>
-      <p className="spoken-rewrite">{result.rewrite}</p>
+      <CorrectedText text={result.rewrite} cards={cards} openChunk={openChunk}/>
       {translation(result.rewriteAr)}
     </div>
     <details><summary>Comparer avec mes mots exacts</summary>
@@ -92,7 +147,7 @@ function Priorities({item}){
       <Arabic className="speaking-ar">{item.focusAr}</Arabic><Arabic className="speaking-ar">{item.drillAr}</Arabic>
     </details>}</>;
 }
-export default function Speaking({apiKey,settings,level,date,help,cards}){
+export default function Speaking({apiKey,settings,level,date,help,cards,openChunk}){
   const [history,save]=useState(restore), [warning,warn]=useState("");
   const [index,change]=useState(()=>Math.floor(Date.parse(date)/86400000)%topics.length);
   const [completed,mark]=useState(()=>{try{return localStorage.getItem("saif-speaking-day")||"";}catch{return "";}});
@@ -151,7 +206,7 @@ export default function Speaking({apiKey,settings,level,date,help,cards}){
       {error&&<p role="alert">{error}</p>}
       <span role="status">{result&&!active?"Bilan disponible · Réenregistre-toi en appliquant la priorité.":""}</span>
     </section>
-    {result&&!active&&<Feedback result={result}/>}
+    {result&&!active&&<Feedback result={result} cards={cards} openChunk={openChunk}/>}
     {warning&&<p role="alert">{warning}</p>}
     {history.length>0&&<details className="panel"><summary>Mes priorités · {history.length} j</summary>
       <p>Derniers 30 jours travaillés sur ce navigateur. Seuls la date, la durée maximale corrigée, le conseil et l’exercice restent ici.</p>

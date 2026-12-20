@@ -77,7 +77,7 @@ async function run() {
     buildSync({
       stdin: {
         contents:
-          "export {default as Home} from './app/page.jsx';export {createRoot} from 'react-dom/client';export {createElement} from 'react';",
+          "export {default as Home} from './app/page.jsx';export {CorrectedText} from './components/Speaking.jsx';export {createRoot} from 'react-dom/client';export {createElement} from 'react';",
         resolveDir: process.cwd(),
       },
       bundle: true,
@@ -85,7 +85,7 @@ async function run() {
       platform: "node",
       outfile: file,
     });
-    const { Home, createRoot, createElement } = require(file);
+    const { Home, CorrectedText, createRoot, createElement } = require(file);
     const root = createRoot(document.getElementById("root"));
     root.render(createElement(Home));
     async function find(label) {
@@ -359,6 +359,29 @@ async function run() {
     await find("M’enregistrer");
     await clickReview("Continuer · Réponse");
     await find("Passer à Mes chunks");
+    const text="Je vais au parc. Ça me fait du bien !";
+    let opened;
+    const renderCorrection=cards=>root.render(createElement(CorrectedText,{text,cards,openChunk:value=>{opened=value;}}));
+    renderCorrection([]);
+    await new Promise(r=>setTimeout(r,40));
+    const phrases=document.querySelectorAll(".spoken-rewrite span");
+    assert.equal(phrases.length,2);
+    phrases[1].click();
+    await clickReview("Ajouter à Mes chunks");
+    assert.deepEqual(opened,{front:"Ça me fait du bien !",deck:"Parler"});
+    const saved={...opened,id:"previous",reviews:7};
+    renderCorrection([saved]);
+    await clickReview("Voir ma carte");
+    assert.equal(opened,saved);
+    const range=document.createRange();
+    range.setStart(phrases[1].firstChild,3);
+    range.setEnd(phrases[1].firstChild,18);
+    window.getSelection().addRange(range);
+    document.dispatchEvent(new window.Event("selectionchange"));
+    await clickReview("Ajouter à Mes chunks");
+    assert.equal(opened.front,"me fait du bien");
+    await clickReview("Désélectionner");
+    assert.equal(document.querySelector(".speaking-selection"),null);
     root.unmount();
   } finally {
     dom.window.close();
