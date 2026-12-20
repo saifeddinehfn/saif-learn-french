@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { generate, narrate } from "../lib/gemini.mjs";
+import {generate, narrate, rewriteSpeech, explainSpeech} from "../lib/gemini.mjs";
 import { encodeWav } from "../lib/voice.mjs";
 test("chunk generation validates structured fields and sends the key only as a header", async (t) => {
   const answer = {
@@ -107,54 +107,83 @@ test("notebook image and lesson follow-ups use distinct requests", async t => {
   assert.equal(calls[1].length,1);
 });
 
-test("Parler retains all sentences, explains errors and validates Arabic feedback",async t=>{
-  const entry={original:"Je vais à le parc.",natural:"Je vais au parc.",naturalAr:"أذهب إلى الحديقة.",status:"error",
-    why:"Contraction obligatoire.",whyAr:"يجب دمج الحرفين.",how:"À + le donne au.",howAr:"استعمل الصيغة المدمجة."};
-  const result={rewrite:"Je vais au parc.",rewriteAr:"أذهب إلى الحديقة.",
-    edits:[{kind:"merge",before:"Je vais à le parc. Je vais à le parc.",after:"Je vais au parc.",afterAr:"أذهب إلى الحديقة.",why:"Une fois suffit.",whyAr:"يكفي ذكر الفكرة مرة واحدة."}],
-    sentences:Array.from({length:7},()=>({...entry})),strength:"Clair.",focus:"Liaisons",drill:"Répète puis varie.",
-    strengthAr:"واضح",focusAr:"الوصل",drillAr:"كرّر ثم غيّر"};
-  t.mock.method(globalThis,"fetch",async (_,request)=>{
-    const schema=JSON.parse(request.body).generationConfig.responseSchema;
-    assert.deepEqual(schema.required.sort(),Object.keys(result).sort());
-    assert.equal(schema.properties.sentences.type,"ARRAY");
-    assert.equal(schema.properties.sentences.maxItems,undefined);
-    return Response.json({candidates:[{content:{parts:[{text:JSON.stringify(result)}]}}]});
-  });
-  assert.deepEqual(await generate("demo","speaking",{}),result);
-  result.sentences[5].howAr="";
-  await assert.rejects(generate("demo","speaking",{}),/incomplet/);
-  Object.assign(result.sentences[5],{status:"correct",why:"",whyAr:"",how:""});
-  assert.deepEqual(await generate("demo","speaking",{}),result);
-  result.sentences=[];
-  await assert.rejects(generate("demo","speaking",{}),/Aucune phrase/);
+import {rewriteProblem, splitTranscript, validateReview} from "../lib/oral-review.mjs";
+
+const tips={strength:"Clair.",strengthAr:"واضح",focus:"Les pauses",focusAr:"الوقفات",drill:"Répète.",drillAr:"كرّر."};
+const cut={kind:"remove",ids:[1],before:"Euh…",after:"",afterAr:"",why:"Une pause suffit.",whyAr:"تكفي وقفة قصيرة.",how:"Respire.",howAr:"تنفّس."};
+const response=value=>Response.json({candidates:[{content:{parts:[{text:JSON.stringify(value)}]}}]});
+
+test("Parler rejects repeated phrases, not normal recurring words",()=>{
+  const issue=rewrite=>rewriteProblem({rewrite,rewriteAr:"تمام"});
+  assert.ok(issue("Alors voilà, alors voilà, alors voilà."));
+  assert.ok(issue("On rentre demain. On va bien. On rentre demain !"));
+  assert.ok(issue("On part [?]."));
+  assert.equal(issue("J’aime le matin. J’aime aussi le soir."),"");
+  assert.deepEqual(splitTranscript("Bonjour. Ça va ?"),["Bonjour.","Ça va ?"]);
 });
 
-test("Parler separates the edited story from the transcript and requires an explanation for cuts",async t=>{
-  const result={
-    strength:"Clair.",strengthAr:"واضح",focus:"Les pauses",focusAr:"الوقفات",drill:"Répète.",drillAr:"كرّر.",
-    rewrite:"Je suis arrivé mardi.",rewriteAr:"وصلت يوم الثلاثاء.",
-    sentences:["Euh…","Je suis arrivé lundi, enfin mardi.","Le truc de…"].map((original,i)=>({
-      original,natural:original,naturalAr:"وصلت.",status:i===2?"uncertain":"correct",why:"",whyAr:"",how:"",howAr:""
-    })),
-    edits:[
-      {kind:"remove",before:"Euh…",after:"",afterAr:"",why:"Une pause suffit.",whyAr:"تكفي وقفة قصيرة."},
-      {kind:"rephrase",before:"Je suis arrivé lundi, enfin mardi.",after:"Je suis arrivé mardi.",afterAr:"وصلت يوم الثلاثاء.",why:"Tu as rectifié le jour.",whyAr:"صحّحت اليوم."},
-      {kind:"clarify",before:"Le truc de…",after:"",afterAr:"",why:"De quoi parlais-tu ?",whyAr:"عمّ كنت تتحدّث؟"}
-    ]
-  };
+test("Parler retries repetitive writing once using text only",async t=>{
+  const calls=[];
   t.mock.method(globalThis,"fetch",async (_,request)=>{
-    const schema=JSON.parse(request.body).generationConfig.responseSchema;
-    assert.deepEqual(schema.properties.edits.items.properties.kind.enum,["remove","merge","rephrase","clarify"]);
-    return Response.json({candidates:[{content:{parts:[{text:JSON.stringify(result)}]}}]});
+    const body=JSON.parse(request.body);
+    const parts=body.contents[0].parts;
+    assert.equal(parts.length,1);
+    calls.push({...JSON.parse(parts[0].text),instruction:body.systemInstruction.parts[0].text});
+    return response({rewrite:calls.length===1?"Ça va, ça va, ça va.":"Ça va.",rewriteAr:"بخير."});
   });
-  assert.deepEqual(await generate("demo","speaking",{}),result);
-  result.rewrite=result.sentences.map(x=>x.original).join(" ");
-  await assert.rejects(generate("demo","speaking",{}),/transcription/);
-  result.rewrite="Je suis arrivé mardi.";
-  result.edits[0].whyAr="";
-  await assert.rejects(generate("demo","speaking",{}),/incomplet/);
-  result.edits=[];
-  result.sentences=[{...result.sentences[1],original:result.rewrite,natural:result.rewrite}];
-  assert.deepEqual(await generate("demo","speaking",{}),result);
+  assert.equal((await rewriteSpeech("test","Ça va, ça va, ça va.")).rewrite,"Ça va.");
+  assert.equal(calls.length,2);
+  assert.equal(calls[0].transcript,calls[1].transcript);
+  assert.match(calls[1].instruction,/répétés/);
+});
+
+test("Parler stops after a second bad version and does not retry quota errors",async t=>{
+  let requests=0;
+  t.mock.method(globalThis,"fetch",async ()=>{
+    requests++;
+    return requests>2?new Response("",{status:429}):response({rewrite:"On part, on part.",rewriteAr:"سنذهب."});
+  });
+  await assert.rejects(rewriteSpeech("test","On part, on part."),/imprécise/);
+  assert.equal(requests,2);
+  await assert.rejects(rewriteSpeech("test","On part."),/Quota/);
+  assert.equal(requests,3);
+});
+
+test("Parler groups repeated errors, checks every source number and keeps bilingual guidance",async t=>{
+  const text=Array(7).fill("Je vais à le parc.").join(" ");
+  const entry={...cut,kind:"error",before:"à le parc",after:"au parc",afterAr:"إلى الحديقة",ids:[1,2,3,4,5,6,7]};
+  const result={...tips,edits:[entry],unchanged:[]};
+  t.mock.method(globalThis,"fetch",async (_,request)=>{
+    const body=JSON.parse(request.body);
+    const input=JSON.parse(body.contents[0].parts[0].text);
+    assert.equal(input.source.length,7);
+    assert.equal(input.rewrite,"Je vais au parc.");
+    assert.equal(body.generationConfig.responseSchema.properties.edits.maxItems,undefined);
+    return response(result);
+  });
+  assert.deepEqual(await explainSpeech("test",text,"Je vais au parc.",{}),result);
+  const verify=()=>validateReview(result,splitTranscript(text));
+  entry.ids.pop();
+  assert.throws(verify,/incomplètes/);
+  entry.ids.push(8);
+  assert.throws(verify,/incomplètes/);
+  entry.ids[6]=7;
+  entry.howAr="";
+  assert.throws(verify,/incomplètes/);
+});
+
+test("Parler supports clear, removed and ambiguous parts without inventing alternatives",()=>{
+  const review={...tips,unchanged:[2],edits:[cut,{...cut,kind:"clarify",ids:[3],before:"[?]",how:"Quel endroit ?",howAr:"ما المكان؟"}]};
+  const lines=["Euh…","Je suis parti.","[?]"];
+  assert.deepEqual(validateReview(review,lines),review);
+  review.edits[1].after="À Paris";
+  assert.throws(()=>validateReview(review,lines),/incomplètes/);
+  assert.throws(()=>validateReview(undefined,lines),/incomplètes/);
+});
+
+test("Parler does not silently classify a lost detail as unchanged",()=>{
+  const result={...tips,edits:[],unchanged:[1,2]};
+  const lines=["Je cours.","Je nage."];
+  assert.throws(()=>validateReview(result,lines,"Je cours."),/incomplètes/);
+  assert.equal(validateReview(result,lines,"Je cours. Je nage."),result);
 });

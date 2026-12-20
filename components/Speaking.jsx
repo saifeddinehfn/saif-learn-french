@@ -2,7 +2,8 @@
 import {useEffect, useMemo, useRef, useState} from "react";
 import {Button, Recorder, Arabic} from "./ui";
 import {findHighlight} from "../lib/reader.mjs";
-import {generate} from "../lib/gemini.mjs";
+import {splitTranscript} from "../lib/oral-review.mjs";
+import {generate,rewriteSpeech,explainSpeech} from "../lib/gemini.mjs";
 
 const topics = [
   "Raconte un imprévu qui a changé ta journée.",
@@ -35,6 +36,7 @@ function restore(){
   } catch {return [];}
 }
 const editTitles = {
+  error:"Correction",
   remove:"Passage supprimé",
   merge:"Idées regroupées",
   rephrase:"Tournure plus naturelle",
@@ -96,8 +98,7 @@ export function CorrectedText({text,cards,openChunk}){
 }
 function Feedback({result,cards,openChunk}){
   const [translated,toggle]=useState(false);
-  const rows=result.sentences;
-  const errors=rows.filter(x=>x.status==="error").length;
+  const rows=splitTranscript(result.transcript);
   const translation=(text)=>translated&&text?<Arabic className="speaking-ar">{text}</Arabic>:null;
   return <section className="panel routine-stack oral-feedback" aria-label="Bilan Gemini">
     <div className="routine-heading wrap"><h2>Ton bilan</h2>
@@ -107,38 +108,31 @@ function Feedback({result,cards,openChunk}){
     </div>
     <div className="oral-coach stack-sm">
       <h3>Comment je le dirais en français</h3>
-      <CorrectedText text={result.rewrite} cards={cards} openChunk={openChunk}/>
+      <CorrectedText key={result.rewrite} text={result.rewrite} cards={cards} openChunk={openChunk}/>
       {translation(result.rewriteAr)}
     </div>
     <details><summary>Comparer avec mes mots exacts</summary>
-      <p>{rows.map(x=>x.original).join(" ")}</p>
+      {rows.map((text,i)=><p key={i}><strong>{i+1}.</strong> {text}</p>)}
     </details>
-    {result.edits.length>0&&<h3>Ce qui a changé et pourquoi</h3>}
+    {result.edits&&<>
+    <h3>Ce qui a changé et pourquoi</h3>
+    {!result.edits.length&&<p>Aucun changement signalé.</p>}
     {result.edits.map((edit,i)=>
       <article className="speech-fix stack-sm" key={i}>
-        <h4>{editTitles[edit.kind]}</h4>
-        <strong>{edit.kind==="clarify"?"Tu as dit":"Au lieu de"}</strong>
+        <h4>{editTitles[edit.kind]} · {edit.ids.join(", ")}</h4>
+        <strong>{edit.kind==="error"?"Ne dis pas":edit.kind==="clarify"?"À vérifier dans l’audio":"Au lieu de"}</strong>
         <p>{edit.before}</p>
         {edit.after?<><strong>Dis plutôt</strong><p>{edit.after}</p>{translation(edit.afterAr)}</>:
-          <strong>{edit.kind==="clarify"?"À préciser avant de le reformuler":"Tu peux retirer ces mots."}</strong>}
+          <strong>{edit.kind==="clarify"?"Sens incertain, passage écarté":"Tu peux retirer ces mots."}</strong>}
         <strong>Pourquoi ?</strong><p>{edit.why}</p>{translation(edit.whyAr)}
-      </article>)}
-    <h3>{errors?errors+(errors===1?" phrase à corriger":" phrases à corriger"):"Aucune faute de langue repérée"}</h3>
-    <small>Les numéros suivent l’ordre de ton récit. Vérifie les passages incertains avec l’audio.</small>
-    {rows.map((x,i)=>x.status==="correct"?null:
-      <article className="speech-fix stack-sm" key={i}>
-        <strong>Phrase {i+1} · {x.status==="uncertain"?"À réécouter":"Ne dis pas"}</strong>
-        <p>{x.original}</p>
-        {x.status==="error"?<>
-          <strong>Dis plutôt</strong><p>{x.natural}</p>{translation(x.naturalAr)}
-          <strong>Pourquoi ?</strong><p>{x.why}</p>{translation(x.whyAr)}
-          <strong>Comment éviter cette erreur ?</strong><p>{x.how}</p>{translation(x.howAr)}
-        </>:translation("لم يتّضح هذا المقطع. استمع إليه من جديد.")}
+        <strong>{edit.kind==="clarify"?"Que voulais-tu dire ?":"Comment faire la prochaine fois ?"}</strong>
+        <p>{edit.how}</p>{translation(edit.howAr)}
       </article>)}
     <h3>Ton point fort</h3><p>{result.strength}</p>{translation(result.strengthAr)}
     <div className="oral-coach stack-sm"><strong>Priorité pour le prochain essai</strong>
       <p>{result.focus}</p>{translation(result.focusAr)}
       <strong>Entraînement · 30 s</strong><p>{result.drill}</p>{translation(result.drillAr)}</div>
+    </>}
   </section>;
 }
 function Priorities({item}){
@@ -153,6 +147,8 @@ export default function Speaking({apiKey,settings,level,date,help,cards,openChun
   const [completed,mark]=useState(()=>{try{return localStorage.getItem("saif-speaking-day")||"";}catch{return "";}});
   const [take,setTake]=useState(null), [result,show]=useState(null), [error,fail]=useState("");
   const [active,recording]=useState(false), [busy,wait]=useState(false);
+  const [draft,write]=useState("");
+  const [phase,stage]=useState("");
   const request=useRef(null);
   useEffect(()=>()=>request.current?.abort(),[]);
   const focus=history[0];
@@ -165,16 +161,36 @@ export default function Speaking({apiKey,settings,level,date,help,cards,openChun
       warn("");
     } catch {warn("Stockage indisponible. Les changements ne sont pas sauvegardés.");}
   }
-  async function analyze(){
-    if(!take||busy||active)return;
+  async function analyze(explainOnly=false){
+    if((!take&&!draft.trim())||busy||active)return;
     const controller=new AbortController();
     request.current=controller;
+    const {signal}=controller;
     wait(true);fail("");
     try {
-      const data=await generate(apiKey,"speaking",{niveau:level,priorité:focus?.focus},take.blob,controller.signal);
-      if(controller.signal.aborted)return;
-      show(data);
-      persist([{date,focus:data.focus,drill:data.drill,focusAr:data.focusAr,drillAr:data.drillAr,seconds:Math.max(take.seconds,history.find(h=>h.date===date)?.seconds||0)},...history.filter(h=>h.date!==date)].slice(0,30));
+      let transcript=draft.trim();
+      if(!transcript){
+        stage("1/3 · Transcription de la prise…");
+        const audio=await generate(apiKey,"speechTranscript",{},take.blob,signal);
+        if(signal.aborted)return;
+        transcript=audio.transcript.trim();
+        write(transcript);
+      }
+      if(!/[a-zà-ÿ]/i.test(transcript)||/^\[(inaudible|silence)\]$/i.test(transcript))
+        throw Error("Aucune phrase claire. Vérifie la transcription ou réenregistre-toi.");
+      let version=result;
+      if(!explainOnly){
+        stage("2/3 · Reformulation des idées…");
+        const story=await rewriteSpeech(apiKey,transcript,signal);
+        if(signal.aborted)return;
+        version={...story,transcript};
+        show(version);
+      }
+      stage("3/3 · Explication des changements…");
+      const data=await explainSpeech(apiKey,transcript,version.rewrite,{niveau:level,priorité:focus?.focus},signal);
+      if(signal.aborted)return;
+      show({...version,...data});
+      persist([{date,focus:data.focus,drill:data.drill,focusAr:data.focusAr,drillAr:data.drillAr,seconds:Math.max(take?.seconds||0,history.find(h=>h.date===date)?.seconds||0)},...history.filter(h=>h.date!==date)].slice(0,30));
     } catch(e){if(!controller.signal.aborted)fail(e.message);}
     finally {if(!controller.signal.aborted)wait(false);}
   }
@@ -191,20 +207,28 @@ export default function Speaking({apiKey,settings,level,date,help,cards,openChun
       {examples.length>0&&<details><summary>Réutiliser mes chunks</summary>{examples.map(c=><p key={c.id}>{c.front}</p>)}</details>}
       <Recorder limit={180} countdown disabled={busy} onActive={recording}
         onRecorded={value=>{
-          setTake(value);show(null);fail("");
+          setTake(value);write("");show(null);fail("");
           if(value.seconds>=180){
             mark(date);
             try {localStorage.setItem("saif-speaking-day",date);} catch {}
           }
         }}/>
       {take&&!active&&<small>Prise de {take.seconds} s sur 180 s · Tu peux corriger un essai court.</small>}
-      <small>Le micro s’arrête à 3 min ou si tu quittes l’écran. Seul le bouton de correction envoie la prise, le niveau et la priorité précédente à Gemini avec ta clé. Télécharge la prise avant de quitter.</small>
+      <details>
+        <summary>{draft?"Vérifier ou modifier la transcription":"Coller une transcription existante"}</summary>
+        <label>Texte à reformuler<textarea rows={7} maxLength={12000} value={draft} disabled={busy||active}
+          onChange={e=>{write(e.target.value);fail("");}} placeholder="Colle ici ce que tu as dit…"/></label>
+        <small>Si Gemini a mal compris un mot, corrige-le ici. Le texte saisi remplace la prise pour cette analyse.</small>
+      </details>
+      <small>Gemini reçoit le son pour la transcription, puis le texte pour la reformulation et les explications. Jusqu’à 4 requêtes avec ta clé si une répétition est détectée. Télécharge la prise avant de quitter.</small>
       {!apiKey?<Button tone="secondary" onClick={settings}>Configurer Gemini</Button>:
-        <Button icon="spark" disabled={!take||busy||active||!!result} onClick={analyze}>
-          {busy?"Analyse en cours…":result?"Prise corrigée":"Corriger avec Gemini"}</Button>}
+        <Button icon="spark" disabled={(!take&&!draft.trim())||busy||active} onClick={()=>analyze()}>
+          {busy?phase:result?"Reformuler à nouveau":draft.trim()?"Reformuler le texte":"Corriger avec Gemini"}</Button>}
+      {apiKey&&result&&!busy&&!active&&draft.trim()===result.transcript&&<Button tone="secondary" onClick={()=>analyze(true)}>
+        {result.edits?"Revoir les explications":"Relancer les explications"}</Button>}
       {busy&&<Button tone="ghost" onClick={()=>{request.current?.abort();wait(false);}}>Annuler l’analyse</Button>}
       {error&&<p role="alert">{error}</p>}
-      <span role="status">{result&&!active?"Bilan disponible · Réenregistre-toi en appliquant la priorité.":""}</span>
+      <span role="status">{busy?phase:result&&!active?(draft.trim()!==result.transcript?"Le bilan affiché correspond au texte précédent.":result.edits?"Bilan disponible.":"Reformulation disponible. Les explications restent à compléter."):""}</span>
     </section>
     {result&&!active&&<Feedback result={result} cards={cards} openChunk={openChunk}/>}
     {warning&&<p role="alert">{warning}</p>}
