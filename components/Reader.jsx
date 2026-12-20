@@ -30,7 +30,29 @@ function loadPDF(){
 const percent=n=>100*n+"%";
 const storageWarning="Stockage local indisponible. Vous pouvez lire le PDF, mais il faudra le rouvrir.";
 
-function Page({book,page,zoom,mode,setMode,onSelect,speech}){
+function ReadingPractice({text,practice}){
+  const parts=text.match(/.{1,650}(?:\s|$)|\S+/gu)||[text];
+  const [index,move]=useState(0);
+  const part=parts[index].trim();
+  return <details className="chunk-entry">
+    <summary>Travailler la page à l’oral</summary>
+    <div className="chunk-detail">
+      <p>Lis une fois. Cache le texte à l’étape suivante et retrouve l’idée principale.</p>
+      {parts.length>1&&<div className="row wrap">
+        <Button tone="ghost" disabled={!index} onClick={()=>move(index-1)}>← Avant</Button>
+        <span>Passage {index+1} / {parts.length}</span>
+        <Button tone="ghost" disabled={index===parts.length-1} onClick={()=>move(index+1)}>Après →</Button>
+      </div>}
+      <p className="oral-line">{part}</p>
+      <div className="row wrap">
+        <Button onClick={()=>practice(part,"input")}>Écouter ce passage</Button>
+        <Button tone="secondary" onClick={()=>practice(part,"shadow")}>Imiter ce passage</Button>
+      </div>
+      <small>La voix Gemini envoie le passage choisi à Google. La voix de l’appareil reste disponible.</small>
+    </div>
+  </details>;
+}
+function Page({book,page,zoom,mode,setMode,onSelect,speech,practice}){
   const canvas=useRef(null),words=useRef([]),drag=useRef(null);
   const [pageText,setPageText]=useState("");
   const [marks,mark]=useState([]),[ready,setReady]=useState(false),[error,setError]=useState("");
@@ -53,7 +75,7 @@ function Page({book,page,zoom,mode,setMode,onSelect,speech}){
       if(!active)return;
       const layer=await pdfPage.getTextContent().catch(()=>({items:[]}));
       if(!active)return;
-      setPageText(layer.items.map(item=>item.str||"").join(" ").replace(/\s+/g," ").trim());
+      setPageText(layer.items.map(item=>item.str||"").join(" ").replace(/\s+/g," ").replace(/ +([,.])/g,"$1").trim());
       words.current=wordsOnPage(layer.items,viewport,pdf.Util.transform,context);
       if(!words.current.length)setMode(previous=>previous==="read"?"read":"area");
       setReady(true);
@@ -88,6 +110,7 @@ function Page({book,page,zoom,mode,setMode,onSelect,speech}){
       </Button>
       <Button tone="ghost" onClick={()=>speech.speak(pageText,{id:"pdf-page",rate:.72})}>Lecture lente</Button>
     </div>}
+    {ready&&pageText&&<ReadingPractice text={pageText} practice={practice}/>}
     {speech.error&&<p role="alert">{speech.error}</p>}
     {!ready&&!error&&<p role="status">Préparation de la page…</p>}
     {ready&&!words.current.length&&<p className="caption">Page scannée. Avec votre clé, Gemini lit la zone cadrée et le texte rejoint Mes chunks.</p>}
@@ -111,9 +134,9 @@ function Page({book,page,zoom,mode,setMode,onSelect,speech}){
   </>;
 }
 
-export default function Reader({apiKey,level,settings,save,speech,cards,set,now}){
+export default function Reader({apiKey,level,settings,save,speech,cards,set,now,practice}){
   const [books,setBooks]=useState([]),[book,setBook]=useState(null);
-  const [page,setPage]=useState(1),[mode,setMode]=useState("text"),[zoom,setZoom]=useState(100);
+  const [page,setPage]=useState(1),[mode,setMode]=useState("read"),[zoom,setZoom]=useState(100);
   const [busy,setBusy]=useState(false),[error,setError]=useState(""),[selection,select]=useState(null);
   const [openSheet,show]=useState(false);
   const input=useRef(null),task=useRef(null),generation=useRef(0);
@@ -121,7 +144,7 @@ export default function Reader({apiKey,level,settings,save,speech,cards,set,now}
   useEffect(()=>()=>scan.current?.abort(),[]);
   const current=cards.find(card=>card.id===selection?.id);
   function closeEditor(){
-    scan.current?.abort();speech.stop();show(false);
+    scan.current?.abort();speech.stop();show(false);select(s=>s?.loading?{...s,loading:false,message:"Lecture interrompue. Réessayez."}:s);
   }
   function attach(value,notes=""){
     const front=value.text.trim();
@@ -151,7 +174,7 @@ export default function Reader({apiKey,level,settings,save,speech,cards,set,now}
     }
   }
   function reopen(){
-    if(current)show(true);
+    if(current||selection?.image)show(true);
     else highlight(selection);
   }
   function list(){
@@ -174,7 +197,7 @@ export default function Reader({apiKey,level,settings,save,speech,cards,set,now}
       const info=meta||{id:crypto.randomUUID(),name:file.name,page:1,count:pdf.numPages,updated:Date.now()};
       if(file)await library("save",info.id,{meta:info,file}).catch(()=>setError(storageWarning));
       if(token!==generation.current)return;
-      setPage(info.page);setMode("text");setZoom(100);setBook({...info,pdf});
+      setPage(info.page);setMode("read");setZoom(100);setBook({...info,pdf});
     }catch(err){
       if(token!==generation.current)return;
       task.current?.destroy();task.current=null;
@@ -242,7 +265,7 @@ export default function Reader({apiKey,level,settings,save,speech,cards,set,now}
       </div>
       <small>{mode==="read"?"Faites défiler la page puis choisissez un outil.":mode==="area"?"Cadrez le texte. Gemini lit automatiquement la zone avec votre clé et ajoute le texte à Mes chunks.":"Glissez du premier au dernier mot pour ajouter le passage à Mes chunks (partagé). Pour déplacer la page, choisissez « Défiler »."}</small>
       <Page key={page} book={book} page={page} zoom={zoom} mode={mode} setMode={setMode}
-        speech={speech} onSelect={highlight}/>
+        speech={speech} onSelect={highlight} practice={practice}/>
       {openSheet&&selection&&<CardEditor key={current?.id||"scan"}
         card={current||{front:selection.text}} apiKey={apiKey} speech={speech} level={level}
         onClose={closeEditor}
@@ -251,7 +274,7 @@ export default function Reader({apiKey,level,settings,save,speech,cards,set,now}
           select({...selection,id:card.id,text:card.front,created:false,message:""});closeEditor();
         }}
         reading={{
-          ...selection,
+          ...selection,practice,
           configure:()=>{closeEditor();settings();},
           retry:()=>highlight(selection),
           undo:()=>{

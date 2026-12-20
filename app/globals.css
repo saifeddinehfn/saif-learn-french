@@ -685,3 +685,21 @@
 .reading-timer [role=status] { background:#d8f8e7; padding:4px 10px; border-radius:10px; }
 .reading-saved { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; padding:12px; border-radius:14px; background:#e9f8f1; color:#135940; }
 @media(max-width:550px){.reading-timer { gap:5px; font-size:14px; } .reading-timer svg {display:none;} }
+
+.oral-coach { padding:16px 18px; background:var(--blue-soft); border-radius:18px; color:var(--blue-dark); overflow-wrap:anywhere; }
+.oral-coach p {margin-top:6px}
+.speaking details summary {cursor:pointer;font-weight:750;color:var(--blue-dark)}
+.speaking details > * + * {margin-top:12px}
+.speaking .recorder {margin:0}
+.oral-feedback p,.speaking .oral-coach p {white-space:pre-line; overflow-wrap:anywhere}
+.oral-meter {display:grid;gap:4px;margin-top:12px}
+.oral-meter progress {width:100%;accent-color:var(--blue)}
+.oral-session [hidden] {display:none}
+@media(max-width:850px){
+  .bottom-nav {grid-template-columns:repeat(7,minmax(0,1fr));gap:0;padding-inline:2px}
+  .bottom-nav button {min-width:0;padding-inline:0;font-size:clamp(9px,2.25vw,12px)}
+  .bottom-nav span {max-width:100%;line-height:1.2;white-space:normal}
+}
+@media(max-width:380px){
+  .bottom-nav button {letter-spacing:-.4px;font-size:8.5px}
+}

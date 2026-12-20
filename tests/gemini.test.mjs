@@ -106,3 +106,16 @@ test("notebook image and lesson follow-ups use distinct requests", async t => {
   assert.equal(JSON.parse(calls[1][0].text).history.length,6);
   assert.equal(calls[1].length,1);
 });
+
+test("Parler requires a focus, a drill and evidence for the correction",async t=>{
+  const result={transcript:"Je vais au marché.",natural:"Je vais au marché.",strength:"Clair.",focus:"Liaisons",drill:"Répète puis varie.",fixes:"Aucune erreur."};
+  t.mock.method(globalThis,"fetch",async (_,request)=>{
+    const body=JSON.parse(request.body);
+    assert.deepEqual(body.generationConfig.responseSchema.required.sort(),Object.keys(result).sort());
+    assert.match(body.systemInstruction.parts[0].text,/inaudible/);
+    return Response.json({candidates:[{content:{parts:[{text:JSON.stringify(result)}]}}]});
+  });
+  assert.deepEqual(await generate("demo","speaking",{niveau:"A2"}),result);
+  result.focus="";
+  await assert.rejects(generate("demo","speaking",{}),/incomplète/);
+});

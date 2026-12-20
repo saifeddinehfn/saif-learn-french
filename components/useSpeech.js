@@ -116,7 +116,9 @@ export default function useSpeech(apiKey = "") {
         || french[0];
       if (!voice || !window.SpeechSynthesisUtterance) return fallback();
       const units = text.match(/[^.!?\n]+[.!?\n]*/g) || [text];
-      const queue = Array.from({ length: times }, () => units).flat();
+      // Keep long PDF paragraphs within the device voice's utterance limit.
+      const phrases = units.flatMap(s=>s.match(/.{1,180}(?:\s|$)|\S+/gu)||[s]);
+      const queue = Array.from({ length: times }, () => phrases).flat();
       function next(index) {
         if (generation.current !== turn) return;
         if (index >= queue.length) { setPlaying(null); current.current = null; onEnd?.(); return; }

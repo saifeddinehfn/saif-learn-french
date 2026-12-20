@@ -267,8 +267,14 @@ async function run() {
     assert.equal(oral.querySelector(".chunk-example"), null);
     for (const nav of document.querySelectorAll("nav")) {
       assert.deepEqual([...nav.querySelectorAll("button")].map(b => b.textContent),
-        ["Écoute", "Shadowing", "Mes chunks", "Règles", "Écriture", "Lecture"]);
+        ["Écoute", "Shadowing", "Mes chunks", "Règles", "Écriture", "Lecture", "Parler"]);
     }
+    await clickReview("Parler");
+    assert.match(document.querySelector(".speaking").textContent,/3 min/);
+    const topic=document.querySelector(".speaking h2").textContent;
+    await clickReview("Autre sujet");
+    assert.notEqual(document.querySelector(".speaking h2").textContent,topic);
+    assert.ok((await find("Corriger avec Gemini")).disabled);
     await clickReview("Lecture");
     await find("Ouvrir un PDF");
     assert.equal(document.querySelector(".reading-timer [role=timer]").textContent,"10:00");
@@ -292,6 +298,11 @@ async function run() {
     await clickReview("Afficher le texte");
     assert.ok(document.querySelector(".oral-line").textContent.length>20);
     await clickReview("Continuer · Détail");
+    await clickReview("1 · Repérer sans lire");
+    await clickReview("2 · Vérifier avec le texte");
+    assert.ok(document.querySelector(".oral-line"));
+    await clickReview("3 · Confirmer sans lire");
+    await find("Refaire les trois passages");
     assert.equal(document.querySelector(".oral-line"),null);
     await clickReview("Continuer · Dictée");
     await clickReview("Après →");
@@ -302,6 +313,8 @@ async function run() {
     await clickReview("Vérifier ma dictée");
     assert.match(document.querySelector(".oral-session").textContent,/Exact !/);
     await clickReview("Continuer · Récit");
+    await clickReview("Essai 2");
+    await clickReview("Essai 3");
     await clickReview("Imiter cette scène");
     assert.equal(document.querySelector(".oral-line").textContent,clip);
     const voice=document.querySelector('.oral-session option[value="device"]').parentElement;

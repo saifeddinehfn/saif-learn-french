@@ -91,6 +91,31 @@ const cuesAr = [
   "شغّل الميكروفون ثم النموذج بسماعات الأذن. قارن تسجيلك بالنموذج وركّز على فرق واحد.",
   "أجب بكلماتك دون قراءة، وغيّر تفصيلًا ثم أعد المحاولة.",
 ];
+function Retell({level,stop}) {
+  const [short,quick]=useState(level.startsWith("A"));
+  const [round,move]=useState(0);
+  const [active,recording]=useState(false);
+  const [done,complete]=useState([]);
+  const limits=short?[60,45,30]:[240,180,120];
+  return <div className="stack-sm">
+    <label>Raconter trois fois sans lire
+      <select disabled={active} value={short?"mini":"long"} onChange={e=>{quick(e.target.value==="mini");move(0);complete([]);}}>
+        <option value="mini">60 · 45 · 30 secondes</option>
+        <option value="long">4 · 3 · 2 minutes</option>
+      </select>
+    </label>
+    <div className="row wrap">{limits.map((n,i)=><Button key={n} disabled={active} tone={round===i?"secondary":"ghost"}
+      aria-pressed={round===i} onClick={()=>{stop();move(i);}}>{done.includes(i)?"✓ ":""}Essai {i+1}</Button>)}</div>
+    <p>{["Situe la scène, raconte les faits et donne ton avis.","Garde les mêmes idées. Relie-les avec « puis », « mais » ou « donc ».","Va à l’essentiel. Garde des pauses naturelles, sans accélérer."][round]}</p>
+    {limits.map((n,i)=><div key={n} hidden={round!==i}>
+      <Recorder limit={n} countdown onActive={round===i?recording:undefined} onStart={stop}
+        onRecorded={()=>complete(list=>list.includes(i)?list:[...list,i])}/>
+    </div>)}
+    {done.includes(round)&&round<2&&<Button disabled={active} tone="secondary" onClick={()=>{stop();move(round+1);}}>Refaire en moins de temps</Button>}
+    {done.length===3&&<strong>Compare les essais 1 et 3. Quelle phrase est devenue plus facile ?</strong>}
+    <small>Télécharge les prises à garder avant de changer d’étape ou de durée.</small>
+  </div>;
+}
 function Session({
   scene,
   level,
@@ -111,11 +136,11 @@ function Session({
   const parts = clips.map((c) => c.text);
   const posKey = "clip-" + level + "-" + sourceId;
   const [pos, select] = useState(() =>
-    Math.max(0, Math.min(parts.length - 1, Number(notes[posKey]) || 0)),
+    sourceId==="pdf"?0:Math.max(0, Math.min(parts.length - 1, Number(notes[posKey]) || 0)),
   );
   const [phase, phaseSet] = useState(0),
     [speed, setSpeed] = useState(shadow ? 0.8 : 1),
-    [preference, voice] = useState("gemini");
+    [preference, voice] = useState(sourceId==="pdf"?"device":"gemini");
   const natural = !!apiKey && preference === "gemini";
   const [script, show] = useState(shadow),
     [status, tell] = useState(""),
@@ -132,6 +157,10 @@ function Session({
   const spoken = segment ? clipTurns(clips, pos, connected ? span : 1) : turns;
   const text = spoken.map((t) => t.text).join("\n");
   const two = new Set(spoken.map((t) => t.role)).size > 1;
+  const [pass,setPass]=useState(0);
+  const [reflection,reflect]=useState("");
+  const [pdfAnswers,setAnswers]=useState({});
+  const [prediction,predict]=useState("");
   const [heard, remember] = useState("");
   const steps = shadow ? shadowSteps : listenSteps;
   function stop() {
@@ -157,7 +186,7 @@ function Session({
   const answerKey =
     (phase ? "detail" : "gist") +
     (sourceId === "own" ? "" : ":" + level + ":" + sourceId);
-  function play(count, compare = false) {
+  function play(count, compare = false, guided = false) {
     warn("");
     stop();
     const turn = sequence.current;
@@ -185,6 +214,7 @@ function Session({
             }
             return;
           }
+          if(guided)setPass(p=>Math.min(3,p+1));
           if (natural) remember(text);
           const echo = shadow && phase === 0;
           if (echo) tell("À toi · répète à voix haute");
@@ -213,6 +243,8 @@ function Session({
   function step(i) {
     stop();
     if (i !== phase) setTake("");
+    reflect("");
+    setPass(0);
     phaseSet(i);
     show(shadow && i === 0);
     rate("");
@@ -221,8 +253,9 @@ function Session({
   function change(i) {
     stop();
     setTake("");
+    setPass(0);reflect("");
     select(i);
-    note(posKey, String(i));
+    if(sourceId!=="pdf")note(posKey, String(i));
     rate("");
   }
   const active = !!speech.playing || (!!status && !speech.error);
@@ -265,6 +298,19 @@ function Session({
           </Arabic>
         )}
       </div>
+      {!shadow && phase===0 && <label>Avant l’écoute · que prévois-tu ? (facultatif)
+        <input maxLength={180} value={prediction} placeholder="Je pense que…" onChange={e=>predict(e.target.value)}/>
+      </label>}
+      {phase===1&&<div className="oral-coach stack-sm">
+        <strong>{shadow?"Imiter puis se détacher du texte":"Trois écoutes guidées"}</strong>
+        {pass<3?<Button disabled={active} tone="secondary" onClick={()=>{
+          show(shadow?pass===0:pass===1);play(1,false,true);
+        }}>{(shadow?["1 · Imiter avec le texte","2 · Refaire sans lire","3 · Reprendre avec émotion"]:["1 · Repérer sans lire","2 · Vérifier avec le texte","3 · Confirmer sans lire"])[pass]}</Button>:
+          <><label>{shadow?"Qu’est-ce qui reste difficile à imiter ?":"Quel passage comprends-tu mieux ?"}
+            <input maxLength={240} value={reflection} onChange={e=>reflect(e.target.value)}/></label>
+            <Button tone="ghost" onClick={()=>{stop();setPass(0);show(false);}}>Refaire les trois passages</Button></>}
+        {!shadow&&prediction&&<p>Ton hypothèse · {prediction}</p>}
+      </div>}
       {phase === 3 && <strong className="oral-line">{scene.task}</strong>}
       {segment && (
         <div className="routine-heading wrap">
@@ -350,7 +396,7 @@ function Session({
               value={span}
               onChange={(e) => {
                 stop();
-                group(+e.target.value);
+                setPass(0);reflect("");group(+e.target.value);
                 setTake("");
                 rate("");
               }}
@@ -420,16 +466,18 @@ function Session({
               : "Quelle est l’idée principale ?"}
             <textarea
               dir="auto"
-              value={notes[answerKey] || ""}
-              onChange={(e) => note(answerKey, e.target.value)}
+              value={(sourceId==="pdf"?pdfAnswers:notes)[answerKey] || ""}
+              onChange={(e) => sourceId==="pdf"?setAnswers({...pdfAnswers,[answerKey]:e.target.value}):note(answerKey, e.target.value)}
             />
           </label>
         ))}
       {!shadow && phase === 2 && <Dictation key={pos} target={line} />}
-      {(phase === 3 || (shadow && phase === 2)) && (
+      {phase===3&&!shadow&&<Retell level={level} stop={stop}/>}
+      {shadow && (phase === 3 || phase === 2) && (
         <Recorder
           key={takeId}
           limit={60}
+          onStart={()=>{stop();setTake("");}}
           onRecorded={() => {
             stop();
             setTake(takeId);
@@ -510,6 +558,8 @@ function Session({
 }
 export function Listening({
   settings,
+  passage,
+  clearPassage,
   apiKey,
   level,
   date,
@@ -567,7 +617,8 @@ export function Listening({
       text: notes.excerpt.trim(),
       task: "Résume ce passage et donne ton avis en deux phrases.",
     });
-  const scene =
+  if(passage)sources.push({id:"pdf",title:"Lecture · Mon passage",mode:"solo",text:passage,task:"Résume ce passage puis relie-le à une expérience personnelle."});
+  const scene = passage ? sources.at(-1) :
     sources.find((s) => s.id === notes[sourceKey]) ||
     sources[day % rows.length];
   function useText(value, format = mode) {
@@ -581,6 +632,8 @@ export function Listening({
     }
     fail("");
     speech.stop();
+    clearPassage();
+    if(value.trim()!==notes.excerpt?.trim()){note("gist","");note("detail","");}
     write(value);
     setMode(format);
     note("voiceMode", format);
@@ -613,6 +666,7 @@ export function Listening({
           value={scene.id}
           onChange={(e) => {
             speech.stop();
+            clearPassage();
             note(sourceKey, e.target.value);
           }}
         >
@@ -628,6 +682,7 @@ export function Listening({
           Configurer les voix Gemini
         </Button>
       )}
+      {passage&&<small>Passage de Lecture · Choisis une autre situation pour le quitter.</small>}
       <Session
         key={scene.id + scene.text + scene.mode}
         {...{

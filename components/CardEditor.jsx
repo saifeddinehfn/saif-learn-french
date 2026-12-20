@@ -150,6 +150,10 @@ export function CardEditor({ card, onSave, onClose, apiKey, speech, reading, lev
             {reading.created&&<button className="text-button" type="button" disabled={busy||phonetics} onClick={reading.undo}>Annuler l’ajout</button>}
           </div>}
           {reading.image&&<img className="reading-crop" alt="Zone sélectionnée" src={reading.image}/>}
+          {reading.practice&&front.trim()&&<div className="row wrap">
+            <Button tone="secondary" disabled={busy||phonetics||front!==card.front} onClick={()=>reading.practice(front,"input")}>Écoute de l’extrait</Button>
+            <Button tone="ghost" disabled={busy||phonetics||front!==card.front} onClick={()=>reading.practice(front,"shadow")}>Imiter l’extrait</Button>
+          </div>}
           {reading.message&&<p role="alert">{reading.message}</p>}
           {!apiKey&&<Button tone="secondary" icon="settings" onClick={reading.configure}>Configurer Gemini</Button>}
           {apiKey&&reading.image&&!card.id&&<Button tone="secondary" onClick={reading.retry}>Relire la zone</Button>}

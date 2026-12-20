@@ -14,6 +14,7 @@ import ChunkModels, { ChunkAudio, ChunkGuidance } from "../components/ChunkModel
 import { CardEditor } from "../components/CardEditor";
 import GeminiSettings from "../components/GeminiSettings";
 import { Listening } from "../components/Listening";
+import Speaking from "../components/Speaking";
 import Reader from "../components/Reader";
 import Notebook from "../components/Notebook";
 import Grammar from "../components/Grammar";
@@ -46,6 +47,7 @@ const nav = [
   ["grammar", "book", "Règles"],
   ["writing","edit","Écriture"],
   ["reading","reader","Lecture"],
+  ["speaking","chat","Parler"],
 ];
 const format = (ms) => {
   const seconds = Math.ceil(ms / 1000);
@@ -145,6 +147,7 @@ function Workspace({ session, changeAccount }) {
     [notice, notify] = useState("");
   const [apiKey, setKey] = useState(""),
     [settings, showSettings] = useState(false);
+  const [passage,practicePassage]=useState("");
   const speech = useSpeech(apiKey);
   useEffect(() => {
     let mounted = true;
@@ -210,16 +213,16 @@ function Workspace({ session, changeAccount }) {
       <button
         key={value}
         className={
-          (["writing","reading"].includes(value) ? tab === value : tab === "practice" && id === (value === "cards" ? "chunks" : value))
+          (["writing","reading","speaking"].includes(value) ? tab === value : tab === "practice" && id === (value === "cards" ? "chunks" : value))
             ? "active"
             : ""
         }
         aria-current={
-          (["writing","reading"].includes(value) ? tab === value : tab === "practice" && id === (value === "cards" ? "chunks" : value))
+          (["writing","reading","speaking"].includes(value) ? tab === value : tab === "practice" && id === (value === "cards" ? "chunks" : value))
             ? "page"
             : undefined
         }
-        onClick={() => ["writing","reading"].includes(value) ? go(value) : go("practice", value === "cards" ? "chunks" : value)}
+        onClick={() => ["writing","reading","speaking"].includes(value) ? go(value) : go("practice", value === "cards" ? "chunks" : value)}
       >
         <Icon name={icon} />
         <span>{label}</span>
@@ -327,7 +330,8 @@ function Workspace({ session, changeAccount }) {
               {error}
             </p>
           )}
-          {tab === "reading" && <Reader apiKey={apiKey} level={chunkLevel} settings={() => showSettings(true)} save={save} speech={speech} cards={state.cards} set={set} now={now} />}
+          {tab === "speaking" && <Speaking apiKey={apiKey} settings={()=>showSettings(true)} level={chunkLevel} date={date} help={state.help} cards={state.cards} />}
+          {tab === "reading" && <Reader practice={(text,target)=>{practicePassage(text);go("practice",target);}} apiKey={apiKey} level={chunkLevel} settings={() => showSettings(true)} save={save} speech={speech} cards={state.cards} set={set} now={now} />}
           {tab === "writing" && <Notebook apiKey={apiKey} settings={() => showSettings(true)} />}
           {tab === "today" && (
             <>
@@ -506,6 +510,8 @@ function Workspace({ session, changeAccount }) {
                       level={state.level || "A2"}
                       notes={notes}
                       note={note}
+                      passage={passage}
+                      clearPassage={()=>practicePassage("")}
                       key={date+chunkLevel}
                       date={date}
                       cards={state.cards}

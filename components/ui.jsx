@@ -71,7 +71,7 @@ export function ProgressRing({ value, label, size = 76 }) {
   const bounded = Math.max(0, Math.min(100, value || 0));
   return <div className="progress-ring" style={{ width: size, height: size }} role="img" aria-label={label}><svg width={size} height={size} viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="33" fill="none" stroke="currentColor" strokeWidth="6" opacity=".15"/><circle cx="40" cy="40" r="33" fill="none" stroke="currentColor" strokeWidth="6" pathLength="100" strokeDasharray={bounded + ' 100'} strokeLinecap="round" transform="rotate(-90 40 40)"/></svg><strong>{Math.round(bounded)}<small>%</small></strong></div>;
 }
-export function Recorder({ onRecorded, compact = false, limit = 180 }) {
+export function Recorder({ onRecorded, compact = false, limit = 180, countdown = false, disabled = false, onActive, onStart }) {
   const recorder = useRef(null), stream = useRef(null), chunks = useRef([]), mounted = useRef(true), startTime = useRef(0), objectUrl = useRef('');
   const [status, setStatus] = useState('idle'), [seconds, setSeconds] = useState(0), [url, setUrl] = useState(''), [error, setError] = useState('');
   function release() { stream.current?.getTracks().forEach(t => t.stop()); stream.current = null; }
@@ -83,13 +83,16 @@ export function Recorder({ onRecorded, compact = false, limit = 180 }) {
     return () => { mounted.current = false; stop(); if (objectUrl.current) URL.revokeObjectURL(objectUrl.current); document.removeEventListener('visibilitychange', hide); };
   }, []);
   useEffect(() => {
+    onActive?.(status === 'recording' || status === 'requesting');
     if (status !== 'recording') return;
     const timer = setInterval(() => { const elapsed = Math.floor((Date.now() - startTime.current) / 1000); setSeconds(elapsed); if (elapsed >= limit) stop(); }, 250);
     return () => clearInterval(timer);
-  }, [status, limit]);
+  }, [status, limit, onActive]);
   async function start() {
     setError('');
     if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) { setError('Le micro nécessite Safari récent et une connexion HTTPS. Vous pouvez aussi parler à voix haute et écrire votre réponse.'); return; }
+    if(objectUrl.current)document.querySelectorAll("audio").forEach(el=>{if(el.src===objectUrl.current&&!el.paused)el.pause();});
+    onStart?.();
     setStatus('requesting');
     try {
       const media = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -99,7 +102,7 @@ export function Recorder({ onRecorded, compact = false, limit = 180 }) {
       const rec = new MediaRecorder(media, type ? { mimeType: type } : {});
       recorder.current = rec; chunks.current = [];
       rec.ondataavailable = e => { if (e.data.size) chunks.current.push(e.data); };
-      rec.onerror = () => { release(); if (mounted.current) { setStatus('idle'); setError('Enregistrement interrompu. Réessayez ou utilisez la réponse écrite.'); } };
+      rec.onerror = () => { rec.onstop=null; release(); if (mounted.current) { setStatus('idle'); setError('Enregistrement interrompu. Réessayez ou utilisez la réponse écrite.'); } };
       rec.onstop = () => {
         release();
         if (!mounted.current) return;
@@ -107,7 +110,7 @@ export function Recorder({ onRecorded, compact = false, limit = 180 }) {
         if (!blob.size) { setStatus('idle'); setError('Aucun son enregistré. Vérifiez l’accès au microphone.'); return; }
         if (objectUrl.current) URL.revokeObjectURL(objectUrl.current);
         objectUrl.current = URL.createObjectURL(blob); setUrl(objectUrl.current); setStatus('ready');
-        onRecorded?.({ seconds: Math.floor((Date.now() - startTime.current) / 1000), blob });
+        onRecorded?.({ seconds: Math.min(limit, Math.floor((Date.now() - startTime.current) / 1000)), blob });
       };
       rec.start(); startTime.current = Date.now(); setSeconds(0); setStatus('recording');
     } catch (err) {
@@ -116,13 +119,15 @@ export function Recorder({ onRecorded, compact = false, limit = 180 }) {
       setError(err.name === 'NotAllowedError' ? 'Micro refusé. Sur iPhone, autorisez le microphone dans les réglages du site Safari, puis réessayez.' : 'Le micro est indisponible ou déjà utilisé. Réessayez après avoir fermé les autres enregistrements.');
     }
   }
+  const clock = countdown ? Math.max(0,limit-seconds) : seconds;
   return <div className={'recorder ' + (compact ? 'compact' : '')}>
     <div className="row wrap">
-      <Button tone={status === 'recording' ? 'danger' : 'secondary'} icon={status === 'recording' ? 'stop' : 'mic'} onClick={status === 'recording' ? stop : start} disabled={status === 'requesting'}>{status === 'recording' ? 'Arrêter · ' + Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0') : status === 'requesting' ? 'Autorisation du micro…' : url ? 'Réenregistrer' : 'M’enregistrer'}</Button>
+      <Button tone={status === 'recording' ? 'danger' : 'secondary'} icon={status === 'recording' ? 'stop' : 'mic'} onClick={status === 'recording' ? stop : start} disabled={disabled || status === 'requesting'}>{status === 'recording' ? 'Arrêter · ' + Math.floor(clock / 60) + ':' + String(clock % 60).padStart(2, '0') : status === 'requesting' ? 'Autorisation du micro…' : url ? 'Réenregistrer' : 'M’enregistrer'}</Button>
       {status === 'recording' && <span className="recording-dot" aria-label="Enregistrement en cours"/>}
     </div>
+    {countdown && status==='recording' && <div className="oral-meter"><progress value={seconds} max={limit}/><small>{limit!==180?"Parle à ton rythme":seconds<60?"Pose le contexte":seconds<120?"Donne un exemple":"Termine par ton avis"} · temps restant</small></div>}
     {url && status !== 'recording' && <div className="recording-result"><audio controls src={url} aria-label="Écouter mon enregistrement"/><a download={'mon-francais.' + (recorder.current?.mimeType.includes('webm') ? 'webm' : 'm4a')} href={url} className="text-button">Télécharger mon audio</a></div>}
     {error && <p className="notice error" role="alert">{error}</p>}
-    <p className="caption">{limit / 60} min maximum · Audio privé sur cet appareil. Téléchargez-le pour le conserver.</p>
+    <p className="caption">{limit%60?limit+" s":limit/60+" min"} maximum · Audio local. Téléchargez-le pour le conserver.</p>
   </div>;
 }

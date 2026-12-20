@@ -48,3 +48,17 @@ Le catalogue historique, conservé pour les scripts de classement, s’étudie d
 Les repères proviennent de [Rhapsodie](https://github.com/UniversalDependencies/UD_French-Rhapsodie), de [ParisStories](https://github.com/UniversalDependencies/UD_French-ParisStories) et du [lexique FrequencyWords 2018](https://github.com/hermitdave/FrequencyWords) issu de [OpenSubtitles2018](https://opus.nlpl.eu/OpenSubtitles2018.php). Les corpus et le lexique sont sous CC BY-SA 4.0. Seuls les scores dérivés sont intégrés au catalogue. L’[aide de TV5MONDE sur les propositions](https://apprendre.tv5monde.com/fr/aides/vocabulaire-accepter-une-proposition) et les [phrases du quotidien de Français avec Pierre](https://www.francaisavecpierre.com/phrases-du-quotidien/) servent de repères pour le registre oral.
 
 Pour régénérer les scores localement, avec Python et `ufal.udpipe`, lancer `python scripts/rank-chunks.py french-gsd-ud-2.5-191206.udpipe fr_50k.txt UD_French-Rhapsodie UD_French-ParisStories`. Le script utilise le français préannoté des deux dépôts CoNLL-U et le [modèle French-GSD](https://github.com/jwijffels/udpipe.models.ud.2.5). Aucun téléchargement de corpus ni appel à Gemini n’est requis pour ouvrir le catalogue.
+
+## Parler et pratique guidée
+
+Parler propose un sujet quotidien, trois minutes au micro et une correction à demander explicitement avec la clé personnelle. Le bilan distingue transcription, corrections, modèle naturel, point fort, priorité et exercice. La prise reste en mémoire jusqu’au changement d’atelier. Les priorités des 30 derniers jours travaillés sont conservées localement, hors du journal partagé.
+
+Dans Écoute, émettre une hypothèse dans Sens puis utiliser les trois passages de Détail. Dans Récit, répéter le même récit en 60/45/30 secondes ou 4/3/2 minutes. Dans Shadowing, En décalé propose trois passages guidés avant la comparaison. Dans Lecture, choisir Travailler la page à l’oral ou partir d’un surlignage. La voix de l’appareil est proposée par défaut pour ce transfert.
+
+Les durées et la progression sont des choix pédagogiques. Travaux utilisés pour concevoir les exercices
+
+- [Vandergrift et Tafaghodtari · écoute guidée](https://eric.ed.gov/?id=EJ883421)
+- [Montero Perez et al. · texte et compréhension](https://www.sciencedirect.com/science/article/pii/S0346251X13001012)
+- [Foote et McDonough · imitation et enregistrement](https://www.benjamins.com/catalog/jslp.3.1.02foo)
+- [Revue des travaux sur le shadowing](https://ora.ox.ac.uk/objects/uuid%3A3104cae1-3a6b-400a-b173-de44384238d2)
+- [Lambert et al. · répétition et fluidité](https://www.cambridge.org/core/journals/studies-in-second-language-acquisition/article/abs/task-repetition-and-second-language-speech-processing/0EA95A4C7D9E90CD2AB30043F84A4635)
