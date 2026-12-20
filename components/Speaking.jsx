@@ -33,6 +33,12 @@ function restore(){
     return list.filter(x=>x && typeof x.date==="string" && typeof x.focus==="string" && typeof x.drill==="string").slice(0,30);
   } catch {return [];}
 }
+const editTitles = {
+  remove:"Passage supprimé",
+  merge:"Idées regroupées",
+  rephrase:"Tournure plus naturelle",
+  clarify:"Sens à préciser",
+};
 function Feedback({result}){
   const [translated,toggle]=useState(false);
   const rows=result.sentences;
@@ -44,25 +50,37 @@ function Feedback({result}){
         <span lang="ar" dir="rtl">{translated?"إخفاء الترجمة":"ترجمة إلى العربية الفصحى"}</span>
       </Button>
     </div>
-    <p>{result.strength}</p>{translation(result.strengthAr)}
-    <h3>Ton texte complet en français naturel</h3>
-    <p>{rows.map(x=>x.natural).join(" ")}</p>
-    {translation(rows.map(x=>x.naturalAr||"[؟]").join(" "))}
-    <details><summary>Comparer avec la transcription complète</summary>
+    <div className="oral-coach stack-sm">
+      <h3>Comment je le dirais en français</h3>
+      <p className="spoken-rewrite">{result.rewrite}</p>
+      {translation(result.rewriteAr)}
+    </div>
+    <details><summary>Comparer avec mes mots exacts</summary>
       <p>{rows.map(x=>x.original).join(" ")}</p>
     </details>
-    <h3>{errors?errors+(errors===1?" phrase à corriger":" phrases à corriger"):"Aucune erreur repérée"}</h3>
+    {result.edits.length>0&&<h3>Ce qui a changé et pourquoi</h3>}
+    {result.edits.map((edit,i)=>
+      <article className="speech-fix stack-sm" key={i}>
+        <h4>{editTitles[edit.kind]}</h4>
+        <strong>{edit.kind==="clarify"?"Tu as dit":"Au lieu de"}</strong>
+        <p>{edit.before}</p>
+        {edit.after?<><strong>Dis plutôt</strong><p>{edit.after}</p>{translation(edit.afterAr)}</>:
+          <strong>{edit.kind==="clarify"?"À préciser avant de le reformuler":"Tu peux retirer ces mots."}</strong>}
+        <strong>Pourquoi ?</strong><p>{edit.why}</p>{translation(edit.whyAr)}
+      </article>)}
+    <h3>{errors?errors+(errors===1?" phrase à corriger":" phrases à corriger"):"Aucune faute de langue repérée"}</h3>
     <small>Les numéros suivent l’ordre de ton récit. Vérifie les passages incertains avec l’audio.</small>
     {rows.map((x,i)=>x.status==="correct"?null:
       <article className="speech-fix stack-sm" key={i}>
-        <strong>Phrase {i+1} · {x.status==="uncertain"?"À réécouter":"Tu as dit"}</strong>
+        <strong>Phrase {i+1} · {x.status==="uncertain"?"À réécouter":"Ne dis pas"}</strong>
         <p>{x.original}</p>
         {x.status==="error"?<>
-          <strong>Formulation naturelle</strong><p>{x.natural}</p>{translation(x.naturalAr)}
+          <strong>Dis plutôt</strong><p>{x.natural}</p>{translation(x.naturalAr)}
           <strong>Pourquoi ?</strong><p>{x.why}</p>{translation(x.whyAr)}
           <strong>Comment éviter cette erreur ?</strong><p>{x.how}</p>{translation(x.howAr)}
         </>:translation("لم يتّضح هذا المقطع. استمع إليه من جديد.")}
       </article>)}
+    <h3>Ton point fort</h3><p>{result.strength}</p>{translation(result.strengthAr)}
     <div className="oral-coach stack-sm"><strong>Priorité pour le prochain essai</strong>
       <p>{result.focus}</p>{translation(result.focusAr)}
       <strong>Entraînement · 30 s</strong><p>{result.drill}</p>{translation(result.drillAr)}</div>

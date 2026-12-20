@@ -110,7 +110,9 @@ test("notebook image and lesson follow-ups use distinct requests", async t => {
 test("Parler retains all sentences, explains errors and validates Arabic feedback",async t=>{
   const entry={original:"Je vais à le parc.",natural:"Je vais au parc.",naturalAr:"أذهب إلى الحديقة.",status:"error",
     why:"Contraction obligatoire.",whyAr:"يجب دمج الحرفين.",how:"À + le donne au.",howAr:"استعمل الصيغة المدمجة."};
-  const result={sentences:Array.from({length:7},()=>({...entry})),strength:"Clair.",focus:"Liaisons",drill:"Répète puis varie.",
+  const result={rewrite:"Je vais au parc.",rewriteAr:"أذهب إلى الحديقة.",
+    edits:[{kind:"merge",before:"Je vais à le parc. Je vais à le parc.",after:"Je vais au parc.",afterAr:"أذهب إلى الحديقة.",why:"Une fois suffit.",whyAr:"يكفي ذكر الفكرة مرة واحدة."}],
+    sentences:Array.from({length:7},()=>({...entry})),strength:"Clair.",focus:"Liaisons",drill:"Répète puis varie.",
     strengthAr:"واضح",focusAr:"الوصل",drillAr:"كرّر ثم غيّر"};
   t.mock.method(globalThis,"fetch",async (_,request)=>{
     const schema=JSON.parse(request.body).generationConfig.responseSchema;
@@ -126,4 +128,33 @@ test("Parler retains all sentences, explains errors and validates Arabic feedbac
   assert.deepEqual(await generate("demo","speaking",{}),result);
   result.sentences=[];
   await assert.rejects(generate("demo","speaking",{}),/Aucune phrase/);
+});
+
+test("Parler separates the edited story from the transcript and requires an explanation for cuts",async t=>{
+  const result={
+    strength:"Clair.",strengthAr:"واضح",focus:"Les pauses",focusAr:"الوقفات",drill:"Répète.",drillAr:"كرّر.",
+    rewrite:"Je suis arrivé mardi.",rewriteAr:"وصلت يوم الثلاثاء.",
+    sentences:["Euh…","Je suis arrivé lundi, enfin mardi.","Le truc de…"].map((original,i)=>({
+      original,natural:original,naturalAr:"وصلت.",status:i===2?"uncertain":"correct",why:"",whyAr:"",how:"",howAr:""
+    })),
+    edits:[
+      {kind:"remove",before:"Euh…",after:"",afterAr:"",why:"Une pause suffit.",whyAr:"تكفي وقفة قصيرة."},
+      {kind:"rephrase",before:"Je suis arrivé lundi, enfin mardi.",after:"Je suis arrivé mardi.",afterAr:"وصلت يوم الثلاثاء.",why:"Tu as rectifié le jour.",whyAr:"صحّحت اليوم."},
+      {kind:"clarify",before:"Le truc de…",after:"",afterAr:"",why:"De quoi parlais-tu ?",whyAr:"عمّ كنت تتحدّث؟"}
+    ]
+  };
+  t.mock.method(globalThis,"fetch",async (_,request)=>{
+    const schema=JSON.parse(request.body).generationConfig.responseSchema;
+    assert.deepEqual(schema.properties.edits.items.properties.kind.enum,["remove","merge","rephrase","clarify"]);
+    return Response.json({candidates:[{content:{parts:[{text:JSON.stringify(result)}]}}]});
+  });
+  assert.deepEqual(await generate("demo","speaking",{}),result);
+  result.rewrite=result.sentences.map(x=>x.original).join(" ");
+  await assert.rejects(generate("demo","speaking",{}),/transcription/);
+  result.rewrite="Je suis arrivé mardi.";
+  result.edits[0].whyAr="";
+  await assert.rejects(generate("demo","speaking",{}),/incomplet/);
+  result.edits=[];
+  result.sentences=[{...result.sentences[1],original:result.rewrite,natural:result.rewrite}];
+  assert.deepEqual(await generate("demo","speaking",{}),result);
 });
