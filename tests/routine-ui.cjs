@@ -39,6 +39,7 @@ async function run() {
       if (path.endsWith(":generateContent")) {
         const request = JSON.parse(options.body);
         if (request.generationConfig.responseSchema.required.includes("spokenFr")) {
+          assert.ok(request.generationConfig.responseSchema.required.includes("toneAr"));
           const [source, audio] = request.contents[0].parts;
           const contexte = "صاحبي اعتذر ليا";
           assert.deepEqual(JSON.parse(source.text), audio ? {contexte} : {phrase:"ma 3lich", contexte});
@@ -49,7 +50,7 @@ async function run() {
           }
           const text = JSON.stringify({
             spokenFr:"Ce n’est pas grave.", familiarFr:"T’inquiète, c’est rien.",
-            meaningAr:"لا بأس.", usageAr:"لتقبّل الاعتذار.", familiarUsageAr:"لطمأنة صديق.",
+            meaningAr:"لا بأس.", toneAr:"طمأنة هادئة", usageAr:"لتقبّل الاعتذار.", familiarUsageAr:"لطمأنة صديق.",
             transcript:audio ? "ما عليهش" : undefined,
           });
           return Response.json({candidates:[{content:{parts:[{text}]}}]});
@@ -296,6 +297,7 @@ async function run() {
     await enterSense("textarea", "ma 3lich");
     await enterSense("input", "صاحبي اعتذر ليا");
     await clickReview("Dire en français naturel");
+    assert.match(document.querySelector(".sens").textContent, /طمأنة هادئة/);
     assert.deepEqual([...document.querySelectorAll(".sens h2")].map(h=>h.textContent),
       ["Ce n’est pas grave.", "T’inquiète, c’est rien."]);
     await clickReview("Ajouter à Mes chunks");
@@ -340,6 +342,8 @@ async function run() {
     await clickReview("Arrêter · 1:00");
     assert.ok(document.querySelector(".sens audio"));
     await clickReview("Dire en français naturel");
+    await find("Corriger la transcription en texte");
+    assert.match(document.querySelector(".sens").textContent, /طمأنة هادئة/);
     await clickReview("Corriger la transcription en texte");
     assert.equal(document.querySelector(".sens textarea").value,"ما عليهش");
     assert.equal(document.querySelector(".sens audio"),null);

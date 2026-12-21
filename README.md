@@ -23,7 +23,7 @@ L’index A1 à C2 présente uniquement les intitulés. Le classement propose un
 
 Enregistre jusqu’à une minute en arabe ou en darija, ou écris ta phrase en caractères arabes ou latins avec chiffres. Précise la situation si nécessaire. Tu peux réécouter, télécharger ou effacer ta prise avant de valider. Gemini reçoit le contexte et la prise ou le texte lors de la validation. Pour rectifier ce que Gemini a entendu, passe la transcription en mode texte puis relance la demande. Ce passage retire la prise audio.
 
-Compare le français courant et le français familier. Chaque version possède ses propres commandes d’écoute, un conseil d’emploi en arabe et un accès à l’éditeur de Mes chunks. Seul « Enregistrer la carte » confirme l’ajout. Une formulation déjà enregistrée ouvre sa carte existante.
+Compare le français courant et le français familier. Gemini doit conserver le sens, le ton et l’intensité dans les deux formulations. Vérifie en arabe le ton perçu et précise le contexte si nécessaire. Chaque version possède ses propres commandes d’écoute, un conseil d’emploi en arabe et un accès à l’éditeur de Mes chunks. Seul « Enregistrer la carte » confirme l’ajout. Une formulation déjà enregistrée ouvre sa carte existante.
 
 ## Écriture
 
