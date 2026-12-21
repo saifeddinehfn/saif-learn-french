@@ -39,9 +39,19 @@ async function run() {
       if (path.endsWith(":generateContent")) {
         const request = JSON.parse(options.body);
         if (request.generationConfig.responseSchema.required.includes("spokenFr")) {
-          assert.deepEqual(JSON.parse(request.contents[0].parts[0].text),
-            {phrase:"ma 3lich", contexte:"صاحبي اعتذر ليا"});
-          const text = JSON.stringify({spokenFr:"T’inquiète, c’est rien.", meaningAr:"لا بأس.", usageAr:"لطمأنة صديق."});
+          const [source, audio] = request.contents[0].parts;
+          const contexte = "صاحبي اعتذر ليا";
+          assert.deepEqual(JSON.parse(source.text), audio ? {contexte} : {phrase:"ma 3lich", contexte});
+          if (audio) {
+            assert.equal(audio.inlineData.mimeType, "audio/wav");
+            assert.ok(audio.inlineData.data.startsWith("UklGR"));
+            assert.ok(request.generationConfig.responseSchema.required.includes("transcript"));
+          }
+          const text = JSON.stringify({
+            spokenFr:"Ce n’est pas grave.", familiarFr:"T’inquiète, c’est rien.",
+            meaningAr:"لا بأس.", usageAr:"لتقبّل الاعتذار.", familiarUsageAr:"لطمأنة صديق.",
+            transcript:audio ? "ما عليهش" : undefined,
+          });
           return Response.json({candidates:[{content:{parts:[{text}]}}]});
         }
         if (request.generationConfig.responseSchema.required.length === 1 &&
@@ -286,7 +296,13 @@ async function run() {
     await enterSense("textarea", "ma 3lich");
     await enterSense("input", "صاحبي اعتذر ليا");
     await clickReview("Dire en français naturel");
-    assert.equal(document.querySelector(".sens h2").textContent, "T’inquiète, c’est rien.");
+    assert.deepEqual([...document.querySelectorAll(".sens h2")].map(h=>h.textContent),
+      ["Ce n’est pas grave.", "T’inquiète, c’est rien."]);
+    await clickReview("Ajouter à Mes chunks");
+    const standard = [...document.querySelectorAll("dialog textarea")].map(el=>el.value);
+    assert.ok(standard.includes("Ce n’est pas grave."));
+    assert.ok(standard.includes("لتقبّل الاعتذار."));
+    await clickReview("Enregistrer la carte");
     await clickReview("Ajouter à Mes chunks");
     const values = [...document.querySelectorAll("dialog textarea")].map(el => el.value);
     assert.ok(values.includes("T’inquiète, c’est rien."));
@@ -296,6 +312,43 @@ async function run() {
     await find("Modifier ma carte");
     await enterSense("textarea", "واش بصح؟");
     assert.equal(document.querySelector(".sens h2"), null);
+    Object.defineProperty(document,"hidden",{configurable:true,value:false});
+    navigator.mediaDevices = {getUserMedia:async()=>({getTracks:()=>[]})};
+    globalThis.MediaRecorder = window.MediaRecorder = class {
+      static isTypeSupported() { return true; }
+      mimeType = "audio/mp4";
+      start() { this.state = "recording"; }
+      stop() {
+        this.state = "inactive";
+        this.ondataavailable({data:new Blob(["test"])});
+        this.onstop();
+      }
+    };
+    window.OfflineAudioContext = class {
+      async decodeAudioData() { return {duration:1}; }
+      createBufferSource() { return {connect(){},start(){}}; }
+      async startRendering() { return {getChannelData:()=>new Float32Array(16)}; }
+    };
+    globalThis.FileReader = class {
+      async readAsDataURL(blob) {
+        this.result = "data:audio/wav;base64," + Buffer.from(await blob.arrayBuffer()).toString("base64");
+        this.onload();
+      }
+    };
+    await clickReview("M’enregistrer");
+    assert.ok((await find("Dire en français naturel")).disabled);
+    await clickReview("Arrêter · 1:00");
+    assert.ok(document.querySelector(".sens audio"));
+    await clickReview("Dire en français naturel");
+    await clickReview("Corriger la transcription en texte");
+    assert.equal(document.querySelector(".sens textarea").value,"ما عليهش");
+    assert.equal(document.querySelector(".sens audio"),null);
+    delete document.hidden;
+    delete navigator.mediaDevices;
+    delete window.MediaRecorder;
+    delete globalThis.MediaRecorder;
+    delete globalThis.FileReader;
+    delete window.OfflineAudioContext;
     await clickReview("Parler");
     assert.match(document.querySelector(".speaking").textContent,/3 min/);
     const topic=document.querySelector(".speaking h2").textContent;
