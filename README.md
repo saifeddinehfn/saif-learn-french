@@ -21,7 +21,9 @@ L’index A1 à C2 présente uniquement les intitulés. Le classement propose un
 
 ## Sens
 
-Écris une phrase en arabe ou en darija, en caractères arabes ou latins avec chiffres. Précise à qui tu parles et dans quelle situation si le sens dépend du contexte. Gemini reçoit ces deux champs quand tu cliques sur « Dire en français naturel ». Écoute la proposition et vérifie son sens et son registre en arabe. « Ajouter à Mes chunks » ouvre l’éditeur habituel avec la phrase et les explications. Seul « Enregistrer la carte » confirme l’ajout. Si la formulation existe déjà, tu peux modifier la carte existante.
+Enregistre jusqu’à une minute en arabe ou en darija, ou écris ta phrase en caractères arabes ou latins avec chiffres. Précise la situation si nécessaire. Tu peux réécouter, télécharger ou effacer ta prise avant de valider. Gemini reçoit le contexte et la prise ou le texte lors de la validation. Pour rectifier ce que Gemini a entendu, passe la transcription en mode texte puis relance la demande. Ce passage retire la prise audio.
+
+Compare le français courant et le français familier. Chaque version possède ses propres commandes d’écoute, un conseil d’emploi en arabe et un accès à l’éditeur de Mes chunks. Seul « Enregistrer la carte » confirme l’ajout. Une formulation déjà enregistrée ouvre sa carte existante.
 
 ## Écriture
 
