@@ -38,6 +38,12 @@ async function run() {
     globalThis.fetch = async (path, options={}) => {
       if (path.endsWith(":generateContent")) {
         const request = JSON.parse(options.body);
+        if (request.generationConfig.responseSchema.required.includes("spokenFr")) {
+          assert.deepEqual(JSON.parse(request.contents[0].parts[0].text),
+            {phrase:"ma 3lich", contexte:"صاحبي اعتذر ليا"});
+          const text = JSON.stringify({spokenFr:"T’inquiète, c’est rien.", meaningAr:"لا بأس.", usageAr:"لطمأنة صديق."});
+          return Response.json({candidates:[{content:{parts:[{text}]}}]});
+        }
         if (request.generationConfig.responseSchema.required.length === 1 &&
             request.generationConfig.responseSchema.required[0] === "translationAr") {
           return Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify({ translationAr: "لقد عدت للتوّ." }) }] } }] });
@@ -267,8 +273,29 @@ async function run() {
     assert.equal(oral.querySelector(".chunk-example"), null);
     for (const nav of document.querySelectorAll("nav")) {
       assert.deepEqual([...nav.querySelectorAll("button")].map(b => b.textContent),
-        ["Écoute", "Shadowing", "Mes chunks", "Règles", "Écriture", "Lecture", "Parler"]);
+        ["Écoute", "Shadowing", "Mes chunks", "Règles", "Écriture", "Lecture", "Parler", "Sens"]);
     }
+    await clickReview("Sens");
+    const enterSense = async (selector, value) => {
+      const field = document.querySelector(".sens " + selector);
+      Object.getOwnPropertyDescriptor(Object.getPrototypeOf(field), "value").set.call(field, value);
+      field.dispatchEvent(new window.Event("input", {bubbles:true}));
+      await new Promise(r => setTimeout(r, 35));
+    };
+    assert.ok((await find("Dire en français naturel")).disabled);
+    await enterSense("textarea", "ma 3lich");
+    await enterSense("input", "صاحبي اعتذر ليا");
+    await clickReview("Dire en français naturel");
+    assert.equal(document.querySelector(".sens h2").textContent, "T’inquiète, c’est rien.");
+    await clickReview("Ajouter à Mes chunks");
+    const values = [...document.querySelectorAll("dialog textarea")].map(el => el.value);
+    assert.ok(values.includes("T’inquiète, c’est rien."));
+    assert.ok(values.includes("لا بأس."));
+    assert.ok(values.includes("لطمأنة صديق."));
+    await clickReview("Enregistrer la carte");
+    await find("Modifier ma carte");
+    await enterSense("textarea", "واش بصح؟");
+    assert.equal(document.querySelector(".sens h2"), null);
     await clickReview("Parler");
     assert.match(document.querySelector(".speaking").textContent,/3 min/);
     const topic=document.querySelector(".speaking h2").textContent;

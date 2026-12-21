@@ -19,6 +19,10 @@ Repères pédagogiques et fonctionnels
 
 L’index A1 à C2 présente uniquement les intitulés. Le classement propose un ordre de travail pour la conversation. L’historique des anciennes leçons reste intact.
 
+## Sens
+
+Écris une phrase en arabe ou en darija, en caractères arabes ou latins avec chiffres. Précise à qui tu parles et dans quelle situation si le sens dépend du contexte. Gemini reçoit ces deux champs quand tu cliques sur « Dire en français naturel ». Écoute la proposition et vérifie son sens et son registre en arabe. « Ajouter à Mes chunks » ouvre l’éditeur habituel avec la phrase et les explications. Seul « Enregistrer la carte » confirme l’ajout. Si la formulation existe déjà, tu peux modifier la carte existante.
+
 ## Écriture
 
 Ce cahier indépendant du minuteur garde les pages et les corrections dans le stockage local du navigateur. Chaque page possède deux brouillons distincts pour le clavier et le stylet. La correction manuelle ou automatique utilise la clé personnelle Gemini. Seul le brouillon actif est envoyé, sous forme de texte ou d’image PNG. La correction automatique est désactivée à l’ouverture et attend 1,6 seconde de pause au clavier ou 2,8 secondes au stylet. Vérifier la transcription avant de retenir la correction.

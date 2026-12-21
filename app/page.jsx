@@ -14,6 +14,7 @@ import ChunkModels, { ChunkAudio, ChunkGuidance } from "../components/ChunkModel
 import { CardEditor } from "../components/CardEditor";
 import GeminiSettings from "../components/GeminiSettings";
 import { Listening } from "../components/Listening";
+import Sens from "../components/Sens";
 import Speaking from "../components/Speaking";
 import Reader from "../components/Reader";
 import Notebook from "../components/Notebook";
@@ -48,6 +49,7 @@ const nav = [
   ["writing","edit","Écriture"],
   ["reading","reader","Lecture"],
   ["speaking","chat","Parler"],
+  ["sens","globe","Sens"],
 ];
 const format = (ms) => {
   const seconds = Math.ceil(ms / 1000);
@@ -208,21 +210,22 @@ function Workspace({ session, changeAccount }) {
     notify("");
     window.scrollTo(0, 0);
   }
-  function navigate(items) {
+  function navigate() {
+    const standalone = ["writing", "reading", "speaking", "sens"];
     return nav.map(([value, icon, label]) => (
       <button
         key={value}
         className={
-          (["writing","reading","speaking"].includes(value) ? tab === value : tab === "practice" && id === (value === "cards" ? "chunks" : value))
+          (standalone.includes(value) ? tab === value : tab === "practice" && id === (value === "cards" ? "chunks" : value))
             ? "active"
             : ""
         }
         aria-current={
-          (["writing","reading","speaking"].includes(value) ? tab === value : tab === "practice" && id === (value === "cards" ? "chunks" : value))
+          (standalone.includes(value) ? tab === value : tab === "practice" && id === (value === "cards" ? "chunks" : value))
             ? "page"
             : undefined
         }
-        onClick={() => ["writing","reading","speaking"].includes(value) ? go(value) : go("practice", value === "cards" ? "chunks" : value)}
+        onClick={() => standalone.includes(value) ? go(value) : go("practice", value === "cards" ? "chunks" : value)}
       >
         <Icon name={icon} />
         <span>{label}</span>
@@ -330,6 +333,8 @@ function Workspace({ session, changeAccount }) {
               {error}
             </p>
           )}
+          {tab === "sens" && <Sens apiKey={apiKey} settings={() => showSettings(true)}
+            speech={speech} cards={state.cards} level={chunkLevel} openChunk={edit} />}
           {tab === "speaking" && <Speaking openChunk={edit} apiKey={apiKey} settings={()=>showSettings(true)} level={chunkLevel} date={date} help={state.help} cards={state.cards} />}
           {tab === "reading" && <Reader practice={(text,target)=>{practicePassage(text);go("practice",target);}} apiKey={apiKey} level={chunkLevel} settings={() => showSettings(true)} save={save} speech={speech} cards={state.cards} set={set} now={now} />}
           {tab === "writing" && <Notebook apiKey={apiKey} settings={() => showSettings(true)} />}
