@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { generate, readPassage } from "../lib/gemini.mjs";
+import SpokenForms from "./SpokenForms";
+import { validForms } from "../lib/spoken-forms.mjs";
+import { generate, readPassage, spokenForms } from "../lib/gemini.mjs";
 import { chunkNotes, readChunkNotes, structureLabels, voiceDirection } from "../lib/chunk-guidance.mjs";
 import { ChunkAudio } from "./ChunkModels";
 import { createCard } from "../lib/learning.mjs";
@@ -25,7 +27,7 @@ function PatternPractice({ pattern }) {
   </div>;
 }
 
-export function CardEditor({ card, onSave, onClose, apiKey, speech, reading, level = "A2" }) {
+export function CardEditor({ card, cards = [], set, onSave, onClose, apiKey, speech, reading, level = "A2" }) {
   const [front, setFront] = useState(card?.front || ""),
     [guidance, setGuidance] = useState(() => readChunkNotes(card?.notes)),
     [legacyNotes, setLegacyNotes] = useState(() => readChunkNotes(card?.notes).previous || ""),
@@ -66,6 +68,32 @@ export function CardEditor({ card, onSave, onClose, apiKey, speech, reading, lev
   const [senseText,setSenseText]=useState(front);
   const [readingMode,setReadingMode]=useState(reading&&guidance.usage?"usage":"");
   const sameSense=senseText.trim()===front.trim();
+  const [examples, setExamples] = useState(() => ({
+    phrase: front.trim(), context: context.trim(), rows: validForms(card?.spokenForms),
+  }));
+  const [generatingForms, setGeneratingForms] = useState(false);
+  const currentForms = examples.phrase === front.trim() && examples.context === context.trim()
+    ? examples.rows : null;
+
+  async function generateForms() {
+    const request = new AbortController();
+    passageRequest.current = request;
+    speech.stop();
+    setBusy(true);
+    setGeneratingForms(true);
+    setError("");
+    try {
+      const rows = await spokenForms(apiKey, front.trim(), context.trim() || direction, request.signal);
+      if (!request.signal.aborted) setExamples({ phrase: front.trim(), context: context.trim(), rows });
+    } catch (err) {
+      if (!request.signal.aborted) throw err;
+    } finally {
+      if (!request.signal.aborted) {
+        setBusy(false);
+        setGeneratingForms(false);
+      }
+    }
+  }
   async function study(french){
     const request=new AbortController();
     passageRequest.current=request;
@@ -134,7 +162,7 @@ export function CardEditor({ card, onSave, onClose, apiKey, speech, reading, lev
       if(!sameSense){delete current.senseFr;delete current.senseExampleFr;}
       const notes = chunkNotes(current, legacyNotes);
       const back = card?.back && card.back !== card.front ? card.back : front;
-      onSave(createCard({ ...card, front, back, notes, level: cardLevel }));
+      onSave(createCard({ ...card, front, back, notes, level: cardLevel, spokenForms: currentForms }));
     } catch (err) {
       setError(err.message);
     }
@@ -231,6 +259,10 @@ export function CardEditor({ card, onSave, onClose, apiKey, speech, reading, lev
             placeholder="Ex. Un ami propose de se retrouver à 18 h."
             onChange={e => setContext(e.target.value)} />
         </label>
+        <SpokenForms front={front} rows={currentForms} generate={generateForms}
+          pending={generatingForms} disabled={busy || phonetics} speech={speech}
+          cards={cards} set={set} level={cardLevel} tone={guidance.tone} />
+        {examples.rows && !currentForms && <small role="status">Phrase ou contexte modifié. Régénère les exemples avant d’enregistrer pour les garder.</small>}
         <Button
           tone="secondary"
           icon="spark"

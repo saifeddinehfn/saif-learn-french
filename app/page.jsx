@@ -630,7 +630,7 @@ function Workspace({ session, changeAccount }) {
       )}
       {!editor && <ResumeAudio speech={speech} />}
       {editor && (
-        <CardEditor
+        <CardEditor cards={state.cards} set={set}
           apiKey={apiKey}
           speech={speech}
           level={state.level || "A2"}

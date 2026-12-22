@@ -25,6 +25,12 @@ Repères pédagogiques et fonctionnels
 
 L’index A1 à C2 présente uniquement les intitulés. Le classement propose un ordre de travail pour la conversation. L’historique des anciennes leçons reste intact.
 
+## Mon chunk à tous les temps
+
+Dans l’éditeur de carte, ouvre « Mon chunk à tous les temps ». Choisis un parcours pour consulter les usages. Une seule demande à Gemini prépare 20 exemples oraux avec leur sens et une explication en arabe. Pour les expressions figées, le temps peut apparaître dans la phrase qui introduit la réplique. Les niveaux indiquent une progression pédagogique.
+
+« Enregistrer la carte » garde les exemples avec le chunk. Si la phrase ou le contexte change, régénère les exemples pour cette version avant d’enregistrer. Le bouton + ajoute immédiatement une carte de révision distincte. L’audio est généré uniquement à la demande et réutilise le stockage local.
+
 ## Sens
 
 Enregistre jusqu’à une minute en arabe ou en darija, ou écris ta phrase en caractères arabes ou latins avec chiffres. Précise la situation si nécessaire. Tu peux réécouter, télécharger ou effacer ta prise avant de valider. Gemini reçoit le contexte et la prise ou le texte lors de la validation. Pour rectifier ce que Gemini a entendu, passe la transcription en mode texte puis relance la demande. Ce passage retire la prise audio.

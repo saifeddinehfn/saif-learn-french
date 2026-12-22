@@ -23,6 +23,7 @@ async function run() {
     globalThis.cancelAnimationFrame = clearTimeout;
     localStorage.setItem("saif-gemini-key", "mock-key");
     const audioRequests = [], audioRates = [];
+    let formRequests = 0;
     let blocked = true, quota = false;
     window.Audio = class {
       pause() {}
@@ -39,6 +40,16 @@ async function run() {
     globalThis.fetch = async (path, options={}) => {
       if (path.endsWith(":generateContent")) {
         const request = JSON.parse(options.body);
+        if (request.generationConfig.responseSchema.required.includes("priorSubj")) {
+          formRequests++;
+          const ids = request.generationConfig.responseSchema.required;
+          assert.equal(ids.length,20);
+          const text = JSON.stringify(Object.fromEntries(ids.map(id=>[id,{
+            fr:id==="priorSubj" ? "Je suis content que tu sois venu." : "Ce n’est pas grave.",
+            ar:"مثال للتدريب على الكلام."
+          }])));
+          return Response.json({candidates:[{content:{parts:[{text}]}}]});
+        }
         if (request.generationConfig.responseSchema.required.includes("spokenFr")) {
           assert.ok(request.generationConfig.responseSchema.required.includes("toneAr"));
           const [source, audio] = request.contents[0].parts;
@@ -318,6 +329,39 @@ async function run() {
     const standard = [...document.querySelectorAll("dialog textarea")].map(el=>el.value);
     assert.ok(standard.includes("Ce n’est pas grave."));
     assert.ok(standard.includes("لتقبّل الاعتذار."));
+    const formsPanel = () => document.querySelector("dialog .spoken-forms");
+    formsPanel().querySelector("summary").click();
+    await clickReview("Générer les 20 exemples");
+    const selectForms = async () => {
+      const select = formsPanel().querySelector("select");
+      select.value="3";
+      select.dispatchEvent(new window.Event("change",{bubbles:true}));
+      await new Promise(r=>setTimeout(r,40));
+    };
+    assert.equal(formsPanel().querySelectorAll("article").length,5);
+    await selectForms();
+    assert.match(formsPanel().textContent,/Je suis content que tu sois venu/);
+    const chosen = formsPanel().querySelectorAll("article")[2];
+    chosen.querySelector("button[aria-label]").click();
+    await new Promise(r=>setTimeout(r,40));
+    assert.equal(audioRequests.at(-1),"Je suis content que tu sois venu.");
+    chosen.querySelector("button.small").click();
+    await new Promise(r=>setTimeout(r,40));
+    assert.match(chosen.textContent,/Déjà dans Mes chunks/);
+    await clickReview("Enregistrer la carte");
+    await clickReview("Modifier ma carte");
+    formsPanel().querySelector("summary").click();
+    await selectForms();
+    assert.match(formsPanel().textContent,/Je suis content que tu sois venu/);
+    assert.equal(formRequests,1);
+    const original = document.querySelector('dialog textarea[lang="fr"]');
+    Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype,"value").set.call(original,"On verra.");
+    original.dispatchEvent(new window.Event("input",{bubbles:true}));
+    await new Promise(r=>setTimeout(r,40));
+    assert.doesNotMatch(formsPanel().textContent,/Je suis content que tu sois venu/);
+    document.querySelector('dialog [aria-label="Fermer"]').click();
+    await new Promise(r=>setTimeout(r,40));
+    await clickReview("Modifier ma carte");
     await clickReview("Enregistrer la carte");
     await clickReview("Ajouter à Mes chunks");
     const values = [...document.querySelectorAll("dialog textarea")].map(el => el.value);

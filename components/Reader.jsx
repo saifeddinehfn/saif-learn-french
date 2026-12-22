@@ -267,7 +267,7 @@ export default function Reader({apiKey,level,settings,save,speech,cards,set,now,
       <small>{mode==="read"?"Faites défiler la page puis choisissez un outil.":mode==="area"?"Cadrez le texte. Gemini lit automatiquement la zone avec votre clé et ajoute le texte à Mes chunks.":"Glissez du premier au dernier mot pour ajouter le passage à Mes chunks (partagé). Pour déplacer la page, choisissez « Défiler »."}</small>
       <Page key={page} book={book} page={page} zoom={zoom} mode={mode} setMode={setMode}
         speech={speech} onSelect={highlight} practice={practice}/>
-      {openSheet&&selection&&<CardEditor key={current?.id||"scan"}
+      {openSheet&&selection&&<CardEditor cards={cards} set={set} key={current?.id||"scan"}
         card={current||{front:selection.text}} apiKey={apiKey} speech={speech} level={level}
         onClose={closeEditor}
         onSave={card=>{
