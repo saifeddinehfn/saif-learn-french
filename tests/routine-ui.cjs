@@ -23,15 +23,16 @@ async function run() {
     globalThis.cancelAnimationFrame = clearTimeout;
     localStorage.setItem("saif-gemini-key", "mock-key");
     const audioRequests = [], audioRates = [];
-    window.AudioContext = class {
-      resume() { return Promise.resolve(); }
-      close() { return Promise.resolve(); }
-      decodeAudioData(buffer) { return Promise.resolve(buffer); }
-      createBufferSource() {
-        return {
-          playbackRate: { value: 1 }, connect() {}, stop() {},
-          start() { audioRates.push(this.playbackRate.value); queueMicrotask(() => this.onended()); },
-        };
+    let blocked = true, quota = false;
+    window.Audio = class {
+      pause() {}
+      load() {}
+      removeAttribute() {}
+      async play() {
+        if (blocked) throw new DOMException("Gesture required","NotAllowedError");
+        this.onplaying();
+        audioRates.push(this.playbackRate);
+        queueMicrotask(() => this.onended?.());
       }
     };
     let stored = {version:1,state:{start:"2026-12-10",days:{},cards:[],clock:{id:"reading"},help:true}};
@@ -79,6 +80,7 @@ async function run() {
         return Response.json({candidates:[{content:{parts:[{text:JSON.stringify({pronunciation:"/ʒə vjɛ̃ də ʁɑ̃.tʁe/"})}]}}]});
       }
       if (path === "https://generativelanguage.googleapis.com/v1beta/interactions") {
+        if (quota) return new Response(null, {status:429});
         audioRequests.push(JSON.parse(options.body).input[0].content[0].text);
         return Response.json({ steps: [{ type: "model_output", content: [
           { type: "audio", mime_type: "audio/wav", data: "UklGRg==" },
@@ -154,6 +156,10 @@ async function run() {
     for (const heading of ["متى تستعملها؟", "كيف تستعملها؟", "الزمن", "passé récent"])
       assert.ok(guidance.textContent.includes(heading), heading);
     await (await find("Lent")).click();
+    await find("Lire l’audio Gemini");
+    assert.deepEqual(audioRates, []);
+    blocked = false;
+    (await find("Lire l’audio Gemini")).click();
     await new Promise(r => setTimeout(r, 30));
     await (await find("Répéter ×3")).click();
     await new Promise(r => setTimeout(r, 30));
@@ -300,6 +306,14 @@ async function run() {
     assert.match(document.querySelector(".sens").textContent, /طمأنة هادئة/);
     assert.deepEqual([...document.querySelectorAll(".sens h2")].map(h=>h.textContent),
       ["Ce n’est pas grave.", "T’inquiète, c’est rien."]);
+    quota = true;
+    const plays = audioRates.length;
+    await clickReview("Écouter");
+    assert.match(document.querySelector(".sens").textContent,/Quota Gemini/);
+    assert.equal(audioRates.length,plays);
+    quota = false;
+    await clickReview("Écouter");
+    assert.equal(audioRates.length,plays+1);
     await clickReview("Ajouter à Mes chunks");
     const standard = [...document.querySelectorAll("dialog textarea")].map(el=>el.value);
     assert.ok(standard.includes("Ce n’est pas grave."));
@@ -420,15 +434,11 @@ async function run() {
     await find("Écho ×3 avec pauses");
     await clickReview("Mode libre");
     assert.equal(document.querySelector(".oral-line").textContent,clip);
-    const voice=document.querySelector('.oral-session option[value="device"]').parentElement;
-    voice.value="device";
-    voice.dispatchEvent(new window.Event("change",{bubbles:true}));
-    await find("Écouter le modèle");
-    const heard=[];
-    window.speechSynthesis={getVoices:()=>[{lang:"fr-FR",voiceURI:"test"}],cancel(){},speak(u){heard.push(u.text);queueMicrotask(()=>u.onend())}};
-    window.SpeechSynthesisUtterance=class {constructor(text){this.text=text}};
+    assert.equal(document.querySelector('.oral-session option[value="device"]'),null);
+    const heard = audioRates;
+    const beforeLoop = heard.length;
     await clickReview("Boucle ×3");
-    assert.ok(heard.length>0);
+    assert.ok(heard.length>beforeLoop);
     assert.match(document.querySelector(".oral-session").textContent,/À toi · répète/);
     await clickReview("Arrêter");
     await clickReview("Continuer · En décalé");

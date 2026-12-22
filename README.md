@@ -6,7 +6,7 @@ Quatre ateliers composent la routine de 40 minutes. Écoute compréhensible, Sha
 
 Choisir une des 18 scènes, la réplique du jour, une carte du niveau ou un texte personnel. Les scènes proposent une question générale et une question de détail. Enchaîner avec la dictée, le récit libre et l’imitation sur le même extrait. Le niveau, la date et la source déterminent la position de reprise dans le journal.
 
-Avec une clé configurée, Gemini est proposé par défaut. Chaque dialogue utilise Kore et Puck, y compris pour les extraits isolés. Pour les textes personnels, utiliser des noms suivis de deux-points ou choisir Dialogue avec une réplique par ligne. Les audios sont mis en cache sur l’appareil lorsque le navigateur le permet. La voix Gemini et la création de dialogues consomment le quota de la clé personnelle. Pour comparer sa voix au modèle, utiliser des écouteurs, lancer le micro et le modèle puis arrêter le micro. Télécharger la prise avant de changer de passage pour la conserver. La comparaison est une autoévaluation.
+Seul Gemini produit les voix françaises. Si le navigateur suspend la lecture, toucher « Lire l’audio Gemini » pour reprendre le même enregistrement sans nouvelle génération. Chaque dialogue utilise Kore et Puck, y compris pour les extraits isolés. Pour les textes personnels, utiliser des noms suivis de deux-points ou choisir Dialogue avec une réplique par ligne. Les audios sont mis en cache sur l’appareil lorsque le navigateur le permet. La voix Gemini et la création de dialogues consomment le quota de la clé personnelle. Pour comparer sa voix au modèle, utiliser des écouteurs, lancer le micro et le modèle puis arrêter le micro. Télécharger la prise avant de changer de passage pour la conserver. La comparaison est une autoévaluation.
 
 Repères pédagogiques et fonctionnels
 
@@ -66,7 +66,7 @@ Après la correction, toucher une phrase de la version reformulée ou sélection
 Le parcours guidé est proposé à l’ouverture. Le mode libre permet de choisir une activité isolée.
 - Écoute suit six étapes. Anticiper et écouter sans lire, repérer un détail, sélectionner un passage dans le texte pendant l’écoute, faire sa dictée, réécouter sans texte et vérifier son résumé, puis raconter en 60/45/30 secondes ou 4/3/2 minutes.
 - Shadowing commence par trois écoutes entrecoupées de silences. Imiter avec le texte puis sans lire, travailler l’intonation, comparer deux prises avec le modèle sur un critère choisi et répondre librement.
-- Dans Lecture, choisir Travailler la page à l’oral ou partir d’un surlignage. La voix de l’appareil est proposée par défaut pour ce transfert.
+- Dans Lecture, choisir Travailler la page à l’oral ou partir d’un surlignage. Le texte à lire est envoyé à Gemini pour la génération audio.
 
 Les durées et la progression sont des choix pédagogiques. Travaux utilisés pour concevoir les exercices
 

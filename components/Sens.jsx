@@ -93,6 +93,7 @@ export default function Sens({ apiKey, settings, cards, level, openChunk, speech
         <strong>Ton et intensité</strong>
         <Arabic>{result.toneAr}</Arabic>
       </section>
+      {speech.error && <p role="alert" className="notice error">{speech.error}</p>}
       {[
         ["Français courant", result.spokenFr, result.usageAr],
         ["Français familier", result.familiarFr, result.familiarUsageAr],

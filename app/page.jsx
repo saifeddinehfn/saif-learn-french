@@ -8,6 +8,7 @@ import {
   IconButton,
   Pill,
   ProgressRing,
+  ResumeAudio,
 } from "../components/ui";
 import ChunkReview from "../components/ChunkReview";
 import ChunkModels, { ChunkAudio, ChunkGuidance } from "../components/ChunkModels";
@@ -625,6 +626,7 @@ function Workspace({ session, changeAccount }) {
           }}
         />
       )}
+      {!editor && <ResumeAudio speech={speech} />}
       {editor && (
         <CardEditor
           apiKey={apiKey}

@@ -131,3 +131,11 @@ export function Recorder({ onRecorded, compact = false, limit = 180, countdown =
     <p className="caption">{limit%60?limit+" s":limit/60+" min"} maximum · Audio local. Téléchargez-le pour le conserver.</p>
   </div>;
 }
+
+export function ResumeAudio({ speech }) {
+  if (!speech.resume) return null;
+  return <div className="toast audio-resume" role="status">
+    <Button icon="volume" onClick={speech.resume}>Lire l’audio Gemini</Button>
+    <Button onClick={speech.stop}>Annuler</Button>
+  </div>;
+}

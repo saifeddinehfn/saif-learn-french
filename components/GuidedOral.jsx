@@ -60,11 +60,10 @@ export default function GuidedOral({scene,level,shadow,apiKey,speech,help,switch
   const key="clip-"+level+"-"+scene.id;
   const [pos,select]=useState(()=>scene.id==="pdf"?0:Math.max(0,Math.min(Number(notes[key])||0,clips.length-1)));
   const [stage,move]=useState(0),[heard,count]=useState(0),[pause,echo]=useState(false);
-  const [speed,rate]=useState(shadow ? 0.8 : 1),[device,local]=useState(scene.id==="pdf");
+  const [speed,rate]=useState(shadow ? 0.8 : 1);
   const [guess,predict]=useState(""),[answers,write]=useState({}),[confidence,mark]=useState({});
   const [mood,change]=useState("Surprise"),[review,reveal]=useState(false);
   const root=useRef(null),timer=useRef(null),version=useRef(0);
-  const natural=apiKey&&!device;
   const segment=shadow||stage===3;
   const spoken=segment?clipTurns(clips,pos,1):turns;
   const text=spoken.map(t=>t.text).join("\n");
@@ -82,7 +81,7 @@ export default function GuidedOral({scene,level,shadow,apiKey,speech,help,switch
     function run(){
       if(id!==version.current)return;
       echo(false);
-      speech.speak(text,{rate:speed,natural:!!natural,turns:natural?spoken:undefined,onEnd:()=>{
+      speech.speak(text,{rate:speed,turns:spoken,onEnd:()=>{
         if(id!==version.current)return;
         count(v=>v+1);n++;
         if(shadow&&stage===0){
@@ -130,8 +129,7 @@ export default function GuidedOral({scene,level,shadow,apiKey,speech,help,switch
           {active?"Arrêter":shadow&&stage===0?"Écho ×3 avec pauses":heard?"Réécouter":"Écouter"}</Button>
         <label>Vitesse<select value={speed} onChange={e=>{stop();rate(+e.target.value);}}>
           {[.65,.8,.9,1,1.1].map(v=><option key={v} value={v}>{v}×</option>)}</select></label>
-        {apiKey&&<label>Voix<select value={device?"device":"gemini"} onChange={e=>{stop();local(e.target.value==="device");}}>
-          <option value="device">Appareil</option><option value="gemini">Gemini · quota</option></select></label>}
+        <small>Voix Gemini</small>
       </div>
       {speech.error?<p role="alert">{speech.error}</p>:<span role="status">{pause?"À toi · répète maintenant":speech.loading?"Préparation audio…":""}</span>}
     </>}

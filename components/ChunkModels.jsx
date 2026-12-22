@@ -85,7 +85,7 @@ export function ChunkAudio({ text, speech, id = text, compact = false }) {
   const active = speech.playing === id;
   const loading = active && speech.loading;
   const label = loading ? "Annuler l’audio" : active ? "Arrêter" : "Écouter";
-  const play = options => speech.speak(text, { id, natural: true, ...options });
+  const play = options => speech.speak(text, { id, ...options });
   return <div className="row wrap chunk-audio" role="group" aria-label={"Audio · " + text}>
     {compact ? (
       <IconButton name={active ? "stop" : "volume"} aria-busy={loading}

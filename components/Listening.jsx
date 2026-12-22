@@ -140,9 +140,7 @@ function Session({
     sourceId==="pdf"?0:Math.max(0, Math.min(parts.length - 1, Number(notes[posKey]) || 0)),
   );
   const [phase, phaseSet] = useState(0),
-    [speed, setSpeed] = useState(shadow ? 0.8 : 1),
-    [preference, voice] = useState(sourceId==="pdf"?"device":"gemini");
-  const natural = !!apiKey && preference === "gemini";
+    [speed, setSpeed] = useState(shadow ? 0.8 : 1);
   const [script, show] = useState(shadow),
     [status, tell] = useState(""),
     [loops, loop] = useState(3);
@@ -196,8 +194,7 @@ function Session({
       tell(count > 1 ? "Passage " + n + " / " + count : "");
       speech.speak(text, {
         rate: speed,
-        natural,
-        turns: natural ? spoken : undefined,
+        turns: spoken,
         onEnd: () => {
           if (turn !== sequence.current) return;
           if (compare) {
@@ -216,7 +213,7 @@ function Session({
             return;
           }
           if(guided)setPass(p=>Math.min(3,p+1));
-          if (natural) remember(text);
+          remember(text);
           const echo = shadow && phase === 0;
           if (echo) tell("À toi · répète à voix haute");
           if (n === count && !echo) {
@@ -341,13 +338,8 @@ function Session({
         </div>
       )}
       <small className="caption">
-        {natural
-          ? two
-            ? "Gemini · Dialogue à deux voix · Kore et Puck"
-            : "Gemini · Une voix · " + (spoken[0]?.role ? "Puck" : "Kore")
-          : apiKey
-            ? "Voix de l’appareil"
-            : "Voix de l’appareil · Ajoute ta clé dans Gemini pour les voix naturelles."}
+        {two ? "Gemini · Dialogue à deux voix · Kore et Puck"
+          : "Gemini · Une voix · " + (spoken[0]?.role ? "Puck" : "Kore")}
       </small>
       {script && (
         <div className="oral-line" lang="fr">
@@ -361,13 +353,7 @@ function Session({
         >
           {active
             ? "Arrêter"
-            : natural && heard === text
-              ? "Réécouter"
-              : natural
-                ? "Générer et écouter"
-                : segment
-                  ? "Écouter le modèle"
-                  : "Écouter la scène"}
+            : heard === text ? "Réécouter" : "Générer et écouter"}
         </Button>
         <Button tone="ghost" onClick={() => show(!script)}>
           {script ? "Masquer le texte" : "Afficher le texte"}
@@ -432,21 +418,6 @@ function Session({
               Boucle ×{loops}
             </Button>
           </>
-        )}
-        {apiKey && (
-          <label>
-            Voix
-            <select
-              value={natural ? "gemini" : "device"}
-              onChange={(e) => {
-                stop();
-                voice(e.target.value);
-              }}
-            >
-              <option value="device">Appareil</option>
-              <option value="gemini">Gemini · quota</option>
-            </select>
-          </label>
         )}
       </div>
       {speech.error ? (

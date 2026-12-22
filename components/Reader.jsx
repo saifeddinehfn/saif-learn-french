@@ -48,7 +48,7 @@ function ReadingPractice({text,practice}){
         <Button onClick={()=>practice(part,"input")}>Écouter ce passage</Button>
         <Button tone="secondary" onClick={()=>practice(part,"shadow")}>Imiter ce passage</Button>
       </div>
-      <small>La voix Gemini envoie le passage choisi à Google. La voix de l’appareil reste disponible.</small>
+      <small>La lecture audio envoie le texte sélectionné à Gemini.</small>
     </div>
   </details>;
 }
@@ -111,6 +111,7 @@ function Page({book,page,zoom,mode,setMode,onSelect,speech,practice}){
       <Button tone="ghost" onClick={()=>speech.speak(pageText,{id:"pdf-page",rate:.72})}>Lecture lente</Button>
     </div>}
     {ready&&pageText&&<ReadingPractice text={pageText} practice={practice}/>}
+    {ready&&pageText&&<small>La lecture envoie le texte de la page à Gemini.</small>}
     {speech.error&&<p role="alert">{speech.error}</p>}
     {!ready&&!error&&<p role="status">Préparation de la page…</p>}
     {ready&&!words.current.length&&<p className="caption">Page scannée. Avec votre clé, Gemini lit la zone cadrée et le texte rejoint Mes chunks.</p>}

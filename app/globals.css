@@ -727,3 +727,6 @@
   .bottom-nav button svg { width:19px; height:19px }
   .app-body { padding-bottom:calc(140px + env(safe-area-inset-bottom)) }
 }
+.toast.audio-resume {width:max-content; max-width:calc(100% - 20px); gap:6px; padding:8px}
+.toast.audio-resume button {color:white; font-size:14px; padding-inline:10px}
+dialog .toast.audio-resume {left:50%; bottom:18px}

@@ -274,6 +274,7 @@ export default function RuleLab({
             >
               Écouter la phrase
             </Button>
+            {speech.error && <p role="alert">{speech.error}</p>}
             <textarea
               aria-label="Ma dictée"
               spellCheck={false}

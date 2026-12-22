@@ -4,7 +4,7 @@ import { generate, readPassage } from "../lib/gemini.mjs";
 import { chunkNotes, readChunkNotes, structureLabels } from "../lib/chunk-guidance.mjs";
 import { ChunkAudio } from "./ChunkModels";
 import { createCard } from "../lib/learning.mjs";
-import { Button, Sheet, Recorder, IconButton } from "./ui";
+import { Button, Sheet, Recorder, IconButton, ResumeAudio } from "./ui";
 const LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"];
 function PatternPractice({ pattern }) {
   const [answers, setAnswers] = useState({});
@@ -142,6 +142,7 @@ export function CardEditor({ card, onSave, onClose, apiKey, speech, reading, lev
       title={card?.id ? "Modifier ma carte" : "Une expression à retenir"}
       onClose={onClose}
     >
+      <ResumeAudio speech={speech} />
       {reading?.loading?<p role="status">Lecture de la zone par Gemini…</p>:
       <form className="form-grid" onSubmit={save}>
         {reading&&<>
@@ -285,7 +286,7 @@ export function CardEditor({ card, onSave, onClose, apiKey, speech, reading, lev
                 setError("");
                 if (speaking) return speech.stop();
                 if (!apiKey) return setError("Ajoutez votre clé dans Réglages Gemini.");
-                speech.speak(front.trim(), { id: voiceId, natural: true, regenerate: true });
+                speech.speak(front.trim(), { id: voiceId, regenerate: true });
               }}>
               {speaking ? speech.loading ? "Annuler la génération" : "Arrêter" : "Générer la prononciation audio"}
             </Button>
