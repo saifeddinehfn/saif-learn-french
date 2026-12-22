@@ -23,7 +23,7 @@ async function run() {
     globalThis.cancelAnimationFrame = clearTimeout;
     localStorage.setItem("saif-gemini-key", "mock-key");
     const audioRequests = [], audioRates = [];
-    let formRequests = 0;
+    let formRequests = 0, spokenTakes = 0;
     let blocked = true, quota = false;
     window.Audio = class {
       pause() {}
@@ -40,6 +40,20 @@ async function run() {
     globalThis.fetch = async (path, options={}) => {
       if (path.endsWith(":generateContent")) {
         const request = JSON.parse(options.body);
+        const fields=request.generationConfig.responseSchema.required;
+        if(fields.join()==="transcript" || fields.includes("rewriteAr") || fields.includes("unchanged")){
+          const parts=request.contents[0].parts;
+          if(fields.join()==="transcript"){
+            assert.equal(parts[1].inlineData.mimeType,"audio/wav");
+            spokenTakes++;
+          }
+          const sentence="Je parle du voyage numéro "+spokenTakes+".";
+          const ar="رحلة";
+          const data=fields.includes("unchanged")?
+            {edits:[],unchanged:[1],focus:"Parle",strength:"Clair",drill:"Répète",strengthAr:ar,focusAr:ar,drillAr:ar}:
+            fields.includes("rewriteAr")?{rewrite:JSON.parse(parts[0].text).transcript,rewriteAr:ar}:{transcript:sentence};
+          return Response.json({candidates:[{content:{parts:[{text:JSON.stringify(data)}]}}]});
+        }
         if (request.generationConfig.responseSchema.required.includes("priorSubj")) {
           formRequests++;
           const ids = request.generationConfig.responseSchema.required;
@@ -405,18 +419,39 @@ async function run() {
     await clickReview("Corriger la transcription en texte");
     assert.equal(document.querySelector(".sens textarea").value,"ما عليهش");
     assert.equal(document.querySelector(".sens audio"),null);
+    await clickReview("Parler");
+    assert.match(document.querySelector(".speaking").textContent,/3 min/);
+    const topic=document.querySelector(".speaking > section > h2").textContent;
+    await clickReview("Autre sujet");
+    assert.notEqual(document.querySelector(".speaking > section > h2").textContent,topic);
+    assert.ok((await find("Corriger avec Gemini")).disabled);
+    await clickReview("Technique 4/3/2");
+    const fixedTopic=document.querySelector(".speaking > section > h2").textContent;
+    const now=Date.now;
+    try {
+      for(const minutes of [4,3,2]){
+        assert.equal(document.querySelector(".speaking > section > h2").textContent,fixedTopic);
+        assert.equal(document.querySelector(".speaking textarea").value,"");
+        await clickReview("M’enregistrer");
+        await find("Arrêter · "+minutes+":00");
+        assert.ok((await find("Autre sujet")).disabled);
+        Date.now=()=>now()+minutes*60000;
+        await find("Revoir les explications");
+        Date.now=now;
+        assert.equal(spokenTakes,5-minutes);
+        assert.equal(document.querySelectorAll(".speaking .oral-feedback").length,spokenTakes);
+        assert.equal(document.querySelector(".speaking textarea").value,"Je parle du voyage numéro "+spokenTakes+".");
+        if(minutes>2)await clickReview("Passer à "+(minutes-1)+" min");
+      }
+    } finally { Date.now=now; }
+    assert.match(document.querySelector(".speaking").textContent,/Séance terminée/);
+    assert.equal(document.querySelectorAll(".speaking audio").length,3);
     delete document.hidden;
     delete navigator.mediaDevices;
     delete window.MediaRecorder;
     delete globalThis.MediaRecorder;
     delete globalThis.FileReader;
     delete window.OfflineAudioContext;
-    await clickReview("Parler");
-    assert.match(document.querySelector(".speaking").textContent,/3 min/);
-    const topic=document.querySelector(".speaking h2").textContent;
-    await clickReview("Autre sujet");
-    assert.notEqual(document.querySelector(".speaking h2").textContent,topic);
-    assert.ok((await find("Corriger avec Gemini")).disabled);
     await clickReview("Lecture");
     await find("Ouvrir un PDF");
     assert.equal(document.querySelector(".reading-timer [role=timer]").textContent,"10:00");
