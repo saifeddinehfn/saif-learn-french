@@ -23,6 +23,7 @@ async function run() {
     globalThis.cancelAnimationFrame = clearTimeout;
     localStorage.setItem("saif-gemini-key", "mock-key");
     const audioRequests = [], audioRates = [];
+    const chats=[];
     let formRequests = 0, spokenTakes = 0;
     let blocked = true, quota = false;
     window.Audio = class {
@@ -41,6 +42,11 @@ async function run() {
       if (path.endsWith(":generateContent")) {
         const request = JSON.parse(options.body);
         const fields=request.generationConfig.responseSchema.required;
+        if(fields.join()==="reply"){
+          chats.push({...JSON.parse(request.contents[0].parts[0].text),prompt:request.systemInstruction.parts[0].text});
+          const text=JSON.stringify({reply:"Exemple "+chats.length});
+          return Response.json({candidates:[{content:{parts:[{text}]}}]});
+        }
         if(fields.join()==="transcript" || fields.includes("rewriteAr") || fields.includes("unchanged")){
           const parts=request.contents[0].parts;
           if(fields.join()==="transcript"){
@@ -462,7 +468,23 @@ async function run() {
     await (await find("Règles")).click();
     await new Promise(r=>setTimeout(r,50));
     assert.equal(document.querySelectorAll(".grammar details").length,6);
-    assert.equal(document.querySelectorAll(".grammar button,.grammar textarea").length,0);
+    await clickReview("Le futur proche");
+    await clickReview("Français");
+    await clickReview("Expliquer la règle");
+    assert.equal(chats[0].lesson.title,"Le futur proche");
+    assert.match(chats[0].prompt,/français simple/);
+    await clickReview("العربية الفصحى");
+    await clickReview("Donne un autre exemple");
+    assert.equal(chats[1].history[0].reply,"Exemple 1");
+    assert.match(chats[1].prompt,/arabe standard moderne/);
+    assert.equal(document.querySelectorAll(".grammar [dir=rtl][lang=ar]").length,1);
+    await clickReview("Nouvelle discussion");
+    const box=document.querySelector(".grammar textarea");
+    Object.getOwnPropertyDescriptor(Object.getPrototypeOf(box),"value").set.call(box,"Quand employer dont ?");
+    box.dispatchEvent(new window.Event("input",{bubbles:true}));
+    await clickReview("Envoyer");
+    assert.equal(chats[2].lesson.title,"Quand employer dont ?");
+    assert.deepEqual(chats[2].history,[]);
     assert.match(document.querySelector(".grammar").textContent,/Le futur proche/);
     await clickReview("Écoute");
     await find("Parcours guidé");

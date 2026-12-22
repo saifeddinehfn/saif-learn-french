@@ -23,7 +23,7 @@ Repères pédagogiques et fonctionnels
 
 ## Règles pour parler
 
-L’index A1 à C2 présente uniquement les intitulés. Le classement propose un ordre de travail pour la conversation. L’historique des anciennes leçons reste intact.
+Choisis une règle de A1 à C2 ou écris une question libre. Gemini répond en français ou en arabe standard avec des exemples en français. Tu peux changer de langue, demander un autre exemple ou tester ta compréhension. La règle et les six derniers échanges accompagnent chaque question. La discussion reste en mémoire jusqu’au changement de règle ou à la fermeture de l’atelier. Le classement propose un ordre de travail pour la conversation. L’historique des anciennes leçons reste intact.
 
 ## Mon chunk à tous les temps
 

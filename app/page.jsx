@@ -434,7 +434,7 @@ function Workspace({ session, changeAccount }) {
                   ))}
                 </select>
               </label>}
-              {id === "grammar" && <Grammar />}
+              {id === "grammar" && <Grammar apiKey={apiKey} settings={()=>showSettings(true)} level={chunkLevel} help={state.help} />}
               <section className="panel routine-stack">
                 <div className="routine-heading">
                   <strong className="routine-clock" role="timer">
