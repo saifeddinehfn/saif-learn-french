@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { Button, IconButton, Icon, Sheet } from "./ui";
 import { searchKey } from "../lib/chunk-text.mjs";
 import { assemble, oralCatalog, savedExample } from "../lib/oral.mjs";
-import { chunkNotes, guidanceFields, readChunkNotes } from "../lib/chunk-guidance.mjs";
+import { chunkNotes, guidanceFields, readChunkNotes, voiceDirection } from "../lib/chunk-guidance.mjs";
 import { createCard } from "../lib/learning.mjs";
 
 const pageSize = 10;
@@ -28,7 +28,7 @@ function Dialogue({ before, front, after, variant, variantMeaning, speech }) {
       <div className="chunk-scene">
         <p lang="ar" dir="rtl">تخيّل أن شخصًا يخاطبك بهذه الجملة. أجب بصوت مرتفع بالفرنسية قبل كشف الردّ.</p>
         {line(before)}
-        {speech && <Button tone="ghost" icon="volume" onClick={() => speech.speak(before, { id: "dialogue-prompt" })}>Écouter la réplique</Button>}
+        {speech && <Button tone="ghost" icon="volume" onClick={() => speech.speak(before, { id: "dialogue-prompt", direction: "Amorce un échange qui appelle la réponse suivante : " + front.slice(0,160) })}>Écouter la réplique</Button>}
         {stage === 1 ? <Button onClick={() => setStage(2)}>Voir la réponse</Button> : <>
           {line(front, true)}{line(after)}
           <p lang="ar" dir="rtl">كيف ستواصل الحديث بعد ردّه؟ أضف تفصيلًا من حياتك أو اطرح سؤال متابعة.</p>
@@ -81,11 +81,11 @@ export function ChunkGuidance({ entry, notes, card, speech, onExplain }) {
   </>;
 }
 
-export function ChunkAudio({ text, speech, id = text, compact = false }) {
+export function ChunkAudio({ text, speech, id = text, compact = false, direction = "" }) {
   const active = speech.playing === id;
   const loading = active && speech.loading;
   const label = loading ? "Annuler l’audio" : active ? "Arrêter" : "Écouter";
-  const play = options => speech.speak(text, { id, ...options });
+  const play = options => speech.speak(text, { id, direction, ...options });
   return <div className="row wrap chunk-audio" role="group" aria-label={"Audio · " + text}>
     {compact ? (
       <IconButton name={active ? "stop" : "volume"} aria-busy={loading}
@@ -124,7 +124,7 @@ function Practice({ model, speech }) {
     {value.trim() && <div className="row wrap">
       <span lang="fr">{phrase}</span>
       {example && <span dir="rtl" lang="ar">{example.meaning}</span>}
-      <ChunkAudio text={phrase} id={model.key + ":practice"} speech={speech} compact />
+      <ChunkAudio text={phrase} direction={voiceDirection(example || model)} id={model.key + ":practice"} speech={speech} compact />
     </div>}
   </div>;
 }
@@ -146,7 +146,7 @@ function Reflex({ entries, speech, onPractice }) {
       <p lang="fr">À utiliser · {entry.value}</p>
       {revealed ? <>
         <p className="chunk-example">{entry.front}</p>
-        <ChunkAudio speech={speech} text={entry.front} id={"reflex:" + entry.key} />
+        <ChunkAudio speech={speech} text={entry.front} direction={voiceDirection(entry)} id={"reflex:" + entry.key} />
         {entry.after && <p lang="fr">Interlocuteur · {entry.after}</p>}
         <p>Redis ta réponse sans lire. Change un détail de ta vie, puis pose une question pour poursuivre l’échange.</p>
       </> : <Button tone="secondary" onClick={() => reveal(true)}>Voir une réponse</Button>}
@@ -224,7 +224,7 @@ export default function ChunkModels({ cards, set, speech, level }) {
             </summary>
             <div className="chunk-detail">
               <p lang="fr" className="chunk-example">{entry.front}</p>
-              <ChunkAudio text={entry.front} id={audioId} speech={speech} />
+              <ChunkAudio text={entry.front} direction={voiceDirection(entry)} id={audioId} speech={speech} />
               <details className="chunk-guidance">
                 <summary><Icon name="eye" size={16} /> Voir le sens et le dialogue</summary>
                 <ChunkGuidance entry={entry} speech={speech} />

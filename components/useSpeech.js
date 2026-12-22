@@ -2,26 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { narrate } from '../lib/gemini.mjs';
 
-// Keep explicitly generated recordings out of the shared progress document.
-async function localRecording(text, blob) {
-  const db = await new Promise((resolve, reject) => {
-    const open = indexedDB.open("saif-french-voice", 1);
-    open.onupgradeneeded = () => open.result.createObjectStore("pronunciations");
-    open.onsuccess = () => resolve(open.result);
-    open.onerror = open.onblocked = () => reject(new Error("Stockage indisponible"));
-  });
-  try {
-    return await new Promise((resolve, reject) => {
-      const tx = db.transaction("pronunciations", blob === undefined ? "readonly" : "readwrite");
-      const store = tx.objectStore("pronunciations");
-      const operation = blob === null ? store.delete(text) : blob ? store.put(blob, text) : store.get(text);
-      tx.oncomplete = () => resolve(operation.result);
-      tx.onabort = () => reject(tx.error);
-    });
-  } finally {
-    db.close();
-  }
-}
+import { createRecordings, recordingKey } from '../lib/recordings.mjs';
 
 // Safari may require a second gesture once the WAV is available. Keep the
 // same player and blob for that gesture so it never costs another request.
@@ -32,13 +13,14 @@ export default function useSpeech(apiKey = "") {
   const [resume, setResume] = useState(null);
   const player = useRef(null);
   const active = useRef(null);
-  const cache = useRef(new Map());
+  const [storageWarning, setStorageWarning] = useState(false);
+  const [recordings] = useState(() => createRecordings());
 
   const cancel = useCallback(() => {
     const job = active.current;
     if (!job) return;
     active.current = null;
-    job.controller.abort();
+    // A generation already sent to Gemini finishes saving even after Stop.
     clearTimeout(job.timer);
     if (job.url) {
       const audio = player.current;
@@ -59,18 +41,18 @@ export default function useSpeech(apiKey = "") {
   }, [cancel]);
 
   useEffect(() => {
-    cache.current.clear();
+    recordings.clear();
     stop();
     return cancel;
-  }, [apiKey, stop, cancel]);
+  }, [apiKey, stop, cancel, recordings]);
 
-  const speak = useCallback(async (text, { id = text, rate = 1, repeat = 1, onEnd, turns, regenerate = false } = {}) => {
+  const speak = useCallback(async (text, { id = text, rate = 1, repeat = 1, onEnd, turns, direction = "" } = {}) => {
     stop();
     if (!text?.trim()) return;
-    const job = { controller: new AbortController() };
+    const job = {};
     active.current = job;
     const current = () => active.current === job;
-    const phrase = turns ? "scene-v1:" + JSON.stringify(turns) : text.trim();
+    const phrase = recordingKey(text, turns, direction);
     const fail = message => {
       if (!current()) return;
       stop();
@@ -80,35 +62,14 @@ export default function useSpeech(apiKey = "") {
     setLoading(true);
     try {
       const audio = player.current ||= new window.Audio();
-      // Never read legacy device or OpenAI recordings.
-      let blob = !regenerate && cache.current.get(phrase);
-      if (!blob && !regenerate) {
-        blob = await Promise.race([
-          localRecording(phrase).catch(() => null),
-          new Promise(resolve => { job.timer = setTimeout(() => resolve(null), 1500); }),
-        ]);
-        clearTimeout(job.timer);
-      }
+      const { blob, saved } = await recordings.get(phrase, () =>
+        narrate(apiKey, text.trim(), { turns, conversational: true, direction }), current);
       if (!current()) return;
-      if (!blob) {
-        blob = await narrate(apiKey, text.trim(), { turns, conversational: true, signal: job.controller.signal });
-        if (!current()) return;
-        if (turns || regenerate) {
-          void localRecording(phrase, blob).catch(() => {
-            if (regenerate && current()) setError("Audio prêt, mais le stockage local est indisponible.");
-          });
-        }
-      }
-      cache.current.delete(phrase);
-      if (blob.size <= (turns ? 6_000_000 : 1_000_000)) {
-        if (cache.current.size >= 12) cache.current.delete(cache.current.keys().next().value);
-        cache.current.set(phrase, blob);
-      }
+      setStorageWarning(!saved);
       let remaining = Math.max(1, Math.min(3, repeat));
       const invalid = () => {
         if (!current()) return;
-        cache.current.delete(phrase);
-        void localRecording(phrase, null).catch(() => {});
+        recordings.remove(phrase);
         fail("Impossible de lire cet audio Gemini. Réessaie la génération.");
       };
       const prompt = () => {
@@ -152,6 +113,6 @@ export default function useSpeech(apiKey = "") {
     } catch (err) {
       fail(err.message || "Impossible de lire la voix Gemini.");
     }
-  }, [apiKey, stop, cancel]);
-  return { speak, stop, playing, loading, error, resume };
+  }, [apiKey, stop, cancel, recordings]);
+  return { speak, stop, playing, loading, error, resume, storageWarning };
 }

@@ -188,9 +188,9 @@ async function run() {
     await (await find("Tous les niveaux (1)")).click();
     await find("Supprimer");
     document.querySelector('[aria-label="Modifier le chunk"]').click();
-    await (await find("Générer la prononciation audio")).click();
+    await (await find("Écouter la prononciation")).click();
     await new Promise(r => setTimeout(r, 60));
-    assert.deepEqual(audioRequests, ["Je viens de rentrer.", "Je viens de rentrer."]);
+    assert.deepEqual(audioRequests, ["Je viens de rentrer."]);
     await (await find("Sens en français")).click();
     await new Promise(r => setTimeout(r, 60));
     assert.match(document.querySelector("dialog .reading-answer").textContent,/il y a un instant/);
@@ -404,7 +404,7 @@ async function run() {
     await find("Essai 3");
     await clickReview("Mode libre");
     const beforeScene=audioRequests.length;
-    await clickReview("Générer et écouter");
+    await clickReview("Écouter avec Gemini");
     await find("Réécouter");
     assert.match(document.querySelector(".oral-session").textContent,/Dialogue à deux voix/);
     await clickReview("Réécouter");

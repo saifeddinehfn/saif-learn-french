@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { expressSense } from "../lib/gemini.mjs";
-import { chunkNotes } from "../lib/chunk-guidance.mjs";
+import { chunkNotes, voiceDirection } from "../lib/chunk-guidance.mjs";
 import { findHighlight } from "../lib/reader.mjs";
 import { Arabic, Button, Recorder } from "./ui";
 import { ChunkAudio } from "./ChunkModels";
@@ -99,16 +99,17 @@ export default function Sens({ apiKey, settings, cards, level, openChunk, speech
         ["Français familier", result.familiarFr, result.familiarUsageAr],
       ].map(([label, front, usage]) => {
         const existing = findHighlight(cards, front);
+        const guidance = { meaning: result.meaningAr, usage, tone: label + " · " + result.toneAr };
         return <section key={label} className="panel routine-stack" aria-label={label}>
           <div className="eyebrow">{label}</div>
           <h2 lang="fr">{front}</h2>
-          <ChunkAudio text={front} speech={speech} id={label + front} />
+          <ChunkAudio text={front} direction={voiceDirection(guidance)} speech={speech} id={label + front} />
           <Arabic>{usage}</Arabic>
           <Button icon={existing ? "edit" : "plus"} onClick={() => {
             speech.stop();
             openChunk(existing || {
               front, deck: "Sens", level, context,
-              notes: chunkNotes({ meaning: result.meaningAr, usage }),
+              notes: chunkNotes(guidance),
             });
           }}>{existing ? "Modifier ma carte" : "Ajouter à Mes chunks"}</Button>
         </section>;

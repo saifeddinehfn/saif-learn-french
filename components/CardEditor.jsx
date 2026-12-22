@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { generate, readPassage } from "../lib/gemini.mjs";
-import { chunkNotes, readChunkNotes, structureLabels } from "../lib/chunk-guidance.mjs";
+import { chunkNotes, readChunkNotes, structureLabels, voiceDirection } from "../lib/chunk-guidance.mjs";
 import { ChunkAudio } from "./ChunkModels";
 import { createCard } from "../lib/learning.mjs";
 import { Button, Sheet, Recorder, IconButton, ResumeAudio } from "./ui";
@@ -55,6 +55,8 @@ export function CardEditor({ card, onSave, onClose, apiKey, speech, reading, lev
   const [explainedText, setExplainedText] = useState(front);
   const [translatedText, setTranslatedText] = useState(front);
   const [context, setContext] = useState(card?.context || "");
+  const direction = context.trim() && context !== card?.context
+    ? "Situation : " + context.trim() : voiceDirection(guidance);
   const [structureText, setStructureText] = useState(front);
   const hasStructure = structureLabels.some(([key]) => guidance[key]);
   const staleStructure = hasStructure && structureText.trim() !== front.trim();
@@ -209,7 +211,7 @@ export function CardEditor({ card, onSave, onClose, apiKey, speech, reading, lev
             placeholder="J’aimerais prendre rendez-vous."
           />
         </label>
-        {front.trim()&&<ChunkAudio id="card-editor" text={front} speech={speech} />}
+        {front.trim()&&<ChunkAudio id="card-editor" direction={direction} text={front} speech={speech} />}
         <div className="reading-actions">
           <Button tone="secondary" disabled={busy||phonetics||!front.trim()} onClick={()=>study(false)}>Quand l’utiliser ?</Button>
           <Button tone="secondary" disabled={busy||phonetics||!front.trim()} onClick={()=>study(true)}>Sens en français</Button>
@@ -285,15 +287,14 @@ export function CardEditor({ card, onSave, onClose, apiKey, speech, reading, lev
               disabled={busy || phonetics || !front.trim()} onClick={() => {
                 setError("");
                 if (speaking) return speech.stop();
-                if (!apiKey) return setError("Ajoutez votre clé dans Réglages Gemini.");
-                speech.speak(front.trim(), { id: voiceId, regenerate: true });
+                speech.speak(front.trim(), { id: voiceId, direction });
               }}>
-              {speaking ? speech.loading ? "Annuler la génération" : "Arrêter" : "Générer la prononciation audio"}
+              {speaking ? speech.loading ? "Annuler la génération" : "Arrêter" : "Écouter la prononciation"}
             </Button>
             <Button icon="spark" tone="secondary" disabled={busy || phonetics || !front.trim()}
               onClick={transcribeSounds}>{phonetics ? "Transcription…" : "Générer la phonétique"}</Button>
           </div>
-          <small>Gemini reçoit la phrase seule. Le son reste sur cet appareil. Enregistre la carte pour conserver la phonétique et les conseils en arabe standard.</small>
+          <small>Gemini reçoit la phrase et ses indications de ton et de contexte. Le son est enregistré automatiquement sur cet appareil. Enregistre la carte pour conserver la phonétique et les conseils en arabe standard.</small>
           {guidance.pronunciation && spokenText !== front && <small role="status">Phrase modifiée. Régénère la phonétique avant d’enregistrer pour la garder.</small>}
           {guidance.pronunciation && spokenText === front && <label>Prononciation écrite
             <textarea dir="auto" rows={4} maxLength={2000} disabled={phonetics || busy}
@@ -301,6 +302,7 @@ export function CardEditor({ card, onSave, onClose, apiKey, speech, reading, lev
               onChange={e => setGuidance(old => ({...old, pronunciation:e.target.value}))} />
           </label>}
         </div>
+        {speech.storageWarning && <p role="alert">Stockage indisponible. Audio non sauvegardé.</p>}
         {speech.error && <p className="notice error" role="alert">{speech.error}</p>}
         {[
           ["meaning", "Sens en arabe standard"],

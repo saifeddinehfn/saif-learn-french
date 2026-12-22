@@ -6,7 +6,7 @@ import GuidedOral from "./GuidedOral";
 import { generate } from "../lib/gemini.mjs";
 import { scenes, lesson, compareWords } from "../lib/oral-training.mjs";
 import { oralCatalog } from "../lib/oral.mjs";
-import { readChunkNotes } from "../lib/chunk-guidance.mjs";
+import { readChunkNotes, voiceDirection } from "../lib/chunk-guidance.mjs";
 
 function Check({ data, seed }) {
   const [picked, choose] = useState("");
@@ -195,6 +195,7 @@ function Session({
       speech.speak(text, {
         rate: speed,
         turns: spoken,
+        direction: scene.direction ?? scene.title,
         onEnd: () => {
           if (turn !== sequence.current) return;
           if (compare) {
@@ -353,7 +354,7 @@ function Session({
         >
           {active
             ? "Arrêter"
-            : heard === text ? "Réécouter" : "Générer et écouter"}
+            : heard === text ? "Réécouter" : "Écouter avec Gemini"}
         </Button>
         <Button tone="ghost" onClick={() => show(!script)}>
           {script ? "Masquer le texte" : "Afficher le texte"}
@@ -577,6 +578,7 @@ export function Listening({
     const n = readChunkNotes(card.notes || "");
     sources.push({
       id: "card" + card.id,
+      direction: voiceDirection(n),
       title: "Ma carte · " + card.front.slice(0, 42),
       text: [n.before, card.front, n.after].filter(Boolean).join("\n"),
       task,

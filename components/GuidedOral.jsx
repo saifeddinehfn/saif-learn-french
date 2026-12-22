@@ -81,7 +81,8 @@ export default function GuidedOral({scene,level,shadow,apiKey,speech,help,switch
     function run(){
       if(id!==version.current)return;
       echo(false);
-      speech.speak(text,{rate:speed,turns:spoken,onEnd:()=>{
+      const direction = [scene.direction ?? scene.title, shadow && stage === 3 && "Émotion : " + mood].filter(Boolean).join(". ");
+      speech.speak(text,{rate:speed,turns:spoken,direction,onEnd:()=>{
         if(id!==version.current)return;
         count(v=>v+1);n++;
         if(shadow&&stage===0){
@@ -116,7 +117,7 @@ export default function GuidedOral({scene,level,shadow,apiKey,speech,help,switch
     </div>
     {!shadow&&stage===0&&<label>Mon hypothèse<input value={guess} onChange={e=>predict(e.target.value)} maxLength={250} placeholder="Je pense que…"/></label>}
     {!shadow&&stage===1&&question&&<strong>{question[0]}</strong>}
-    {shadow&&stage===3&&<label>Émotion<select value={mood} onChange={e=>change(e.target.value)}>{["Surprise","Joie","Doute","Agacement"].map(m=><option key={m}>{m}</option>)}</select></label>}
+    {shadow&&stage===3&&<label>Émotion<select value={mood} onChange={e=>{stop();change(e.target.value);}}>{["Surprise","Joie","Doute","Agacement"].map(m=><option key={m}>{m}</option>)}</select></label>}
     {segment&&stage!==5&&<div className="routine-heading wrap">
       <Button className="small" tone="ghost" disabled={!pos} onClick={()=>pick(pos-1)}>← Avant</Button>
       <strong>Extrait {pos+1} / {clips.length}</strong>

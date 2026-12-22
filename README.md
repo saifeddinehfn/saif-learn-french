@@ -2,6 +2,12 @@
 
 Quatre ateliers composent la routine de 40 minutes. Écoute compréhensible, Shadowing, Mes chunks et Règles de français ont chacun un minuteur réglable de 1 à 240 minutes.
 
+## Audio Gemini
+
+La première écoute enregistre automatiquement le son dans ce navigateur (IndexedDB). La vitesse, les répétitions et la réouverture de la page réutilisent le même fichier. La situation, le registre, les rôles et l’émotion peuvent demander une autre interprétation. Les indications de jeu sont transmises à Gemini séparément du texte à prononcer. Dans Sens, la carte garde le ton et le conseil d’usage pour retrouver le même enregistrement.
+
+Arrêter la lecture laisse une génération déjà envoyée se terminer et se sauvegarder tant que la page reste ouverte. Un avertissement signale un problème de stockage. Les fichiers restent locaux et peuvent disparaître si le navigateur efface les données du site. Ils ne sont pas synchronisés entre appareils.
+
 ## Écoute et shadowing
 
 Choisir une des 18 scènes, la réplique du jour, une carte du niveau ou un texte personnel. Les scènes proposent une question générale et une question de détail. Enchaîner avec la dictée, le récit libre et l’imitation sur le même extrait. Le niveau, la date et la source déterminent la position de reprise dans le journal.

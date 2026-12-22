@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Button } from "./ui";
 import { ChunkAudio, ChunkGuidance } from "./ChunkModels";
 import { computeDue, reviewPreview } from "../lib/learning.mjs";
-import { readChunkNotes } from "../lib/chunk-guidance.mjs";
+import { readChunkNotes, voiceDirection } from "../lib/chunk-guidance.mjs";
 
 const choices = [
   ["again", "À revoir"],
@@ -88,7 +88,7 @@ function StudyCard({ card, speech, onEdit, rate, now, reverse, flip }) {
       </div>
       <div className="recall-prompt">
         <h3 dir="auto">{hidden ? meaning : card.front}</h3>
-        {!hidden && <ChunkAudio text={card.front} speech={speech} />}
+        {!hidden && <ChunkAudio text={card.front} direction={voiceDirection(notes)} speech={speech} />}
       </div>
       {open ? (
         <>
@@ -100,7 +100,7 @@ function StudyCard({ card, speech, onEdit, rate, now, reverse, flip }) {
                   notes.previous ||
                   "Quel est le sens de cette expression ?"}
             </strong>
-            {hidden && <ChunkAudio text={card.front} speech={speech} />}
+            {hidden && <ChunkAudio text={card.front} direction={voiceDirection(notes)} speech={speech} />}
           </div>
           <div
             className="recall-grades"

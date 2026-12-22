@@ -20,6 +20,7 @@ import Speaking from "../components/Speaking";
 import Reader from "../components/Reader";
 import Notebook from "../components/Notebook";
 import Grammar from "../components/Grammar";
+import { readChunkNotes, voiceDirection } from "../lib/chunk-guidance.mjs";
 import useSpeech from "../components/useSpeech";
 import {
   dayKey,
@@ -329,6 +330,7 @@ function Workspace({ session, changeAccount }) {
         </header>
         <main id="main" className="page routine-stack">
           <Account state={state} set={set} code={session?.code} changeAccount={changeAccount} initialVersion={session?.version} ready={session?.base} />
+          {speech.storageWarning && <p role="alert" className="notice">Stockage indisponible. Cet audio risque de devoir être généré à nouveau après fermeture.</p>}
           {error && (
             <p className="notice error" role="alert">
               {error}
@@ -581,7 +583,7 @@ function Workspace({ session, changeAccount }) {
                                   : new Date(c.dueAt).toLocaleDateString("fr-FR")}
                               </small>
                             </div>
-                            <div className="row wrap"><ChunkAudio text={c.front} id={"saved:" + c.id} speech={speech} compact /><IconButton name="edit" label="Modifier le chunk" onClick={() => edit(c)}/><button className="text-button" onClick={()=>{
+                            <div className="row wrap"><ChunkAudio text={c.front} direction={voiceDirection(readChunkNotes(c.notes))} id={"saved:" + c.id} speech={speech} compact /><IconButton name="edit" label="Modifier le chunk" onClick={() => edit(c)}/><button className="text-button" onClick={()=>{
                               if(window.confirm("Supprimer ce chunk pour tous les appareils ?"))set(s=>({...s,cards:s.cards.filter(card=>card.id!==c.id)}));
                             }}>Supprimer</button></div>
                           </div>
