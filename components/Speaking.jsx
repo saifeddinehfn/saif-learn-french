@@ -88,7 +88,8 @@ function Priorities({item}){
       <Arabic className="speaking-ar">{item.focusAr}</Arabic><Arabic className="speaking-ar">{item.drillAr}</Arabic>
     </details>}</>;
 }
-const rounds=[4,3,2];
+const rounds=[90,60,30];
+const duration=seconds=>({30:"30 s",60:"1 min",90:"1 min 30 s"})[seconds];
 
 function PastRound({item,cards,openChunk}){
   const [url,setUrl]=useState("");
@@ -101,10 +102,10 @@ function PastRound({item,cards,openChunk}){
   return <details className="panel" onToggle={e=>{
     if(!e.currentTarget.open)e.currentTarget.querySelector("audio")?.pause();
   }}>
-    <summary>Revoir le bilan · {item.minutes} min</summary>
+    <summary>Revoir le bilan · {duration(item.limit)}</summary>
     {url&&<div className="recording-result">
-      <audio controls src={url} aria-label={`Réécouter la prise de ${item.minutes} min`}/>
-      <a href={url} download={`parler-${item.minutes}min.${item.take.blob.type.includes("webm")?"webm":"m4a"}`}>Télécharger mon audio</a>
+      <audio controls src={url} aria-label={`Réécouter la prise de ${duration(item.limit)}`}/>
+      <a href={url} download={`parler-${item.limit}s.${item.take.blob.type.includes("webm")?"webm":"m4a"}`}>Télécharger mon audio</a>
     </div>}
     <Feedback result={item.result} cards={cards} openChunk={openChunk}/>
   </details>;
@@ -113,7 +114,7 @@ function PastRound({item,cards,openChunk}){
 export default function Speaking({apiKey,settings,level,date,help,cards,openChunk}){
   const [history,save]=useState(restore), [warning,warn]=useState("");
   const [index,change]=useState(()=>Math.floor(Date.parse(date)/86400000)%topics.length);
-  const [completed,mark]=useState(()=>{try{return localStorage.getItem("saif-speaking-day")||"";}catch{return "";}});
+  const [freeLimit,chooseLimit]=useState(30);
   const [take,setTake]=useState(null), [result,show]=useState(null), [error,fail]=useState("");
   const [active,recording]=useState(false), [busy,wait]=useState(false);
   const [draft,write]=useState("");
@@ -121,21 +122,20 @@ export default function Speaking({apiKey,settings,level,date,help,cards,openChun
   const [training,setTraining]=useState(false), [previous,archive]=useState([]);
   const [session,restart]=useState(0);
   const round=previous.length;
-  const minutes=training?rounds[round]:3;
-  const limit=minutes*60;
+  const limit=training?rounds[round]:freeLimit;
   const corrected=result?.edits && draft.trim()===result.transcript && !active && !busy;
   const finished=training && round===2 && corrected;
   const panel=useRef(null);
   function clearAttempt(){
     setTake(null);write("");show(null);fail("");stage("");
   }
-  function reset(next){
+  function reset(next,seconds=freeLimit){
     if((take||draft||previous.length)&&!window.confirm("Quitter cet essai ? Les enregistrements et bilans de cette séance seront effacés."))return;
-    clearAttempt();archive([]);setTraining(next);restart(n=>n+1);
+    clearAttempt();archive([]);setTraining(next);chooseLimit(seconds);restart(n=>n+1);
   }
   function advance(){
     if(!corrected||round>=2)return;
-    archive([...previous,{take,result,minutes}]);
+    archive([...previous,{take,result,limit}]);
     clearAttempt();
     panel.current?.scrollIntoView?.({block:"start"});
   }
@@ -187,21 +187,26 @@ export default function Speaking({apiKey,settings,level,date,help,cards,openChun
   }
   return <div className="routine-stack speaking">
     <header className="page-header"><div><div className="eyebrow">DÉFI DU JOUR · {level}</div><h1>Parler</h1></div>
-      {training?<strong>{finished?"✓ 3 bilans":"Tour "+(round+1)+" / 3"}</strong>:<strong>{history.some(h=>h.date===date&&h.seconds>=180)?"✓ 3 min corrigées":completed===date?"✓ 3 min enregistrées":"Objectif · 3 min"}</strong>}</header>
+      {training?<strong>{finished?"✓ 3 bilans":"Tour "+(round+1)+" / 3"}</strong>:<strong>{corrected?"✓ Bilan disponible":take?"✓ Prise enregistrée":"Objectif · "+duration(limit)}</strong>}</header>
     <div className="row wrap" role="group" aria-label="Mode de prise de parole">
-      <Button tone={training?"secondary":"primary"} aria-pressed={!training} disabled={busy||active} onClick={()=>training&&reset(false)}>Libre · 3 min</Button>
-      <Button tone={training?"primary":"secondary"} aria-pressed={training} disabled={busy||active} onClick={()=>!training&&reset(true)}>Technique 4/3/2</Button>
+      <Button tone={training?"secondary":"primary"} aria-pressed={!training} disabled={busy||active} onClick={()=>training&&reset(false)}>Libre</Button>
+      <Button tone={training?"primary":"secondary"} aria-pressed={training} disabled={busy||active} onClick={()=>!training&&reset(true)}>3 tours</Button>
     </div>
+    {!training&&<div className="speaking-durations" role="group" aria-label="Durée de la prise">
+      {[30,60,90].map(seconds=><Button key={seconds} disabled={active||busy}
+        tone={limit===seconds?"primary":"secondary"} aria-pressed={limit===seconds}
+        onClick={()=>{if(limit!==seconds)reset(false,seconds);}}>{duration(seconds)}</Button>)}
+    </div>}
     {training&&<div className="oral-coach stack-sm" ref={panel}>
-      <strong>4 min → 3 min → 2 min</strong>
-      <Arabic>تقنية 4/3/2 للتحدث دون تردد</Arabic>
+      <strong>1 min 30 s → 1 min → 30 s</strong>
+      {help&&<Arabic>احكِ القصة نفسها ثلاث مرات في وقت أقصر كلّ مرة.</Arabic>}
       <p>Raconte la même histoire trois fois. Garde les idées, raccourcis les pauses. Relis chaque bilan avant de reprendre.</p>
-      <p role="status"><strong>{finished?"Bravo, les trois tours sont corrigés !":`Tour ${round+1} · ${minutes} min`}</strong></p>
+      <p role="status"><strong>{finished?"Bravo, les trois tours sont corrigés !":`Tour ${round+1} · ${duration(limit)}`}</strong></p>
       {!finished&&<p>{["Développe tes idées avec des exemples.","Reprends les mêmes idées en évitant les répétitions.","Va à l’essentiel sans accélérer."][round]}</p>}
       <small>Les bilans et les prises restent ici jusqu’à ce que tu quittes Parler ou recommences la séance.</small>
-      {(previous.length>0||take||draft)&&<Button tone="secondary" disabled={busy||active} onClick={()=>reset(true)}>Recommencer le 4/3/2</Button>}
+      {(previous.length>0||take||draft)&&<Button tone="secondary" disabled={busy||active} onClick={()=>reset(true)}>Recommencer les 3 tours</Button>}
     </div>}
-    {previous.map(item=><PastRound key={item.minutes} item={item} cards={cards} openChunk={openChunk}/>)}
+    {previous.map(item=><PastRound key={item.limit} item={item} cards={cards} openChunk={openChunk}/>)}
     {focus&&!result&&<div className="oral-coach"><strong>À travailler cette fois</strong><Priorities item={focus}/></div>}
     <section className="panel routine-stack">
       <div className="routine-heading wrap"><strong>Sujet proposé</strong>
@@ -215,12 +220,8 @@ export default function Speaking({apiKey,settings,level,date,help,cards,openChun
         onRecorded={value=>{
           setTake(value);write("");show(null);fail("");
           if(training&&apiKey&&value.seconds>=limit)analyze(false,value);
-          if(value.seconds>=180){
-            mark(date);
-            try {localStorage.setItem("saif-speaking-day",date);} catch {}
-          }
         }}/>
-      {take&&!active&&<small>Prise de {take.seconds} s sur {limit} s · Tu peux corriger un essai court.</small>}
+      {take&&!active&&<small>Prise de {take.seconds} s sur {duration(limit)} · Tu peux corriger un essai court.</small>}
       <details>
         <summary>{draft?"Vérifier ou modifier la transcription":"Coller une transcription existante"}</summary>
         <label>Texte à reformuler<textarea rows={7} maxLength={12000} value={draft} disabled={busy||active}
@@ -238,8 +239,8 @@ export default function Speaking({apiKey,settings,level,date,help,cards,openChun
       <span role="status">{busy?phase:result&&!active?(draft.trim()!==result.transcript?"Le bilan affiché correspond au texte précédent.":result.edits?"Bilan disponible.":"Reformulation disponible. Les explications restent à compléter."):""}</span>
     </section>
     {result&&!active&&<Feedback result={result} cards={cards} openChunk={openChunk}/>}
-    {training&&corrected&&round<2&&<Button onClick={advance}>Passer à {rounds[round+1]} min</Button>}
-    {finished&&<p className="oral-coach" role="status">Séance terminée. Retrouve les bilans des tours de 4 et 3 minutes en haut de la page.</p>}
+    {training&&corrected&&round<2&&<Button onClick={advance}>Passer à {duration(rounds[round+1])}</Button>}
+    {finished&&<p className="oral-coach" role="status">Séance terminée. Retrouve les deux premiers bilans en haut de la page.</p>}
     {warning&&<p role="alert">{warning}</p>}
     {history.length>0&&<details className="panel"><summary>Mes priorités · {history.length} j</summary>
       <p>Derniers 30 jours travaillés sur ce navigateur. Seuls la date, la durée maximale corrigée, le conseil et l’exercice restent ici.</p>

@@ -893,3 +893,6 @@ small[lang=ar],.spoken-forms small[dir=rtl] {font-size:16px}
 .topbar .arabic-toggle,.rule-lang button[lang=ar] {font-size:16px;font-weight:600}
 :is(input,textarea):dir(rtl) {font-size:17px;font-weight:600;line-height:1.75}
 .rule-reply .rule-example {letter-spacing:normal}
+
+.speaking-durations {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.speaking-durations .button {min-height:46px;padding:8px 2px;font-size:14px}

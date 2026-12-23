@@ -128,7 +128,7 @@ export function Recorder({ onRecorded, compact = false, limit = 180, countdown =
     {countdown && status==='recording' && <div className="oral-meter"><progress value={seconds} max={limit}/><small>{limit!==180?"Parle à ton rythme":seconds<60?"Pose le contexte":seconds<120?"Donne un exemple":"Termine par ton avis"} · temps restant</small></div>}
     {url && status !== 'recording' && <div className="recording-result"><audio controls src={url} aria-label="Écouter mon enregistrement"/><a download={'mon-francais.' + (recorder.current?.mimeType.includes('webm') ? 'webm' : 'm4a')} href={url} className="text-button">Télécharger mon audio</a></div>}
     {error && <p className="notice error" role="alert">{error}</p>}
-    <p className="caption">{limit%60?limit+" s":limit/60+" min"} maximum · Audio local. Téléchargez-le pour le conserver.</p>
+    <p className="caption">{limit===90?"1 min 30 s":limit%60?limit+" s":limit/60+" min"} maximum · Audio local. Téléchargez-le pour le conserver.</p>
   </div>;
 }
 

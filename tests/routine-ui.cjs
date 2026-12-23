@@ -448,28 +448,33 @@ async function run() {
     assert.equal(document.querySelector(".sens textarea").value,"ما عليهش");
     assert.equal(document.querySelector(".sens audio"),null);
     await clickReview("Parler");
-    assert.match(document.querySelector(".speaking").textContent,/3 min/);
+    assert.deepEqual([...document.querySelectorAll(".speaking-durations button")].map(b=>b.textContent),["30 s","1 min","1 min 30 s"]);
+    for(const time of ["30 s","1 min","1 min 30 s"]){
+      await clickReview(time);
+      assert.match(document.querySelector(".speaking .recorder").textContent,new RegExp(time+" maximum"));
+      assert.equal((await find(time)).getAttribute("aria-pressed"),"true");
+    }
     const topic=document.querySelector(".speaking > section > h2").textContent;
     await clickReview("Autre sujet");
     assert.notEqual(document.querySelector(".speaking > section > h2").textContent,topic);
     assert.ok((await find("Corriger avec Gemini")).disabled);
-    await clickReview("Technique 4/3/2");
+    await clickReview("3 tours");
     const fixedTopic=document.querySelector(".speaking > section > h2").textContent;
     const now=Date.now;
     try {
-      for(const minutes of [4,3,2]){
+      for(const [i,seconds] of [90,60,30].entries()){
         assert.equal(document.querySelector(".speaking > section > h2").textContent,fixedTopic);
         assert.equal(document.querySelector(".speaking textarea").value,"");
         await clickReview("M’enregistrer");
-        await find("Arrêter · "+minutes+":00");
+        await find("Arrêter · "+["1:30","1:00","0:30"][i]);
         assert.ok((await find("Autre sujet")).disabled);
-        Date.now=()=>now()+minutes*60000;
+        Date.now=()=>now()+seconds*1000;
         await find("Revoir les explications");
         Date.now=now;
-        assert.equal(spokenTakes,5-minutes);
+        assert.equal(spokenTakes,i+1);
         assert.equal(document.querySelectorAll(".speaking .oral-feedback").length,spokenTakes);
         assert.equal(document.querySelector(".speaking textarea").value,"Je parle du voyage numéro "+spokenTakes+".");
-        if(minutes>2)await clickReview("Passer à "+(minutes-1)+" min");
+        if(i<2)await clickReview("Passer à "+["1 min","30 s"][i]);
       }
     } finally { Date.now=now; }
     assert.match(document.querySelector(".speaking").textContent,/Séance terminée/);
