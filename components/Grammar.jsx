@@ -1,6 +1,6 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
-import {Button} from "./ui";
+import {Button,IconButton,Icon} from "./ui";
 import {askTeacher} from "../lib/gemini.mjs";
 const rules = {
   A1: [
@@ -105,6 +105,19 @@ const rules = {
     "Les variations syntaxiques selon le registre oral",
   ],
 };
+function Reply({reply,ar}){
+  const lines=reply.replace(/\\n/g,"\n").split(/\r?\n|(?<=[.!?؟])\s+(?=(?:Exemple|مثال)\s*[:：])/iu)
+    .map(x=>x.trim().replace(/^#{1,5}\s+|\*\*/g,"")).filter(Boolean)
+    .flatMap(line=>line.length>220?line.split(/(?<=[.!?؟])\s+(?=[A-ZÀ-Ü\u0621-\u064a])/u):[line]);
+  return <div className="rule-reply" lang={ar?"ar":"fr"} dir={ar?"rtl":"ltr"}>
+    {lines.map((line,i)=>{
+      const example=line.match(/^(?:[-•]\s*)?(?:Exemple|مثال)\s*\d*\s*[:：]\s*(.+)$/iu);
+      if(example)return <p key={i} className="rule-example" dir="auto" lang="fr">{example[1]}</p>;
+      return <p key={i} dir="auto">{line}</p>;
+    })}
+  </div>;
+}
+
 export default function Grammar({apiKey, settings, level, help}) {
   const [topic,setTopic]=useState(null);
   const [history,setHistory]=useState([]);
@@ -112,11 +125,36 @@ export default function Grammar({apiKey, settings, level, help}) {
   const [ar,setAr]=useState(!!help);
   const [pending,setPending]=useState("");
   const [error,fail]=useState("");
-  const active=useRef(null), panel=useRef(null), latest=useRef(null);
+  const [open,show]=useState(false);
+  const active=useRef(null), dialog=useRef(null), log=useRef(null);
   useEffect(()=>()=>active.current?.abort(),[]);
   useEffect(()=>{
-    if(history.length)latest.current?.scrollIntoView?.({block:"nearest"});
-  },[history]);
+    if(!open)return;
+    const el=dialog.current;
+    el.showModal();
+    const viewport=window.visualViewport;
+    function fit(){
+      if(!viewport)return;
+      el.style.setProperty("--chat-height",viewport.height+"px");
+      el.style.setProperty("--chat-top",viewport.offsetTop+"px");
+    }
+    fit();
+    viewport?.addEventListener("resize",fit);
+    viewport?.addEventListener("scroll",fit);
+    return ()=>{
+      viewport?.removeEventListener("resize",fit);
+      viewport?.removeEventListener("scroll",fit);
+      el.close();
+    };
+  },[open]);
+  useEffect(()=>{
+    const box=log.current;
+    if(!box)return;
+    // Keep the latest question and start of the answer together for long replies.
+    const last=box.lastElementChild;
+    if(last)box.scrollTop=Math.min(box.scrollHeight-box.clientHeight,
+      last.offsetTop+Math.max(0,last.firstElementChild.offsetHeight-box.clientHeight/3)-12);
+  },[open,history,pending,error]);
 
   function choose(next){
     if(active.current)return;
@@ -126,16 +164,17 @@ export default function Grammar({apiKey, settings, level, help}) {
       edit("");
       fail("");
     }
-    panel.current?.scrollIntoView?.({block:"start"});
+    show(!!next);
   }
 
   async function send(text){
     const question=text.trim();
     if(!question||active.current)return;
-    if(!apiKey)return settings();
+    if(!apiKey){show(false);return settings();}
     const lesson=topic||{title:question,level};
     const request=new AbortController();
     active.current=request;
+    show(true);
     setPending(question);
     fail("");
     try{
@@ -145,7 +184,7 @@ export default function Grammar({apiKey, settings, level, help}) {
       setHistory(items=>[...items,{question,reply,ar}]);
       edit("");
     }catch(e){
-      if(!request.signal.aborted)fail(e.message);
+      if(!request.signal.aborted){edit(question);fail(e.message);}
     }finally{
       if(!request.signal.aborted){
         active.current=null;
@@ -154,45 +193,73 @@ export default function Grammar({apiKey, settings, level, help}) {
     }
   }
 
+  const lang=<div className="rule-lang" role="group" aria-label="Langue de réponse">
+    {[false,true].map(value=><button type="button" key={String(value)} aria-pressed={ar===value}
+      disabled={!!pending} onClick={()=>setAr(value)}>{value?"العربية الفصحى":"Français"}</button>)}
+  </div>;
+  const explain=topic&&!history.length&&!input.trim();
+  const label=!apiKey?"Configurer Gemini":explain?"Expliquer la règle":"Envoyer";
+  const compose=<div className="rule-compose">
+    <textarea dir={input&&!pending?"auto":ar?"rtl":"ltr"} rows={1} maxLength={2000} aria-label="Question pour Gemini" disabled={!!pending}
+      value={pending?"":input} onChange={e=>edit(e.target.value)}
+      onKeyDown={e=>{
+        if(e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent.isComposing&&input.trim()){
+          e.preventDefault();send(input);
+        }
+      }}
+      placeholder={ar?(history.length?"ما الذي لم يتضح لك؟":"اكتب سؤالك هنا…"):(history.length?"Une autre question ?":"Pose ta question…")}/>
+    {pending?<Button tone="secondary" onClick={()=>{active.current?.abort();active.current=null;setPending("");}}>Annuler</Button>:
+      <Button className={label==="Envoyer"?"rule-send":"rule-start"} aria-label={label} icon={label==="Envoyer"?"chevron":"spark"}
+        disabled={!!apiKey&&!input.trim()&&!explain} onClick={()=>send(input.trim()||"Explique cette règle pas à pas avec deux exemples de la vie quotidienne.")}>
+        {label}
+      </Button>}
+  </div>;
   return (
     <section className="panel routine-stack grammar" aria-label="Grammaire pour parler">
-      <div ref={panel} className="stack-sm" style={{scrollMarginTop:88}}>
-        <div className="routine-heading wrap">
-          <h2>Ma règle avec Gemini</h2>
-          {topic&&<Button className="small" tone="ghost" disabled={!!pending} onClick={()=>choose(null)}>Nouvelle discussion</Button>}
+      {open?<dialog className="rule-chat" ref={dialog} aria-label="Discussion avec Gemini"
+        onCancel={e=>{e.preventDefault();show(false);}}>
+        <header>
+          <div className="rule-bar">
+            <IconButton name="back" label="Retour aux règles" onClick={()=>show(false)}/>
+            <strong dir="auto">{topic?.title||"Ma règle avec Gemini"}</strong>
+            <Button tone="ghost" className="rule-new" icon="plus" aria-label="Nouvelle discussion" disabled={!!pending} onClick={()=>choose(null)}>Nouvelle discussion</Button>
+          </div>
+          {lang}
+        </header>
+        <div ref={log} role="log" aria-label="Messages" className="rule-log" tabIndex={0}>
+          {!pending&&!history.length&&!error&&<div className="rule-intro">
+            <Icon name="spark"/>
+            <h2 dir="auto">{topic?.title}</h2>
+            <p>{ar?"اطلب شرح القاعدة أو اكتب سؤالًا محددًا.":"Demande une explication ou pose une question précise."}</p>
+          </div>}
+          {history.map(({question,reply,ar},i)=><article key={i}>
+            <p className="rule-question" dir="auto">{question}</p>
+            <div className="rule-author"><Icon name="spark"/>Gemini</div>
+            <Reply reply={reply} ar={ar}/>
+          </article>)}
+          {pending&&<article><p className="rule-question" dir="auto">{pending}</p>
+            <div className="rule-author" role="status"><Icon name="spark"/>Réponse en cours…</div></article>}
+          {error&&<article><p role="alert">{error}</p></article>}
         </div>
-        {topic?<strong dir="auto">{topic.title}</strong>:<>
-          <p>Choisis une règle dans la liste ou écris ta question. Tu peux ensuite demander des précisions.</p>
-          <p lang="ar" dir="rtl">اختر قاعدة من القائمة أو اكتب سؤالك، ثم تابع الحوار حتى تتضح لك القاعدة.</p>
+        <footer>
+          {!!history.length&&!pending&&<div className="rule-suggestions">
+            {[["Plus simple","Explique plus simplement"],["Un exemple","Donne un autre exemple"],["Teste-moi","Teste-moi"]].map(([short,label])=>
+              <button type="button" key={label} onClick={()=>send(label)}>{short}</button>)}
+          </div>}
+          {compose}
+        </footer>
+      </dialog>:<div className="stack-sm">
+        <h2>Ma règle avec Gemini</h2>
+        {topic||pending||error?<div className="row wrap">
+          <Button icon="chat" onClick={()=>show(true)}>Reprendre la discussion</Button>
+          <Button tone="ghost" disabled={!!pending} onClick={()=>choose(null)}>Nouvelle discussion</Button>
+        </div>:<>
+          <p>{ar?"اكتب سؤالك أو اختر قاعدة من القائمة.":"Pose ta question ou choisis une règle."}</p>
+          {lang}
+          {compose}
         </>}
-        {history.length>0&&<div role="log" aria-label="Discussion avec Gemini" className="stack-sm" style={{maxHeight:"46dvh",overflowY:"auto"}}>
-          {history.map(({question,reply,ar},i)=>
-            <div key={i} className="tutor-answer" ref={i===history.length-1?latest:null}>
-              <strong dir="auto">{question}</strong>
-              <div lang={ar?"ar":"fr"} dir={ar?"rtl":"ltr"}>{reply}</div>
-            </div>)}
-        </div>}
-        <div className="row wrap" role="group" aria-label="Langue de réponse">
-          {[false,true].map(value=><Button className="small" key={String(value)} aria-pressed={ar===value}
-            tone={ar===value?"primary":"secondary"} disabled={!!pending} onClick={()=>setAr(value)}>
-            {value?"العربية الفصحى":"Français"}
-          </Button>)}
-        </div>
-        <textarea dir="auto" rows={2} maxLength={2000} aria-label="Question pour Gemini" disabled={!!pending}
-          value={input} onChange={e=>edit(e.target.value)}
-          placeholder={ar?(history.length?"ما الذي لم يتضح لك؟":"مثال: متى أستعمل imparfait؟"):(history.length?"Pose une autre question…":"Ex. Quand utiliser l’imparfait ?")}/>
-        <div className="row wrap">
-          <Button icon="spark" disabled={!!pending||!!apiKey&&!input.trim()&&(!topic||!!history.length)}
-            onClick={()=>send(input.trim()||"Explique cette règle pas à pas avec deux exemples de la vie quotidienne.")}>
-            {pending?"Réponse en cours…":!apiKey?"Configurer Gemini":input.trim()||!topic||history.length?"Envoyer":"Expliquer la règle"}
-          </Button>
-          {pending&&<Button tone="ghost" onClick={()=>{active.current?.abort();active.current=null;setPending("");}}>Annuler</Button>}
-          {history.length>0&&!input.trim()&&["Explique plus simplement","Donne un autre exemple","Teste-moi"].map(label=>
-            <Button key={label} tone="secondary" className="small" disabled={!!pending} onClick={()=>send(label)}>{label}</Button>)}
-        </div>
-        {error&&<p role="alert">{error}</p>}
-        <small>Gemini reçoit la règle, ta question et les 6 derniers échanges. La discussion se termine si tu changes de règle ou quittes cet écran.</small>
-      </div>
+        <small>Gemini reçoit la règle, ta question et les 6 derniers échanges. Changer de règle ou quitter cet atelier efface la discussion.</small>
+      </div>}
       {Object.entries(rules).map(([level, titles]) => (
         <details key={level} className="chunk-entry" open={level === "A1"}>
           <summary>{level} · {titles.length} règles</summary>

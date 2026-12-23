@@ -48,7 +48,7 @@ async function run() {
         }
         if(fields.join()==="reply"){
           chats.push({...JSON.parse(request.contents[0].parts[0].text),prompt:request.systemInstruction.parts[0].text});
-          const text=JSON.stringify({reply:"Exemple "+chats.length});
+          const text=JSON.stringify({reply:chats.length===2?"**الشرح**\n\nExemple : Je vais sortir.\nسأخرج.":"Exemple "+chats.length});
           return Response.json({candidates:[{content:{parts:[{text}]}}]});
         }
         if(fields.join()==="transcript" || fields.includes("rewriteAr") || fields.includes("unchanged")){
@@ -476,10 +476,15 @@ async function run() {
     assert.equal(chats[0].lesson.title,"Le futur proche");
     assert.match(chats[0].prompt,/français simple/);
     await clickReview("العربية الفصحى");
-    await clickReview("Donne un autre exemple");
+    await clickReview("Un exemple");
     assert.equal(chats[1].history[0].reply,"Exemple 1");
     assert.match(chats[1].prompt,/arabe standard moderne/);
     assert.equal(document.querySelectorAll(".grammar [dir=rtl][lang=ar]").length,1);
+    assert.equal(document.querySelectorAll(".rule-log article").length,2);
+    assert.equal(document.querySelector(".rule-log article:last-child .rule-question").textContent,"Donne un autre exemple");
+    assert.equal(document.querySelector(".rule-example").textContent,"Je vais sortir.");
+    assert.equal(document.querySelectorAll(".rule-reply[lang=ar] p").length,3);
+    assert.doesNotMatch(document.querySelector(".rule-log").textContent,/\*\*/);
     await clickReview("Nouvelle discussion");
     const box=document.querySelector(".grammar textarea");
     Object.getOwnPropertyDescriptor(Object.getPrototypeOf(box),"value").set.call(box,"Quand employer dont ?");
@@ -488,6 +493,11 @@ async function run() {
     assert.equal(chats[2].lesson.title,"Quand employer dont ?");
     assert.deepEqual(chats[2].history,[]);
     assert.match(document.querySelector(".grammar").textContent,/Le futur proche/);
+    document.querySelector(".rule-chat [aria-label='Retour aux règles']").click();
+    await clickReview("Reprendre la discussion");
+    assert.equal(document.querySelector(".rule-question").textContent,"Quand employer dont ?");
+    document.querySelector(".rule-chat [aria-label='Retour aux règles']").click();
+    await find("Reprendre la discussion");
     await clickReview("Écoute & shadowing");
     await find("Écouter 3 fois");
     assert.equal((await find("Continuer")).disabled,true);

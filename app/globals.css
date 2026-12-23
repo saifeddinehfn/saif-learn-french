@@ -785,3 +785,51 @@ dialog .toast.audio-resume {left:50%; bottom:18px}
   .oral-work .button {padding:10px 12px}
   .app-body:has(.oral-work) .topbar {margin-bottom:10px}
 }
+
+/* Grammar conversation */
+html:has(.rule-chat[open]) {overflow:hidden}
+.rule-chat[open] {
+  display:grid;grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);
+  width:min(720px,95vw);height:min(860px,92dvh);max-width:none;max-height:none;
+  padding:0;border:0;border-radius:24px;overflow:hidden;color:var(--navy);background:white;
+}
+.rule-chat::backdrop {background:#12234666}
+.rule-chat header,.rule-chat footer {padding:12px 22px;border-bottom:1px solid var(--line)}
+.rule-chat footer {border:none;border-top:1px solid var(--line)}
+.rule-bar,.rule-author,.rule-compose,.rule-suggestions {display:flex;align-items:center;gap:10px}
+.rule-bar {margin-bottom:10px}
+.rule-bar strong {flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+.rule-bar .rule-new,.rule-compose .rule-send {width:46px;height:46px;min-height:46px;padding:0;flex:none;gap:0}
+.rule-new span,.rule-send span {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.rule-lang {display:flex;padding:4px;background:var(--canvas);border-radius:14px;width:100%;max-width:360px}
+.rule-chat .rule-lang {margin:auto}
+.rule-lang button {flex:1;min-height:38px;background:transparent;color:var(--muted);font-size:14px;font-weight:700;border:none;border-radius:11px}
+.rule-lang button[aria-pressed=true] {color:var(--blue-dark);background:white;box-shadow:0 1px 5px #18336822}
+.rule-log {position:relative;overflow-y:auto;overscroll-behavior:contain;padding:20px 28px;overflow-wrap:anywhere;scrollbar-gutter:stable}
+.rule-intro {display:grid;gap:16px;place-items:center;text-align:center;min-height:100%;align-content:center}
+.rule-intro svg {color:var(--blue);width:36px;height:36px}
+.rule-log article+article {margin-top:32px}
+.rule-question {width:fit-content;max-width:88%;margin-left:auto;background:var(--blue-soft);border-radius:18px 18px 4px 18px;padding:12px 16px;white-space:pre-wrap}
+.rule-author {font-size:14px;font-weight:800;color:var(--blue);margin:20px 0 10px;gap:6px}
+.rule-author svg {width:18px}
+.rule-reply {display:grid;gap:14px;font-size:17px;line-height:1.75;grid-template-columns:minmax(0,1fr)}
+.rule-reply[lang=ar],.rule-question:dir(rtl) {font-family:var(--font-arabic);font-size:19px;line-height:1.95}
+.rule-reply .rule-example {font:600 16px/1.7 var(--font-latin),sans-serif;background:var(--canvas);color:var(--blue-dark);border-left:3px solid var(--blue);border-radius:4px 12px 12px 4px;padding:12px 14px}
+.rule-suggestions {overflow-x:auto;margin-bottom:10px;gap:7px;scrollbar-width:thin}
+.rule-suggestions button {white-space:nowrap;font-size:13px;font-weight:600;padding:9px 12px;border:1px solid var(--line);border-radius:24px;background:white;color:var(--blue-dark)}
+.rule-compose {flex-wrap:wrap;gap:8px}
+.rule-compose textarea {flex:1;min-width:120px;min-height:48px;max-height:110px;field-sizing:content;resize:none}
+.rule-compose .rule-start {flex:1 0 100%}
+@media(max-width:760px){
+  .rule-chat[open] {position:fixed;inset:var(--chat-top,0px) 0 auto;margin:0;width:100%;height:var(--chat-height,100dvh);border-radius:0}
+  .rule-chat header {padding:calc(6px + env(safe-area-inset-top)) 14px 8px}
+  .rule-chat footer {padding:10px 14px calc(12px + env(safe-area-inset-bottom))}
+  .rule-log {padding:16px 18px;scrollbar-gutter:auto}
+  .rule-bar {margin-bottom:5px}
+  .rule-chat footer:has(textarea:focus) .rule-suggestions {display:none}
+  .grammar.panel {padding:16px}
+}
+.rule-reply p {margin:0}
+.rule-suggestions button {flex:1;padding-inline:7px}
+.rule-compose .rule-send svg {transform:rotate(-90deg)}
+@media(max-width:360px){.rule-suggestions button {font-size:12px;padding-inline:4px}}
