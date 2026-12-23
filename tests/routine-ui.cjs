@@ -42,6 +42,10 @@ async function run() {
       if (path.endsWith(":generateContent")) {
         const request = JSON.parse(options.body);
         const fields=request.generationConfig.responseSchema.required;
+        if(fields.includes("direction")&&fields.includes("passage")){
+          const text=JSON.stringify({title:"Mes projets",passage:"Je vais au marché. Ensuite je prépare le repas.",direction:"Enthousiaste",translationAr:"سأذهب إلى السوق ثم أعد الطعام."});
+          return Response.json({candidates:[{content:{parts:[{text}]}}]});
+        }
         if(fields.join()==="reply"){
           chats.push({...JSON.parse(request.contents[0].parts[0].text),prompt:request.systemInstruction.parts[0].text});
           const text=JSON.stringify({reply:"Exemple "+chats.length});
@@ -325,7 +329,7 @@ async function run() {
     assert.equal(oral.querySelector(".chunk-example"), null);
     for (const nav of document.querySelectorAll("nav")) {
       assert.deepEqual([...nav.querySelectorAll("button")].map(b => b.textContent),
-        ["Écoute", "Shadowing", "Mes chunks", "Règles", "Écriture", "Lecture", "Parler", "Sens"]);
+        ["Écoute & shadowing", "Mes chunks", "Règles", "Écriture", "Lecture", "Parler", "Sens"]);
     }
     await clickReview("Sens");
     const enterSense = async (selector, value) => {
@@ -456,12 +460,6 @@ async function run() {
     } finally { Date.now=now; }
     assert.match(document.querySelector(".speaking").textContent,/Séance terminée/);
     assert.equal(document.querySelectorAll(".speaking audio").length,3);
-    delete document.hidden;
-    delete navigator.mediaDevices;
-    delete window.MediaRecorder;
-    delete globalThis.MediaRecorder;
-    delete globalThis.FileReader;
-    delete window.OfflineAudioContext;
     await clickReview("Lecture");
     await find("Ouvrir un PDF");
     assert.equal(document.querySelector(".reading-timer [role=timer]").textContent,"10:00");
@@ -490,23 +488,16 @@ async function run() {
     assert.equal(chats[2].lesson.title,"Quand employer dont ?");
     assert.deepEqual(chats[2].history,[]);
     assert.match(document.querySelector(".grammar").textContent,/Le futur proche/);
-    await clickReview("Écoute");
-    await find("Parcours guidé");
-    assert.match(document.querySelector(".guided-oral").textContent,/Comprendre sans lire/);
-    await clickReview("Écouter");
-    await clickReview("Suite · Repérer un détail");
-    await clickReview("Écouter");
-    await clickReview("Suite · Vérifier avec le texte");
-    assert.ok(document.querySelector(".guided-text button"));
-    await clickReview("Écouter");
-    await clickReview("Suite · Retrouver les mots");
-    assert.equal(document.querySelector(".guided-text"),null);
-    await clickReview("Écouter");
-    await clickReview("Suite · Comprendre à nouveau");
-    await clickReview("Écouter");
-    await clickReview("Vérifier ma compréhension");
-    await clickReview("Suite · Raconter trois fois");
-    await find("Essai 3");
+    await clickReview("Écoute & shadowing");
+    await find("Écouter 3 fois");
+    assert.equal((await find("Continuer")).disabled,true);
+    const beforeListen=audioRequests.length;
+    await clickReview("Écouter 3 fois");
+    assert.match(document.querySelector(".guided-oral").textContent,/3 \/ 3 écoutes/);
+    assert.equal(audioRequests.length,beforeListen+1);
+    assert.equal(document.querySelector(".shadow-script"),null);
+    await clickReview("Continuer");
+    assert.ok(document.querySelector(".shadow-script"));
     await clickReview("Mode libre");
     const beforeScene=audioRequests.length;
     await clickReview("Écouter avec Gemini");
@@ -536,8 +527,7 @@ async function run() {
     await clickReview("Essai 2");
     await clickReview("Essai 3");
     await clickReview("Imiter cette scène");
-    await find("Écho ×3 avec pauses");
-    await clickReview("Mode libre");
+    await find("Boucle ×3");
     assert.equal(document.querySelector(".oral-line").textContent,clip);
     assert.equal(document.querySelector('.oral-session option[value="device"]'),null);
     const heard = audioRates;
@@ -558,6 +548,59 @@ async function run() {
     await find("M’enregistrer");
     await clickReview("Continuer · Réponse");
     await find("Passer à Mes chunks");
+    await clickReview("Parcours guidé");
+    assert.ok(document.querySelector(".shadow-script"));
+    const beforeStory=audioRequests.length;
+    const beforeRates=audioRates.length;
+    await clickReview("Créer un extrait Gemini");
+    await find("Réécouter");
+    assert.equal(audioRequests.length,beforeStory+1);
+    assert.deepEqual(audioRates.slice(beforeRates),[1,1,1]);
+    assert.doesNotMatch(document.querySelector(".guided-oral").textContent,/marché/);
+    await clickReview("Continuer");
+    assert.match(document.querySelector(".shadow-script").textContent,/marché/);
+    assert.match(document.querySelector(".guided-oral").textContent,/السوق/);
+    await clickReview("Continuer");
+    assert.equal(document.querySelector(".oral-line").textContent,"Je vais au marché.");
+    await clickReview("Écouter la phrase");
+    await clickReview("Phrase suivante");
+    await clickReview("Règles");
+    await clickReview("Écoute & shadowing");
+    assert.match(document.querySelector(".oral-line").textContent,/Ensuite/);
+    await clickReview("Écouter la phrase");
+    await clickReview("Continuer");
+    await clickReview("Écouter à 0,75×");
+    assert.equal(audioRates.at(-1),.75);
+    await clickReview("Continuer");
+    await clickReview("Écouter");
+    assert.equal(audioRates.at(-1),.75);
+    await clickReview("Continuer");
+    assert.equal(document.querySelector(".shadow-script"),null);
+    await clickReview("Écouter");
+    assert.equal(audioRates.at(-1),1);
+    assert.equal(audioRequests.length,beforeStory+3);
+    await clickReview("Continuer");
+    await find("M’enregistrer");
+    await clickReview("M’enregistrer");
+    assert.ok((await find("Raconter sans modèle")).disabled);
+    await clickReview("Écouter le modèle");
+    await clickReview("Arrêter · 0:00");
+    await find("Modèle puis essai 1");
+    assert.ok(document.querySelector(".guided-oral audio"));
+    const retell=await find("Raconter sans modèle");
+    for(let i=0;i<60&&retell.disabled;i++)await new Promise(r=>setTimeout(r,20));
+    assert.equal(retell.disabled,false);
+    await clickReview("Raconter sans modèle");
+    delete document.hidden;
+    delete navigator.mediaDevices;
+    delete window.MediaRecorder;
+    delete globalThis.MediaRecorder;
+    delete globalThis.FileReader;
+    delete window.OfflineAudioContext;
+    assert.doesNotMatch(document.querySelector(".guided-oral").textContent,/marché/);
+    await find("Passer à Mes chunks");
+    await clickReview("Recommencer le parcours");
+    await find("Écouter 3 fois");
     const text="Je vais au parc. Ça me fait du bien !";
     let opened;
     const renderCorrection=cards=>root.render(createElement(CorrectedText,{text,cards,openChunk:value=>{opened=value;}}));

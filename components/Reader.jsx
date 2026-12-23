@@ -45,8 +45,7 @@ function ReadingPractice({text,practice}){
       </div>}
       <p className="oral-line">{part}</p>
       <div className="row wrap">
-        <Button onClick={()=>practice(part,"input")}>Écouter ce passage</Button>
-        <Button tone="secondary" onClick={()=>practice(part,"shadow")}>Imiter ce passage</Button>
+        <Button onClick={()=>practice(part,"oral")}>Écouter et imiter ce passage</Button>
       </div>
       <small>La lecture audio envoie le texte sélectionné à Gemini.</small>
     </div>

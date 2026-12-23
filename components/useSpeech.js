@@ -46,7 +46,7 @@ export default function useSpeech(apiKey = "") {
     return cancel;
   }, [apiKey, stop, cancel, recordings]);
 
-  const speak = useCallback(async (text, { id = text, rate = 1, repeat = 1, onEnd, turns, direction = "" } = {}) => {
+  const speak = useCallback(async (text, { id = text, rate = 1, repeat = 1, onEnd, onPass, onDuration, turns, direction = "" } = {}) => {
     stop();
     if (!text?.trim()) return;
     const job = {};
@@ -66,6 +66,7 @@ export default function useSpeech(apiKey = "") {
         narrate(apiKey, text.trim(), { turns, conversational: true, direction }), current);
       if (!current()) return;
       setStorageWarning(!saved);
+      let passes = 0;
       let remaining = Math.max(1, Math.min(3, repeat));
       const invalid = () => {
         if (!current()) return;
@@ -87,6 +88,7 @@ export default function useSpeech(apiKey = "") {
         audio.play().catch(err => err.name === "NotSupportedError" ? invalid() : prompt());
       }
       audio.onplaying = () => {
+        if (current() && Number.isFinite(audio.duration)) onDuration?.(Math.round(audio.duration));
         if (!current()) return;
         clearTimeout(job.timer);
         setResume(null);
@@ -96,6 +98,7 @@ export default function useSpeech(apiKey = "") {
       audio.onerror = invalid;
       audio.onended = () => {
         if (!current()) return;
+        onPass?.(++passes);
         if (--remaining > 0) {
           audio.currentTime = 0;
           play();

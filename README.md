@@ -1,6 +1,6 @@
 # Saif Learn French
 
-Quatre ateliers composent la routine de 40 minutes. Écoute compréhensible, Shadowing, Mes chunks et Règles de français ont chacun un minuteur réglable de 1 à 240 minutes.
+Trois ateliers composent la routine de 40 minutes. Écoute & shadowing, Mes chunks et Règles de français ont chacun un minuteur réglable de 1 à 240 minutes.
 
 ## Audio Gemini
 
@@ -10,7 +10,9 @@ Arrêter la lecture laisse une génération déjà envoyée se terminer et se sa
 
 ## Écoute et shadowing
 
-Choisir une des 18 scènes, la réplique du jour, une carte du niveau ou un texte personnel. Les scènes proposent une question générale et une question de détail. Enchaîner avec la dictée, le récit libre et l’imitation sur le même extrait. Le niveau, la date et la source déterminent la position de reprise dans le journal.
+La séance dure 25 minutes par défaut. « Créer un extrait Gemini » prépare un récit de 30 à 60 secondes environ et lance trois écoutes sans texte. Sous « Thème, voix et autres extraits », choisir le niveau, le sujet et une voix pour les prochains récits. Un nouveau récit remplace celui du jour pour ce niveau. On peut aussi travailler avec les scènes, les cartes ou un texte personnel.
+
+Lire le texte et son sens en arabe, répéter chaque phrase, ralentir si nécessaire à 0,75×, puis suivre la voix avec un léger décalage. Reprendre à vitesse normale sans lire, comparer les prises et raconter librement. Le journal conserve l’étape, les écoutes terminées et la phrase par jour, niveau et source, sauf pour les passages PDF temporaires.
 
 Seul Gemini produit les voix françaises. Si le navigateur suspend la lecture, toucher « Lire l’audio Gemini » pour reprendre le même enregistrement sans nouvelle génération. Chaque dialogue utilise Kore et Puck, y compris pour les extraits isolés. Pour les textes personnels, utiliser des noms suivis de deux-points ou choisir Dialogue avec une réplique par ligne. Les audios sont mis en cache sur l’appareil lorsque le navigateur le permet. La voix Gemini et la création de dialogues consomment le quota de la clé personnelle. Pour comparer sa voix au modèle, utiliser des écouteurs, lancer le micro et le modèle puis arrêter le micro. Télécharger la prise avant de changer de passage pour la conserver. La comparaison est une autoévaluation.
 
@@ -84,8 +86,7 @@ Parler sépare la transcription audio, la reformulation globale et le bilan péd
 Après la correction, toucher une phrase de la version reformulée ou sélectionner un passage, puis choisir Ajouter à Mes chunks. La carte reste un brouillon jusqu’à son enregistrement. Une expression déjà présente ouvre sa fiche existante.
 
 Le parcours guidé est proposé à l’ouverture. Le mode libre permet de choisir une activité isolée.
-- Écoute suit six étapes. Anticiper et écouter sans lire, repérer un détail, sélectionner un passage dans le texte pendant l’écoute, faire sa dictée, réécouter sans texte et vérifier son résumé, puis raconter en 60/45/30 secondes ou 4/3/2 minutes.
-- Shadowing commence par trois écoutes entrecoupées de silences. Imiter avec le texte puis sans lire, travailler l’intonation, comparer deux prises avec le modèle sur un critère choisi et répondre librement.
+- Le mode libre conserve les six étapes d’écoute. Anticiper et écouter sans lire, repérer un détail, sélectionner un passage dans le texte pendant l’écoute, faire sa dictée, réécouter sans texte et vérifier son résumé, puis raconter en 60/45/30 secondes ou 4/3/2 minutes.
 - Dans Lecture, choisir Travailler la page à l’oral ou partir d’un surlignage. Le texte à lire est envoyé à Gemini pour la génération audio.
 
 Les durées et la progression sont des choix pédagogiques. Travaux utilisés pour concevoir les exercices

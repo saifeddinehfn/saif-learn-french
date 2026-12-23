@@ -182,8 +182,7 @@ export function CardEditor({ card, cards = [], set, onSave, onClose, apiKey, spe
           </div>}
           {reading.image&&<img className="reading-crop" alt="Zone sélectionnée" src={reading.image}/>}
           {reading.practice&&front.trim()&&<div className="row wrap">
-            <Button tone="secondary" disabled={busy||phonetics||front!==card.front} onClick={()=>reading.practice(front,"input")}>Écoute de l’extrait</Button>
-            <Button tone="ghost" disabled={busy||phonetics||front!==card.front} onClick={()=>reading.practice(front,"shadow")}>Imiter l’extrait</Button>
+            <Button tone="secondary" disabled={busy||phonetics||front!==card.front} onClick={()=>reading.practice(front,"oral")}>Écouter et imiter l’extrait</Button>
           </div>}
           {reading.message&&<p role="alert">{reading.message}</p>}
           {!apiKey&&<Button tone="secondary" icon="settings" onClick={reading.configure}>Configurer Gemini</Button>}

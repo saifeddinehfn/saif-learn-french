@@ -130,7 +130,7 @@ function Session({
   sourceId,
 }) {
   const turns = useMemo(
-    () => conversation(scene.text, scene.mode),
+    () => conversation(scene.text, scene.mode).map(t=>scene.voice===1?{...t,role:1}:t),
     [scene.text, scene.mode],
   );
   const clips = useMemo(() => voiceClips(turns, level), [turns, level]);
@@ -536,7 +536,7 @@ export function Listening({
   apiKey,
   level,
   date,
-  shadow,
+  changeLevel,
   speech,
   notes,
   note,
@@ -544,7 +544,36 @@ export function Listening({
   help,
   switchTo,
 }) {
-  const [guided,guide]=useState(true);
+  const [guided,guide]=useState(true),[shadow,imitate]=useState(false);
+  const [locked,lock]=useState(false);
+  const [voice,choose]=useState(()=>{try{return Number(localStorage.getItem("oral-voice"))===1?1:0;}catch{return 0;}});
+  const storyKey="story-"+level;
+  const story=notes[storyKey];
+  const [auto,setAuto]=useState(null);
+  const options=useRef(null),generator=useRef(null);
+  function leaveOptions(){
+    speech.stop();setAuto(null);fail("");
+    if(options.current)options.current.open=false;
+  }
+  async function createStory(){
+    if(!apiKey)return settings();
+    wait(true);fail("");speech.stop();
+    const controller=new AbortController();
+    generator.current=controller;
+    try{
+      const data=await generate(apiKey,"shadowStory",{sujet:notes.topic?.trim()||"",niveau:level},null,controller.signal);
+      if(controller.signal.aborted)return;
+      const text=data.passage.trim().replace(/\s+/g," ");
+      if(!text||text.length>2200)throw Error("Le passage est inutilisable. Réessaie.");
+      const token=String(Date.now());
+      leaveOptions();clearPassage();guide(true);imitate(false);
+      note(storyKey,{text,title:data.title,direction:data.direction,translationAr:data.translationAr,voice,token});
+      note("shadowPlan-"+level+"-story",null);
+      note(sourceKey,"story");
+      setAuto(token);
+    }catch(e){if(!controller.signal.aborted)fail(e.message);}
+    finally{if(!controller.signal.aborted)wait(false);}
+  }
   const rows = scenes[level] || scenes.A2;
   const day = Math.floor(Date.parse(date) / 86400000);
   const sourceKey = "oralSource" + level;
@@ -556,7 +585,7 @@ export function Listening({
   useEffect(() => {
     valid.current = true;
     return () => {
-      valid.current = false;
+      valid.current = false;generator.current?.abort();
     };
   }, []);
   const personal = useMemo(
@@ -592,6 +621,7 @@ export function Listening({
       text: notes.excerpt.trim(),
       task: "Résume ce passage et donne ton avis en deux phrases.",
     });
+  if(story?.text)sources.push({...story,id:"story",mode:"solo",task:"Raconte la scène avec tes mots."});
   if(passage)sources.push({id:"pdf",title:"Lecture · Mon passage",mode:"solo",text:passage,task:"Résume ce passage puis relie-le à une expérience personnelle."});
   const scene = passage ? sources.at(-1) :
     sources.find((s) => s.id === notes[sourceKey]) ||
@@ -605,8 +635,7 @@ export function Listening({
       fail("Pour deux voix, mets chaque réplique sur une ligne distincte.");
       return;
     }
-    fail("");
-    speech.stop();
+    leaveOptions();
     clearPassage();
     if(value.trim()!==notes.excerpt?.trim()){note("gist","");note("detail","");}
     write(value);
@@ -632,105 +661,60 @@ export function Listening({
       if (valid.current) wait(false);
     }
   }
-  return (
-    <div className="routine-stack oral-work">
-      <label>
-        Situation · {level}
-        <select
-          disabled={busy}
-          value={scene.id}
-          onChange={(e) => {
-            speech.stop();
-            clearPassage();
-            note(sourceKey, e.target.value);
-          }}
-        >
-          {sources.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.title}
-            </option>
-          ))}
-        </select>
-      </label>
-      {!apiKey && (
-        <Button tone="secondary" onClick={settings}>
-          Configurer les voix Gemini
-        </Button>
-      )}
-      {passage&&<small>Passage de Lecture · Choisis une autre situation pour le quitter.</small>}
-      <div role="group" aria-label="Mode de travail" className="row wrap">
-        {[true,false].map(value=><Button key={String(value)} tone={guided===value?"secondary":"ghost"} aria-pressed={guided===value}
-          onClick={()=>{if(value!==guided){speech.stop();guide(value);}}}>{value?"Parcours guidé":"Mode libre"}</Button>)}
+  const name=scene.id==="story"?(scene.voice?"Lucas":"Camille"):scene.mode==="solo"?"Camille":"Scène";
+  const chooseScene=id=>{leaveOptions();clearPassage();note(sourceKey,id);imitate(false);};
+  return <div className="oral-work stack-sm">
+    <div className="shadow-source stack-sm">
+      <div className="routine-heading wrap"><strong dir="auto">{scene.id.startsWith("card")?"Ma carte":scene.title}</strong>
+        <span>{level} · {name}</span>
       </div>
-      {guided?<GuidedOral key={scene.id+scene.text+scene.mode} {...{scene,level,shadow,apiKey,speech,help,switchTo,notes,note,Check,Dictation,Retell}}/>:<Session
-        key={scene.id + scene.text + scene.mode}
-        {...{
-          scene: { mode: "dialogue", ...scene },
-          level,
-          speech,
-          apiKey,
-          help,
-          shadow,
-          notes,
-          note,
-          switchTo,
-        }}
-        sourceId={scene.id}
-      />}
-      <details className="chunk-entry">
-        <summary>Mon texte ou une scène Gemini</summary>
-        <div className="chunk-detail">
-          <label>
-            Mon extrait
-            <textarea
-              disabled={busy}
-              value={draft}
-              maxLength={10000}
-              onChange={(e) => write(e.target.value)}
-            />
-          </label>
-          <label>
-            Type du texte
-            <select value={mode} onChange={(e) => setMode(e.target.value)}>
-              <option value="auto">Détection automatique</option>
-              <option value="dialogue">Dialogue · deux voix</option>
-              <option value="solo">Narration · une voix</option>
-            </select>
-          </label>
-          <small>
-            Dialogue : une réplique par ligne. Pour la détection automatique,
-            commence chaque ligne par un tiret ou par le prénom suivi de
-            deux-points.
-          </small>
-          <Button
-            disabled={busy || !draft.trim()}
-            onClick={() => useText(draft)}
-          >
-            Utiliser cet extrait
-          </Button>
-          <label>
-            Sujet ou situation
-            <textarea
-              value={notes.topic || ""}
-              maxLength={1500}
-              onChange={(e) => note("topic", e.target.value)}
-            />
-          </label>
-          <Button
-            tone="secondary"
-            disabled={busy || !notes.topic?.trim() || !apiKey}
-            onClick={create}
-          >
-            {busy ? "Création…" : "Créer un dialogue avec Gemini"}
-          </Button>
-          {!apiKey && (
-            <small>
-              Configure ta clé Gemini pour créer un dialogue personnalisé.
-            </small>
-          )}
-          {error && <p role="alert">{error}</p>}
-        </div>
+      {scene.id!=="story"&&!passage&&<Button tone="secondary" icon="spark" disabled={busy||locked} onClick={createStory}>
+        {busy?"Création…":"Créer un extrait Gemini"}</Button>}
+      <details ref={options}>
+        <summary>Thème, voix et autres extraits</summary>
+        <fieldset className="stack-sm" disabled={busy||locked}>
+          <label>Niveau de travail<select value={level} onChange={e=>changeLevel(e.target.value)}>
+            {["A1","A2","B1","B2","C1","C2"].map(l=><option key={l}>{l}</option>)}
+          </select></label>
+          <label>Thème facultatif<input placeholder="Ex. Mes projets pour demain" maxLength={1500}
+            value={notes.topic||""} onChange={e=>note("topic",e.target.value)}/></label>
+          <label>Voix du prochain extrait<select value={voice} onChange={e=>{
+            choose(Number(e.target.value));try{localStorage.setItem("oral-voice",e.target.value);}catch{}
+          }}><option value="0">Camille · Kore</option><option value="1">Lucas · Puck</option></select></label>
+          <small>Une voix · environ 30 à 60 s. Le nouvel extrait remplace celui du jour à ce niveau.</small>
+          <Button icon="spark" onClick={createStory}>{busy?"Création…":"Générer le texte et la voix"}</Button>
+          <label>Extraits disponibles<select value={scene.id} onChange={e=>chooseScene(e.target.value)}>
+            {sources.map(s=><option key={s.id} value={s.id}>{s.title}</option>)}
+          </select></label>
+          <details><summary>Mon texte ou un dialogue</summary>
+            <div className="stack-sm">
+              <label>Mon extrait<textarea value={draft} maxLength={10000} onChange={e=>write(e.target.value)}/></label>
+              <label>Type du texte<select value={mode} onChange={e=>setMode(e.target.value)}>
+                <option value="auto">Détection automatique</option>
+                <option value="dialogue">Dialogue · deux voix</option>
+                <option value="solo">Narration · une voix</option>
+              </select></label>
+              <small>Pour un dialogue, place chaque réplique sur une ligne.</small>
+              <Button disabled={!draft.trim()} onClick={()=>useText(draft)}>Utiliser cet extrait</Button>
+              <Button tone="secondary" disabled={!notes.topic?.trim()||!apiKey} onClick={create}>Créer un dialogue avec Gemini</Button>
+            </div>
+          </details>
+        </fieldset>
       </details>
     </div>
-  );
+    {!apiKey&&<Button tone="secondary" onClick={settings}>Configurer les voix Gemini</Button>}
+    {error&&<p role="alert">{error}</p>}
+    <div inert={busy||undefined} className="stack-sm">
+      {guided?<GuidedOral key={scene.id+scene.text+scene.mode+(scene.token||"")}
+        {...{scene,level,apiKey,speech,help,switchTo,notes,note,lock}} autoPlay={!!auto&&scene.token===auto}/>:
+        <Session key={scene.id+scene.text+scene.mode+shadow} scene={{mode:"dialogue",...scene}}
+          {...{level,speech,apiKey,help,shadow,notes,note}} sourceId={scene.id}
+          switchTo={id=>{speech.stop();if(id==="shadow")imitate(true);else switchTo(id);}}/>}
+      <div className="row wrap">
+        <Button tone="ghost" disabled={locked} onClick={()=>{leaveOptions();guide(!guided);imitate(false);}}>
+          {guided?"Mode libre":"Parcours guidé"}</Button>
+        {!guided&&<Button tone="ghost" onClick={()=>{speech.stop();imitate(!shadow);}}>{shadow?"Écoute libre":"Imitation libre"}</Button>}
+      </div>
+    </div>
+  </div>;
 }

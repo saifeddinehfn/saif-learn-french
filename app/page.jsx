@@ -44,8 +44,7 @@ import { accountRequest } from "../lib/account.mjs";
 
 
 const nav = [
-  ["input", "headphones", "Écoute"],
-  ["shadow", "mic", "Shadowing"],
+  ["oral", "headphones", "Écoute & shadowing"],
   ["cards", "cards", "Mes chunks"],
   ["grammar", "book", "Règles"],
   ["writing","edit","Écriture"],
@@ -145,7 +144,7 @@ function Workspace({ session, changeAccount }) {
     [tab, setTab] = useState("today"),
     [chunkView, setChunkView] = useState("review"),
     [onlyCurrent, filterSaved] = useState(false),
-    [id, select] = useState(state.clock?.id || "input");
+    [id, select] = useState(state.clock?.id || "oral");
   const [editor, edit] = useState(null),
     [error, warn] = useState(""),
     [notice, notify] = useState("");
@@ -274,7 +273,8 @@ function Workspace({ session, changeAccount }) {
   const levelCards = state.cards.filter(card => (card.level || "A2") === chunkLevel);
   const savedCards = onlyCurrent ? levelCards : state.cards;
   const chunks = id === "chunks";
-  const PracticeOptions = chunks ? "details" : "section";
+  const oral = id === "oral";
+  const PracticeOptions = chunks || oral ? "details" : "section";
   const review = (
     <ChunkReview onUndo={undoRating} speech={speech} cards={state.cards} now={now} onRate={rate} onEdit={edit} />
   );
@@ -417,14 +417,14 @@ function Workspace({ session, changeAccount }) {
           )}
           {tab === "practice" && (
             <>
-              <div className={chunks?"routine-heading chunk-heading":id === "grammar" ? "routine-heading" : "page-header"}>
+              <div className={chunks?"routine-heading chunk-heading":id === "grammar" || oral ? "routine-heading" : "page-header"}>
                 <div>
-                  {!chunks && id !== "grammar" && <div className="eyebrow">SÉANCE DU JOUR</div>}
+                  {!chunks && !oral && id !== "grammar" && <div className="eyebrow">SÉANCE DU JOUR</div>}
                   <h1>{step.title}</h1>
                 </div>
                 {chunks?<Button icon="plus" tone="secondary" className="small" onClick={add}>Ajouter un chunk</Button>:<Pill>{duration(step)} min</Pill>}
               </div>
-              {id !== "grammar" && !chunks && <label>
+              {id !== "grammar" && !chunks && !oral && <label>
                 Technique
                 <select
                   value={id}
@@ -438,8 +438,8 @@ function Workspace({ session, changeAccount }) {
                 </select>
               </label>}
               {id === "grammar" && <Grammar apiKey={apiKey} settings={()=>showSettings(true)} level={chunkLevel} help={state.help} />}
-              <PracticeOptions key={"timer-"+id} className={chunks ? "chunk-timer" : "panel routine-stack"}>
-                {chunks&&<summary>Minuteur · {format(left(step))}{running?" · En cours":""}</summary>}
+              <PracticeOptions key={"timer-"+id} className={chunks || oral ? "chunk-timer" : "panel routine-stack"}>
+                {(chunks||oral)&&<summary>Minuteur · {format(left(step))}{running?" · En cours":""}</summary>}
                 <div className="routine-heading">
                   <strong className="routine-clock" role="timer">
                     {format(left(step))}
@@ -496,7 +496,7 @@ function Workspace({ session, changeAccount }) {
                   </p>
                 )}
               </PracticeOptions>
-              {id !== "grammar" && !(chunks && chunkView==="review") && (
+              {id !== "grammar" && !oral && !(chunks && chunkView==="review") && (
                 <label>
                   Niveau de travail
                   <select
@@ -514,12 +514,13 @@ function Workspace({ session, changeAccount }) {
                 </label>
               )}
               {id !== "grammar" && <section className="panel routine-stack" key={id}>
-                {["input", "shadow"].includes(id) && (
+                {id === "oral" && (
                   <>
                     <Listening
                       settings={() => showSettings(true)}
                       apiKey={apiKey}
                       level={state.level || "A2"}
+                      changeLevel={level=>{speech.stop();set(s=>({...s,level}));}}
                       notes={notes}
                       note={note}
                       passage={passage}
@@ -529,7 +530,7 @@ function Workspace({ session, changeAccount }) {
                       cards={state.cards}
                       help={state.help}
                       switchTo={target=>{if(running)set(s=>pause(s,Date.now()));go("practice",target)}}
-                      shadow={id === "shadow"}
+
                       speech={speech}
                     />
                   </>
@@ -591,7 +592,7 @@ function Workspace({ session, changeAccount }) {
                   </>
                 )}
               </section>}
-              <div className="row wrap">
+              {!oral&&<div className="row wrap">
                 <Button
                   tone="secondary"
                   onClick={() => {
@@ -605,7 +606,7 @@ function Workspace({ session, changeAccount }) {
                     ? "Retour à ma routine"
                     : "Technique suivante"}
                 </Button>
-              </div>
+              </div>}
             </>
           )}
           {notice && <p role="status">{notice}</p>}
