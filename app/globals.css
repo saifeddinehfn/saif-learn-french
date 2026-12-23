@@ -636,18 +636,21 @@
 .recall-prompt small,.recall-session small {color:var(--muted)}
 .recall-reuse {border-left:3px solid var(--blue);padding-left:12px;line-height:1.55}
 .recall-reuse p {margin:4px 0}
-.recall-path {display:flex;align-items:center;justify-content:space-between;gap:3px;font-size:12px;font-weight:700;color:var(--muted)}
-.recall-path span {padding:6px 1px;flex:1;text-align:center;border-radius:8px;background:var(--canvas)}
-.recall-path [aria-current] {background:var(--blue);color:white}
-.recall-path [data-past=true] {background:#e1f7ec;color:#145434}
+.recall-counts {display:flex;justify-content:space-between;gap:5px;padding:6px 0;font-size:13px;border-bottom:1px solid var(--line)}
+[data-queue=new] {color:var(--blue-dark)}
+[data-queue=learn] {color:#ae342e}
+[data-queue=review] {color:#14714c}
+.recall-keys {text-align:center;font-size:12px}
+@media(pointer:coarse){.recall-keys {display:none}}
 .review-face .chunk-audio {justify-content:center;gap:6px}
 .review-face .chunk-audio .button {padding:8px 10px;min-height:44px;font-size:14px}
 .recall-prompt,.recall-answer { display:grid; justify-items:center; text-align:center; gap:16px; padding:20px 0; align-content:center; min-height:126px; }
 .recall-prompt h3 {font-size:clamp(1.35rem,4vw,2rem); line-height:1.45;}
 .recall-answer {border-top:1px solid var(--line); font-size:1.25rem; min-height:70px; white-space:pre-wrap; }
 .review-face [dir=auto] {font-family:var(--font-latin),var(--font-arabic),sans-serif;}
-.recall-grades {display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
-.recall-grades button {display:grid; justify-items:center; border:1px solid transparent; border-radius:12px; padding:10px 1px; gap:4px; font-size:16px;cursor:pointer;}
+.recall-grades {display:grid;gap:6px;grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:374px){.recall-grades {grid-template-columns:repeat(2,minmax(0,1fr))}.recall-counts{font-size:11px}}
+.recall-grades button {display:grid; justify-items:center; border:1px solid transparent; border-radius:12px; padding:10px 1px; gap:4px; font-size:clamp(13px,3.4vw,16px);cursor:pointer;}
 .recall-grades button:hover,.recall-grades button:focus-visible {border-color:currentColor;}
 .recall-grades small {font-size:13px;color:inherit}
 [data-grade=again]{color:#9c2233;background:#ffecef;}

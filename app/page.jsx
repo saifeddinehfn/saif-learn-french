@@ -261,7 +261,7 @@ function Workspace({ session, changeAccount }) {
   }
   function undoRating({before,at}) {
     set(s=>({...s,cards:s.cards.map(c=>c.id===before.id && c.reviews===before.reviews+1 && c.lastReviewedAt===at
-      ? {...c,...Object.fromEntries(["dueAt","interval","ease","reviews","lapses","lastReviewedAt","lastRating","lastLevel","learningStep","recallDay"].map(k=>[k,before[k]]))}
+      ? {...c,...Object.fromEntries(["dueAt","interval","ease","reviews","lapses","lastReviewedAt","lastRating","lastLevel","learningStep","relearnDays","recallDay"].map(k=>[k,before[k]]))}
       : c)}));
   }
   function save(card) {

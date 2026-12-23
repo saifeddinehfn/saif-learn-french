@@ -29,9 +29,11 @@ Choisis une règle de A1 à C2 ou écris une question libre. Gemini répond en f
 
 ## Réviser mes chunks
 
-Retrouve la phrase française à voix haute avant de révéler la réponse et son audio. Réutilise-la dans une autre situation. Si le sens manque, complète les initiales ou ajoute une traduction. Les cartes dues passent avant les nouvelles, tous niveaux confondus.
+Choisis le sens de révision avec « Sens → français » ou « Français → sens ». Le navigateur garde ce choix. Essaie de répondre avant de vérifier. Sans traduction, complète les initiales ou ajoute un sens.
 
-« Retenu » suit les repères J0, J1, J3, J7, J14 et J30. Les délais successifs de 1, 2, 4, 7 et 16 jours partent de la réponse effective. Après J30, le délai double, dans la limite de 3 650 jours. « À revoir » relance le parcours après un essai dans dix minutes. Annuler restaure la dernière échéance. Les cartes existantes gardent leurs dates jusqu’à leur prochaine évaluation.
+Par défaut, rappelle la phrase à partir du sens. Sur une carte neuve, « À revoir » propose 1 minute, « Difficile » 6 minutes, « Bien » 10 minutes et « Facile » 1 jour. Trois réponses « Facile » de suite donnent des intervalles de 1, 3 puis 6 jours. Le délai affiché sous chaque note part du moment de la réponse et dépend de la facilité de la carte. Après un oubli en révision, réessaie dans 10 minutes. Une réponse « Bien » à cette reprise conserve un tiers de l’ancien intervalle, arrondi en jours entiers avec un minimum de 1 jour. Les échéances existantes restent inchangées jusqu’à la prochaine note.
+
+Les touches 1 à 4 correspondent aux quatre notes. Espace affiche la réponse puis valide « Bien ». « Annuler la dernière note » restaure la carte et son échéance. « Réviser maintenant » permet d’avancer une carte en apprentissage prévue dans les 20 prochaines minutes.
 
 Ce calendrier est un choix pédagogique. Voir [Kim et Webb sur l’espacement](https://doi.org/10.1111/lang.12479) et [Karpicke et Roediger sur le rappel actif](https://pubmed.ncbi.nlm.nih.gov/18276894/).
 

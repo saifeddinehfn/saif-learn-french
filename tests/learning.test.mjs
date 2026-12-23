@@ -136,33 +136,23 @@ test("Again schedules a 10 minute retry instead of an immediate repeat loop", ()
   assert.equal(computeDue([next], NOW + 10 * 60_000).length, 1);
 });
 
-test("successful recalls follow days 0, 1, 3, 7, 14, 30 and continue beyond", () => {
-  let card=baseCard();
-  for(const day of [1,3,7,14,30,62]){
-    const now=card.dueAt;
-    const preview=reviewPreview(card,now).good;
-    card=createCard(JSON.parse(JSON.stringify(scheduleReview(card,"good",now))));
-    assert.equal(card.dueAt,NOW+day*DAY_MS);
-    assert.equal(preview.dueAt,card.dueAt);
-    assert.equal(card.recallDay,Math.min(day,30));
-    assert.equal(computeDue([card],card.dueAt-1).length,0);
-    assert.equal(computeDue([card],card.dueAt).length,1);
-  }
-  assert.throws(()=>scheduleReview(card,"perfect",NOW),/inconnue/);
-});
-
-test("late recall preserves gaps, a miss restarts after a ten minute retry",()=>{
-  const first=scheduleReview(baseCard(),"good",NOW);
-  const late=scheduleReview(first,"good",NOW+6*DAY_MS);
-  assert.equal(late.dueAt,NOW+8*DAY_MS);
-  const miss=scheduleReview(late,"again",late.dueAt);
-  assert.equal(miss.recallDay,0);
-  assert.equal(miss.dueAt,late.dueAt+600000);
-  assert.equal(scheduleReview(miss,"good",miss.dueAt).dueAt,miss.dueAt+DAY_MS);
-  assert.equal(scheduleReview(baseCard({reviews:2,learningStep:2}),"good",NOW).learningStep,undefined);
-  const old=baseCard({interval:45,reviews:10,dueAt:NOW+DAY_MS});
-  assert.equal(computeDue([old],NOW).length,0);
-  assert.equal(scheduleReview(old,"good",old.dueAt).interval,90);
+test("successive Good ratings expand retention intervals and Easy offers a longer interval", () => {
+  const start = scheduleReview(baseCard(), "good", NOW);
+  assert.equal(start.dueAt,NOW+600000);
+  assert.equal(start.learningStep,2);
+  const first = scheduleReview(start, "good", start.dueAt);
+  assert.equal(first.learningStep,undefined);
+  const second = scheduleReview(first, "good", first.dueAt);
+  const third = scheduleReview(second, "good", second.dueAt);
+  assert.equal(first.interval, 1);
+  assert.equal(second.interval, 2);
+  assert.ok(third.interval > second.interval);
+  const hard = scheduleReview(third, "hard", third.dueAt);
+  const good = scheduleReview(third, "good", third.dueAt);
+  const easy = scheduleReview(third, "easy", third.dueAt);
+  assert.ok(hard.interval < good.interval);
+  assert.ok(good.interval < easy.interval);
+  assert.throws(() => scheduleReview(first, "perfect", NOW), /inconnue/);
 });
 
 test("schedule values remain bounded through many failures or many successes", () => {
@@ -176,9 +166,52 @@ test("schedule values remain bounded through many failures or many successes", (
   assert.ok(easy.ease <= 3.5);
   assert.ok(easy.interval <= 3650);
   assert.ok(Number.isFinite(easy.dueAt));
-  assert.deepEqual(Object.values(reviewPreview(baseCard(), NOW)).map(p=>p.label),["10 min","10 min","1 j","4 j"]);
+  assert.deepEqual(Object.values(reviewPreview(baseCard(), NOW)).map(p=>p.label),["1 min","6 min","10 min","1 j"]);
   assert.equal(reviewPreview(baseCard({reviews:3,interval:12}),NOW).again.label,"10 min");
-  assert.equal(reviewPreview(baseCard(), NOW).easy.interval, 4);
+  assert.equal(reviewPreview(baseCard(), NOW).easy.interval, 1);
+});
+
+test("interval previews match saved reviews, even when reviewed late or imported from fixed days",()=>{
+  const card=baseCard({interval:7,reviews:4,dueAt:NOW+DAY_MS});
+  const old={...card,recallDay:14};
+  assert.equal(createCard(old).dueAt,card.dueAt);
+  assert.equal(computeDue([old],NOW).length,0);
+  const late=NOW+6*DAY_MS;
+  for(const [grade,preview] of Object.entries(reviewPreview(old,late))){
+    const next=createCard(JSON.parse(JSON.stringify(scheduleReview(old,grade,late))));
+    assert.equal(next.dueAt,preview.dueAt);
+    assert.equal(next.dueAt,late+Math.round(preview.interval*DAY_MS));
+    assert.equal(next.recallDay,undefined);
+    assert.equal(computeDue([next],next.dueAt-1).length,0);
+    assert.equal(computeDue([next],next.dueAt).length,1);
+  }
+  const miss=scheduleReview(card,"again",late);
+  assert.equal(scheduleReview(miss,"good",miss.dueAt).interval,2);
+  assert.deepEqual(Object.values(reviewPreview(scheduleReview(baseCard(),"good",NOW))).map(p=>p.label),["1 min","10 min","1 j","2 j"]);
+});
+
+test("easy starts at one, three and six days, then adapts to the card",()=>{
+  let card=baseCard();
+  for(const days of [1,3,6]){
+    const now=card.dueAt;
+    card=scheduleReview(card,"easy",now);
+    assert.equal(card.dueAt,now+days*DAY_MS);
+  }
+  const difficult=baseCard({reviews:9,interval:12,ease:1.5});
+  const familiar=baseCard({reviews:9,interval:12,ease:3.2});
+  assert.ok(reviewPreview(difficult).good.interval<reviewPreview(familiar).good.interval);
+});
+
+test("a forgotten mature card retains part of its interval after saving and reopening",()=>{
+  const card=baseCard({reviews:11,interval:30});
+  const retry=createCard(JSON.parse(JSON.stringify(scheduleReview(card,"again",NOW))));
+  assert.equal(retry.relearnDays,10);
+  const hard=scheduleReview(retry,"hard",retry.dueAt);
+  assert.equal(hard.relearnDays,10);
+  const success=scheduleReview(hard,"good",hard.dueAt);
+  assert.equal(success.interval,10);
+  assert.equal(success.relearnDays,undefined);
+  assert.equal(scheduleReview(retry,"again",retry.dueAt).relearnDays,3);
 });
 
 test("legacy imports and v2 backup wrappers validate, preserve progress, and deduplicate", () => {
