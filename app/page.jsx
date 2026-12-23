@@ -143,7 +143,7 @@ function Workspace({ session, changeAccount }) {
   const [state, set] = useState(()=>migrate(session.data)),
     [now, tick] = useState(()=>Date.now()),
     [tab, setTab] = useState("today"),
-    [chunkView, setChunkView] = useState("explore"),
+    [chunkView, setChunkView] = useState("review"),
     [onlyCurrent, filterSaved] = useState(false),
     [id, select] = useState(state.clock?.id || "input");
   const [editor, edit] = useState(null),
@@ -209,6 +209,7 @@ function Workspace({ session, changeAccount }) {
     speech.stop();
     setTab(view);
     if (technique) select(technique);
+    if (technique === "chunks") setChunkView("review");
     notify("");
     window.scrollTo(0, 0);
   }
@@ -249,7 +250,7 @@ function Workspace({ session, changeAccount }) {
   }
   function undoRating({before,at}) {
     set(s=>({...s,cards:s.cards.map(c=>c.id===before.id && c.reviews===before.reviews+1 && c.lastReviewedAt===at
-      ? {...c,...Object.fromEntries(["dueAt","interval","ease","reviews","lapses","lastReviewedAt","lastRating","lastLevel","learningStep"].map(k=>[k,before[k]]))}
+      ? {...c,...Object.fromEntries(["dueAt","interval","ease","reviews","lapses","lastReviewedAt","lastRating","lastLevel","learningStep","recallDay"].map(k=>[k,before[k]]))}
       : c)}));
   }
   function save(card) {
@@ -272,6 +273,8 @@ function Workspace({ session, changeAccount }) {
   const chunkLevel = state.level || "A2";
   const levelCards = state.cards.filter(card => (card.level || "A2") === chunkLevel);
   const savedCards = onlyCurrent ? levelCards : state.cards;
+  const chunks = id === "chunks";
+  const PracticeOptions = chunks ? "details" : "section";
   const review = (
     <ChunkReview onUndo={undoRating} speech={speech} cards={state.cards} now={now} onRate={rate} onEdit={edit} />
   );
@@ -414,14 +417,14 @@ function Workspace({ session, changeAccount }) {
           )}
           {tab === "practice" && (
             <>
-              <div className={id === "grammar" ? "routine-heading" : "page-header"}>
+              <div className={chunks?"routine-heading chunk-heading":id === "grammar" ? "routine-heading" : "page-header"}>
                 <div>
-                  {id !== "grammar" && <div className="eyebrow">SÉANCE DU JOUR</div>}
+                  {!chunks && id !== "grammar" && <div className="eyebrow">SÉANCE DU JOUR</div>}
                   <h1>{step.title}</h1>
                 </div>
-                <Pill>{duration(step)} min</Pill>
+                {chunks?<Button icon="plus" tone="secondary" className="small" onClick={add}>Ajouter un chunk</Button>:<Pill>{duration(step)} min</Pill>}
               </div>
-              {id !== "grammar" && <label>
+              {id !== "grammar" && !chunks && <label>
                 Technique
                 <select
                   value={id}
@@ -435,7 +438,8 @@ function Workspace({ session, changeAccount }) {
                 </select>
               </label>}
               {id === "grammar" && <Grammar apiKey={apiKey} settings={()=>showSettings(true)} level={chunkLevel} help={state.help} />}
-              <section className="panel routine-stack">
+              <PracticeOptions key={"timer-"+id} className={chunks ? "chunk-timer" : "panel routine-stack"}>
+                {chunks&&<summary>Minuteur · {format(left(step))}{running?" · En cours":""}</summary>}
                 <div className="routine-heading">
                   <strong className="routine-clock" role="timer">
                     {format(left(step))}
@@ -491,8 +495,8 @@ function Workspace({ session, changeAccount }) {
                     Démarrer ici suspend ce minuteur.
                   </p>
                 )}
-              </section>
-              {id !== "grammar" && (
+              </PracticeOptions>
+              {id !== "grammar" && !(chunks && chunkView==="review") && (
                 <label>
                   Niveau de travail
                   <select
@@ -532,14 +536,8 @@ function Workspace({ session, changeAccount }) {
                 )}
                 {id === "chunks" && (
                   <>
-                    <div className="page-header">
-                      <h2>Mes chunks</h2>
-                      <Button icon="plus" onClick={add}>
-                        Ajouter un chunk
-                      </Button>
-                    </div>
-                    <div className="row wrap" role="group" aria-label="Atelier des chunks">
-                      {[["explore", "Explorer"], ["review", "Réviser"], ["saved", "Mes cartes"]].map(([view, label]) => (
+                    <div className="chunk-tabs" role="group" aria-label="Atelier des chunks">
+                      {[["review", "Réviser"], ["explore", "Explorer"], ["saved", "Mes cartes"]].map(([view, label]) => (
                         <Button key={view} aria-pressed={chunkView === view}
                           tone={chunkView === view ? "primary" : "secondary"}
                           onClick={() => { speech.stop(); tick(Date.now()); setChunkView(view); }}>{label}</Button>
@@ -547,7 +545,7 @@ function Workspace({ session, changeAccount }) {
                     </div>
                     {speech.error && <p role="alert">{speech.error}</p>}
                     {chunkView === "explore" && <ChunkModels key={chunkLevel} level={chunkLevel} cards={state.cards} set={set} speech={speech} />}
-                    {chunkView === "review" && <section className="panel routine-stack">{review}</section>}
+                    {chunkView === "review" && <section className="routine-stack recall-session">{review}</section>}
                     {chunkView === "saved" && <>
                       <ChunkImport cards={state.cards} level={state.level || "A2"} onImport={incoming => {
                         set(s => {

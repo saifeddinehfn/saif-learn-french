@@ -25,6 +25,14 @@ Repères pédagogiques et fonctionnels
 
 Choisis une règle de A1 à C2 ou écris une question libre. Gemini répond en français ou en arabe standard avec des exemples en français. Tu peux changer de langue, demander un autre exemple ou tester ta compréhension. La règle et les six derniers échanges accompagnent chaque question. La discussion reste en mémoire jusqu’au changement de règle ou à la fermeture de l’atelier. Le classement propose un ordre de travail pour la conversation. L’historique des anciennes leçons reste intact.
 
+## Réviser mes chunks
+
+Retrouve la phrase française à voix haute avant de révéler la réponse et son audio. Réutilise-la dans une autre situation. Si le sens manque, complète les initiales ou ajoute une traduction. Les cartes dues passent avant les nouvelles, tous niveaux confondus.
+
+« Retenu » suit les repères J0, J1, J3, J7, J14 et J30. Les délais successifs de 1, 2, 4, 7 et 16 jours partent de la réponse effective. Après J30, le délai double, dans la limite de 3 650 jours. « À revoir » relance le parcours après un essai dans dix minutes. Annuler restaure la dernière échéance. Les cartes existantes gardent leurs dates jusqu’à leur prochaine évaluation.
+
+Ce calendrier est un choix pédagogique. Voir [Kim et Webb sur l’espacement](https://doi.org/10.1111/lang.12479) et [Karpicke et Roediger sur le rappel actif](https://pubmed.ncbi.nlm.nih.gov/18276894/).
+
 ## Mon chunk à tous les temps
 
 Dans l’éditeur de carte, ouvre « Mon chunk à tous les temps ». Choisis un parcours pour consulter les usages. Une seule demande à Gemini prépare 20 exemples oraux avec leur sens et une explication en arabe. Pour les expressions figées, le temps peut apparaître dans la phrase qui introduit la réplique. Les niveaux indiquent une progression pédagogique.
