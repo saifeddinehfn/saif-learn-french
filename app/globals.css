@@ -12,7 +12,7 @@
 @layer base {
   :root { --blue:#2458dd; --blue-dark:#123a98; --blue-soft:#edf3ff; --navy:#182945; --red:#d63d4c; --red-soft:#fff0f1; --line:#e3e8f2; --muted:#616e83; --canvas:#f7f9fd; --radius:24px; --shadow:0 9px 30px #172c6007; color-scheme:light; }
   html { scroll-behavior:smooth; scroll-padding-top:100px; }
-  body { font-family:var(--font-latin),-apple-system,BlinkMacSystemFont,Arial,sans-serif; color:var(--navy); background:var(--canvas); font-size:16px; line-height:1.65; -webkit-font-smoothing:antialiased; }
+  body { font-family:var(--font-latin),var(--font-arabic),-apple-system,BlinkMacSystemFont,Arial,sans-serif; color:var(--navy); background:var(--canvas); font-size:16px; line-height:1.65; -webkit-font-smoothing:antialiased; }
   button { color:inherit; touch-action:manipulation; }
   button:disabled { opacity:.55; }
   h1,h2,h3,h4 { line-height:1.25; letter-spacing:-.035em; font-weight:800; text-wrap:balance; }
@@ -29,7 +29,12 @@
   select { appearance:none; padding-right:42px; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23182945' stroke-width='2'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E"); background-position:right 12px center; background-repeat:no-repeat; }
   label { display:grid; gap:7px; font-size:15px; font-weight:650; }
   ::placeholder { color:#778298; opacity:1; }
-  .arabic,[lang=ar] { font-family:var(--font-arabic),Tahoma,sans-serif; font-weight:400; letter-spacing:0; line-height:1.85; }
+  .arabic,[lang=ar],[dir=rtl],[dir=auto]:dir(rtl) {
+    font-family:var(--font-latin),var(--font-arabic),Tahoma,sans-serif;
+    font-weight:600;
+    letter-spacing:normal;
+    line-height:1.85;
+  }
   .arabic { display:block; text-align:right; }
   .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
   .skip-link { position:fixed; top:8px; left:16px; transform:translateY(-200%); z-index:100; background:#fff; padding:12px; border:2px solid var(--blue); }
@@ -816,7 +821,7 @@ html:has(.rule-chat[open]) {overflow:hidden}
 .rule-author {font-size:14px;font-weight:800;color:var(--blue);margin:20px 0 10px;gap:6px}
 .rule-author svg {width:18px}
 .rule-reply {display:grid;gap:14px;font-size:17px;line-height:1.75;grid-template-columns:minmax(0,1fr)}
-.rule-reply[lang=ar],.rule-question:dir(rtl) {font-family:var(--font-arabic);font-size:19px;line-height:1.95}
+.rule-reply[lang=ar],.rule-question:dir(rtl) {font-size:19px;line-height:1.95}
 .rule-reply .rule-example {font:600 16px/1.7 var(--font-latin),sans-serif;background:var(--canvas);color:var(--blue-dark);border-left:3px solid var(--blue);border-radius:4px 12px 12px 4px;padding:12px 14px}
 .rule-suggestions {overflow-x:auto;margin-bottom:10px;gap:7px;scrollbar-width:thin}
 .rule-suggestions button {white-space:nowrap;font-size:13px;font-weight:600;padding:9px 12px;border:1px solid var(--line);border-radius:24px;background:white;color:var(--blue-dark)}
@@ -875,3 +880,16 @@ html:has(.rule-chat[open]) {overflow:hidden}
   .app-body:has(.reading-toolbar) .topbar {position:static}
   .reading-toolbar {top:calc(6px + env(safe-area-inset-top))}
 }
+
+/* Arabic prose, controls and review prompts */
+.arabic, .chunk-details-list[lang=ar], .reading-answer [lang=ar],
+.grammar p[lang=ar], .recall-reuse [dir=auto]:dir(rtl) {
+  font-size:clamp(17px,1.1rem,19px);
+  line-height:1.9;
+}
+.review-face :is(h3,strong)[dir=auto]:dir(rtl) {font-weight:700;line-height:1.7;letter-spacing:normal}
+.chunk-details-list dd:dir(rtl),.spoken-forms [dir=rtl] {line-height:1.85}
+small[lang=ar],.spoken-forms small[dir=rtl] {font-size:16px}
+.topbar .arabic-toggle,.rule-lang button[lang=ar] {font-size:16px;font-weight:600}
+:is(input,textarea):dir(rtl) {font-size:17px;font-weight:600;line-height:1.75}
+.rule-reply .rule-example {letter-spacing:normal}

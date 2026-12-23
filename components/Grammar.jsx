@@ -198,7 +198,7 @@ export default function Grammar({apiKey, settings, level, help,cards,openChunk})
   }
 
   const lang=<div className="rule-lang" role="group" aria-label="Langue de réponse">
-    {[false,true].map(value=><button type="button" key={String(value)} aria-pressed={ar===value}
+    {[false,true].map(value=><button type="button" key={String(value)} lang={value?"ar":"fr"} aria-pressed={ar===value}
       disabled={!!pending} onClick={()=>setAr(value)}>{value?"العربية الفصحى":"Français"}</button>)}
   </div>;
   const explain=topic&&!history.length&&!input.trim();
@@ -234,7 +234,7 @@ export default function Grammar({apiKey, settings, level, help,cards,openChunk})
           {!pending&&!history.length&&!error&&<div className="rule-intro">
             <Icon name="spark"/>
             <h2 dir="auto">{topic?.title}</h2>
-            <p>{ar?"اطلب شرح القاعدة أو اكتب سؤالًا محددًا.":"Demande une explication ou pose une question précise."}</p>
+            <p lang={ar?"ar":"fr"} dir={ar?"rtl":"ltr"}>{ar?"اطلب شرح القاعدة أو اكتب سؤالًا محددًا.":"Demande une explication ou pose une question précise."}</p>
           </div>}
           {history.map(({question,reply,ar},i)=><article key={i}>
             <p className="rule-question" dir="auto">{question}</p>
@@ -258,7 +258,7 @@ export default function Grammar({apiKey, settings, level, help,cards,openChunk})
           <Button icon="chat" onClick={()=>show(true)}>Reprendre la discussion</Button>
           <Button tone="ghost" disabled={!!pending} onClick={()=>choose(null)}>Nouvelle discussion</Button>
         </div>:<>
-          <p>{ar?"اكتب سؤالك أو اختر قاعدة من القائمة.":"Pose ta question ou choisis une règle."}</p>
+          <p lang={ar?"ar":"fr"} dir={ar?"rtl":"ltr"}>{ar?"اكتب سؤالك أو اختر قاعدة من القائمة.":"Pose ta question ou choisis une règle."}</p>
           {lang}
           {compose}
         </>}
