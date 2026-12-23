@@ -833,3 +833,42 @@ html:has(.rule-chat[open]) {overflow:hidden}
 .rule-suggestions button {flex:1;padding-inline:7px}
 .rule-compose .rule-send svg {transform:rotate(-90deg)}
 @media(max-width:360px){.rule-suggestions button {font-size:12px;padding-inline:4px}}
+
+/* Shared chunk actions */
+.rule-reply .rule-example {display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 8px 6px 14px}
+.rule-example p {min-width:0}
+.rule-example .icon-button {background:white;color:var(--blue);flex:none}
+.chunk-editor {grid-template-columns:minmax(0,1fr);gap:14px}
+.chunk-editor .button {white-space:normal}
+.editor-group {min-width:0;border-top:1px solid var(--line)}
+.editor-group summary {font-weight:700;padding:12px 0;color:var(--blue-dark);cursor:pointer}
+.editor-group .stack-sm {grid-template-columns:minmax(0,1fr)}
+.sheet-body:has(.chunk-editor) {scroll-padding-bottom:90px;padding-bottom:0}
+.editor-save {position:sticky;bottom:0;background:#fff;z-index:5;padding:10px 0 max(12px,env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.editor-save .button {width:100%}
+.editor-save .notice {max-height:20dvh;overflow:auto;margin-bottom:8px}
+.chunk-notice {pointer-events:none;width:max-content}
+.spoken-rewrite {white-space:pre-wrap;overflow-wrap:anywhere}
+.shadow-script .speaking-selection {position:static;white-space:normal}
+@media(max-width:480px){
+  .chunk-notice,.speaking-selection {bottom:calc(126px + env(safe-area-inset-bottom))}
+  .sheet .chunk-editor .button {padding-inline:12px}
+}
+@media(max-width:520px){
+  .topbar {gap:8px;min-height:70px;margin-bottom:12px}
+  .topbar .arabic-toggle span {display:none}
+  .topbar .arabic-toggle {padding-inline:9px}
+  .topbar .arabic-toggle[aria-pressed=true] {background:var(--blue-soft);border-color:#cbdcff}
+  .topbar .brand {gap:5px}
+  .topbar .brand strong {font-size:16px}
+  .topbar .button {font-size:14px;min-height:44px;gap:6px}
+  .sheet-header {padding-top:10px;padding-bottom:10px}
+  .chunk-editor #chunk-front {margin-top:-8px;min-height:76px}
+}
+@media(max-width:354px){.topbar .brand div{display:none}}
+.speaking-selection {scroll-margin-bottom:130px}
+@media(max-width:620px){dialog.sheet {max-width:100vw}}
+@media(max-width:850px){
+  .app-body:has(.reading-toolbar) .topbar {position:static}
+  .reading-toolbar {top:calc(6px + env(safe-area-inset-top))}
+}

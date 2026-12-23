@@ -174,7 +174,7 @@ export function CardEditor({ card, cards = [], set, onSave, onClose, apiKey, spe
     >
       <ResumeAudio speech={speech} />
       {reading?.loading?<p role="status">Lecture de la zone par Gemini…</p>:
-      <form className="form-grid" onSubmit={save}>
+      <form className="form-grid chunk-editor" onSubmit={save}>
         {reading&&<>
           {card?.id&&<div className="reading-saved">
             <strong role="status">{reading.created?"✓ Ajouté à Mes chunks":"Déjà dans Mes chunks"}</strong>
@@ -199,10 +199,7 @@ export function CardEditor({ card, cards = [], set, onSave, onClose, apiKey, spe
             ))}
           </select>
         </label>
-        <p className="caption">
-          Saisissez une expression. Gemini propose une phrase naturelle et explique son usage, sa construction et son temps en arabe standard.
-        </p>
-        <div className="row wrap" style={{justifyContent:"space-between"}}><strong>Français</strong><IconButton name="mic" label="Ajouter un chunk par enregistrement" aria-expanded={showMic} onClick={() => setShowMic(v => !v)} disabled={busy}/></div>
+        <div className="row wrap" style={{justifyContent:"space-between"}}><label htmlFor="chunk-front">La phrase en français</label><IconButton name="mic" label="Ajouter un chunk par enregistrement" aria-expanded={showMic} onClick={() => setShowMic(v => !v)} disabled={busy}/></div>
         {showMic && (
           <div className="routine-stack">
             <p>
@@ -224,9 +221,7 @@ export function CardEditor({ card, cards = [], set, onSave, onClose, apiKey, spe
           </div>
         )}
         {transcript && <p className="caption" lang="fr">Transcription · {transcript}</p>}
-        <label>
-          La phrase en français
-          <textarea
+        <textarea id="chunk-front"
             disabled={busy || phonetics}
             lang="fr"
             dir="ltr"
@@ -237,14 +232,13 @@ export function CardEditor({ card, cards = [], set, onSave, onClose, apiKey, spe
             onChange={(e) => { speech.stop(); setReadingMode(""); setFront(e.target.value); }}
             placeholder="J’aimerais prendre rendez-vous."
           />
-        </label>
         {front.trim()&&<ChunkAudio id="card-editor" direction={direction} text={front} speech={speech} />}
         <div className="reading-actions">
           <Button tone="secondary" disabled={busy||phonetics||!front.trim()} onClick={()=>study(false)}>Quand l’utiliser ?</Button>
           <Button tone="secondary" disabled={busy||phonetics||!front.trim()} onClick={()=>study(true)}>Sens en français</Button>
         </div>
         {busy&&<small role="status">Analyse en cours…</small>}
-        {error&&<p className="notice error" role="alert">{error}</p>}
+
         {readingMode==="usage"&&guidance.usage&&<div className="reading-answer">
           <div lang="ar" dir="rtl"><strong>المعنى والاستعمال</strong><p>{guidance.meaning}</p><p>{guidance.usage}</p></div>
           {guidance.variant&&<><p lang="fr">{guidance.variant}</p><ChunkAudio speech={speech} text={guidance.variant}/></>}
@@ -258,6 +252,18 @@ export function CardEditor({ card, cards = [], set, onSave, onClose, apiKey, spe
             placeholder="Ex. Un ami propose de se retrouver à 18 h."
             onChange={e => setContext(e.target.value)} />
         </label>
+        <Button tone="secondary" icon="spark" onClick={() => explain("translate")}
+          disabled={busy || phonetics || !front.trim()}>Traduire selon le contexte</Button>
+        <label>Traduction naturelle en arabe standard
+          <textarea lang="ar" dir="rtl" rows={2} maxLength={2000} disabled={busy}
+            value={guidance.translation || ""}
+            onChange={e => {
+              setTranslatedText(front);
+              setGuidance(old => ({ ...old, translation: e.target.value }));
+            }} />
+        </label>
+        {staleTranslation && <small role="status">Phrase modifiée. Actualise ou efface la traduction avant d’enregistrer.</small>}
+        {guidance.meaning && explainedText !== front && <small role="status">Phrase modifiée. Vérifie le sens et le dialogue ou relance l’explication.</small>}
         <SpokenForms front={front} rows={currentForms} generate={generateForms}
           pending={generatingForms} disabled={busy || phonetics} speech={speech}
           cards={cards} set={set} level={cardLevel} tone={guidance.tone} />
@@ -272,11 +278,9 @@ export function CardEditor({ card, cards = [], set, onSave, onClose, apiKey, spe
         </Button>
         <Button tone="secondary" icon="spark" onClick={() => explain("explain")}
           disabled={busy || phonetics || !front.trim()}>Expliquer sans reformuler</Button>
-        <Button tone="secondary" icon="spark" onClick={() => explain("translate")}
-          disabled={busy || phonetics || !front.trim()}>Traduire selon le contexte</Button>
-        <small>Gemini traduit aussi lors de l’explication. La traduction seule conserve ta phrase et tes notes. Enregistre pour la garder.</small>
-        <section className="chunk-scene" aria-label="Structure de la phrase">
-          <strong>Structure de la phrase</strong>
+        <details className="editor-group">
+          <summary>Structure de la phrase</summary>
+          <section className="chunk-scene" aria-label="Structure de la phrase">
           <small lang="ar" dir="rtl">تعرّف إلى دور كل جزء من الجملة وكيفية بناء جملة مماثلة من خلال مثالين بالفرنسية.</small>
           <Button tone="secondary" icon="spark" onClick={() => explain("structure")}
             disabled={busy || phonetics || !front.trim()}>Expliquer la structure</Button>
@@ -300,19 +304,10 @@ export function CardEditor({ card, cards = [], set, onSave, onClose, apiKey, spe
             })}
             {guidance.patternFr && <PatternPractice key={guidance.patternFr} pattern={guidance.patternFr} />}
           </>}
-        </section>
-        <label>Traduction naturelle en arabe standard
-          <textarea lang="ar" dir="rtl" rows={2} maxLength={2000} disabled={busy}
-            value={guidance.translation || ""}
-            onChange={e => {
-              setTranslatedText(front);
-              setGuidance(old => ({ ...old, translation: e.target.value }));
-            }} />
-        </label>
-        {staleTranslation && <small role="status">Phrase modifiée. Actualise ou efface la traduction avant d’enregistrer.</small>}
-        {guidance.meaning && explainedText !== front && <small role="status">Phrase modifiée. Vérifie le sens et le dialogue ou relance l’explication.</small>}
-        <div className="stack-sm">
-          <strong>Prononciation · Gemini</strong>
+        </section></details>
+        <details className="editor-group">
+          <summary>Prononciation et phonétique</summary>
+          <div className="stack-sm">
           <div className="row wrap">
             <Button icon={speaking ? "stop" : "volume"} tone="secondary"
               disabled={busy || phonetics || !front.trim()} onClick={() => {
@@ -332,9 +327,12 @@ export function CardEditor({ card, cards = [], set, onSave, onClose, apiKey, spe
               value={guidance.pronunciation}
               onChange={e => setGuidance(old => ({...old, pronunciation:e.target.value}))} />
           </label>}
-        </div>
+        </div></details>
         {speech.storageWarning && <p role="alert">Stockage indisponible. Audio non sauvegardé.</p>}
         {speech.error && <p className="notice error" role="alert">{speech.error}</p>}
+        <details className="editor-group">
+          <summary>Sens, usage et dialogue</summary>
+          <div className="stack-sm">
         {[
           ["meaning", "Sens en arabe standard"],
           ["usage", "Quand l’employer ?"],
@@ -352,15 +350,19 @@ export function CardEditor({ card, cards = [], set, onSave, onClose, apiKey, spe
               onChange={e => setGuidance(values => ({ ...values, [field]: e.target.value }))} />
           </label>
         ))}
+          </div></details>
         {legacyNotes && <details>
           <summary>Notes précédentes</summary>
           <textarea aria-label="Notes précédentes" dir="auto" maxLength={8000} rows={4}
             value={legacyNotes} onChange={e => setLegacyNotes(e.target.value)} />
         </details>}
 
-        <Button type="submit" disabled={busy || phonetics || (speaking && speech.loading)} icon="check">
-          Enregistrer la carte
-        </Button>
+        <div className="editor-save">
+          {error&&<p className="notice error" role="alert">{error}</p>}
+          <Button type="submit" disabled={!front.trim() || busy || phonetics || (speaking && speech.loading)} icon="check">
+            Enregistrer la carte
+          </Button>
+        </div>
       </form>}
     </Sheet>
   );

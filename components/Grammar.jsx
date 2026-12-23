@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
 import {Button,IconButton,Icon} from "./ui";
+import {ChunkAction} from "./ChunkAction";
 import {askTeacher} from "../lib/gemini.mjs";
 const rules = {
   A1: [
@@ -105,20 +106,23 @@ const rules = {
     "Les variations syntaxiques selon le registre oral",
   ],
 };
-function Reply({reply,ar}){
+function Reply({reply,ar,cards,openChunk}){
   const lines=reply.replace(/\\n/g,"\n").split(/\r?\n|(?<=[.!?؟])\s+(?=(?:Exemple|مثال)\s*[:：])/iu)
     .map(x=>x.trim().replace(/^#{1,5}\s+|\*\*/g,"")).filter(Boolean)
     .flatMap(line=>line.length>220?line.split(/(?<=[.!?؟])\s+(?=[A-ZÀ-Ü\u0621-\u064a])/u):[line]);
   return <div className="rule-reply" lang={ar?"ar":"fr"} dir={ar?"rtl":"ltr"}>
     {lines.map((line,i)=>{
       const example=line.match(/^(?:[-•]\s*)?(?:Exemple|مثال)\s*\d*\s*[:：]\s*(.+)$/iu);
-      if(example)return <p key={i} className="rule-example" dir="auto" lang="fr">{example[1]}</p>;
+      if(example)return <div key={i} className="rule-example" dir="ltr">
+        <p dir="auto" lang="fr">{example[1]}</p>
+        <ChunkAction compact text={example[1]} deck="Règles" cards={cards} openChunk={openChunk}/>
+      </div>;
       return <p key={i} dir="auto">{line}</p>;
     })}
   </div>;
 }
 
-export default function Grammar({apiKey, settings, level, help}) {
+export default function Grammar({apiKey, settings, level, help,cards,openChunk}) {
   const [topic,setTopic]=useState(null);
   const [history,setHistory]=useState([]);
   const [input,edit]=useState("");
@@ -235,7 +239,7 @@ export default function Grammar({apiKey, settings, level, help}) {
           {history.map(({question,reply,ar},i)=><article key={i}>
             <p className="rule-question" dir="auto">{question}</p>
             <div className="rule-author"><Icon name="spark"/>Gemini</div>
-            <Reply reply={reply} ar={ar}/>
+            <Reply reply={reply} ar={ar} cards={cards} openChunk={openChunk}/>
           </article>)}
           {pending&&<article><p className="rule-question" dir="auto">{pending}</p>
             <div className="rule-author" role="status"><Icon name="spark"/>Réponse en cours…</div></article>}

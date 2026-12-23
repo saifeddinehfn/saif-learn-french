@@ -10,6 +10,7 @@ import {
   ProgressRing,
   ResumeAudio,
 } from "../components/ui";
+import {searchKey} from "../lib/chunk-text.mjs";
 import ChunkReview from "../components/ChunkReview";
 import ChunkModels, { ChunkAudio, ChunkGuidance } from "../components/ChunkModels";
 import { CardEditor } from "../components/CardEditor";
@@ -58,7 +59,7 @@ const format = (ms) => {
 };
 function Brand() {
   return (
-    <a className="brand" href="/">
+    <a className="brand" href="/" aria-label="Saif Learn French">
       <img src="/learn-french-logo.png" alt="" width="55" height="55" />
       <div>
         <strong>Saif Learn French</strong>
@@ -150,6 +151,17 @@ function Workspace({ session, changeAccount }) {
     [notice, notify] = useState("");
   const [apiKey, setKey] = useState(""),
     [settings, showSettings] = useState(false);
+  const [query,search]=useState("");
+  useEffect(()=>{
+    if(!notice)return;
+    const timer=setTimeout(()=>notify(""),2800);
+    return ()=>clearTimeout(timer);
+  },[notice]);
+  function openChunk(card){
+    speech.stop();
+    notify("");
+    edit(card);
+  }
   const [passage,practicePassage]=useState("");
   const speech = useSpeech(apiKey);
   useEffect(() => {
@@ -208,7 +220,7 @@ function Workspace({ session, changeAccount }) {
     speech.stop();
     setTab(view);
     if (technique) select(technique);
-    if (technique === "chunks") setChunkView("review");
+    if (technique === "chunks") {setChunkView("review");search("");filterSaved(false);}
     notify("");
     window.scrollTo(0, 0);
   }
@@ -267,16 +279,22 @@ function Workspace({ session, changeAccount }) {
     }));
     edit(null);
     notify("Chunk enregistré.");
+    if(!state.cards.some(c=>c.id===card.id)){search("");filterSaved(false);}
   }
   const add = () => edit({});
   const chunkLevel = state.level || "A2";
   const levelCards = state.cards.filter(card => (card.level || "A2") === chunkLevel);
-  const savedCards = onlyCurrent ? levelCards : state.cards;
+  const pool = onlyCurrent ? levelCards : state.cards;
+  const term=searchKey(query);
+  const savedCards = tab==="practice" && id==="chunks" && chunkView==="saved" && term ? pool.filter(c=>{
+    const notes=readChunkNotes(c.notes);
+    return searchKey([c.front,c.back,c.deck,notes.translation,notes.meaning,notes.senseFr].join(" ")).includes(term);
+  }) : pool;
   const chunks = id === "chunks";
   const oral = id === "oral";
   const PracticeOptions = chunks || oral ? "details" : "section";
   const review = (
-    <ChunkReview onUndo={undoRating} speech={speech} cards={state.cards} now={now} onRate={rate} onEdit={edit} />
+    <ChunkReview onUndo={undoRating} speech={speech} cards={state.cards} now={now} onRate={rate} onEdit={openChunk} />
   );
   const list = (
     <div className="routine-list">
@@ -324,11 +342,11 @@ function Workspace({ session, changeAccount }) {
             Gemini
           </Button>
           <button
-            className="arabic-toggle"
+            className="arabic-toggle" aria-label="مساعدة بالعربية"
             aria-pressed={state.help}
             onClick={() => set((s) => ({ ...s, help: !s.help }))}
           >
-            مساعدة بالعربية
+            <span>مساعدة ب</span>العربية
           </button>
         </header>
         <main id="main" className="page routine-stack">
@@ -340,10 +358,10 @@ function Workspace({ session, changeAccount }) {
             </p>
           )}
           {tab === "sens" && <Sens apiKey={apiKey} settings={() => showSettings(true)}
-            speech={speech} cards={state.cards} level={chunkLevel} openChunk={edit} />}
-          {tab === "speaking" && <Speaking openChunk={edit} apiKey={apiKey} settings={()=>showSettings(true)} level={chunkLevel} date={date} help={state.help} cards={state.cards} />}
+            speech={speech} cards={state.cards} level={chunkLevel} openChunk={openChunk} />}
+          {tab === "speaking" && <Speaking openChunk={openChunk} apiKey={apiKey} settings={()=>showSettings(true)} level={chunkLevel} date={date} help={state.help} cards={state.cards} />}
           {tab === "reading" && <Reader practice={(text,target)=>{practicePassage(text);go("practice",target);}} apiKey={apiKey} level={chunkLevel} settings={() => showSettings(true)} save={save} speech={speech} cards={state.cards} set={set} now={now} />}
-          {tab === "writing" && <Notebook apiKey={apiKey} settings={() => showSettings(true)} />}
+          {tab === "writing" && <Notebook cards={state.cards} openChunk={openChunk} apiKey={apiKey} settings={() => showSettings(true)} />}
           {tab === "today" && (
             <>
               <header className="page-header">
@@ -422,7 +440,7 @@ function Workspace({ session, changeAccount }) {
                   {!chunks && !oral && id !== "grammar" && <div className="eyebrow">SÉANCE DU JOUR</div>}
                   <h1>{step.title}</h1>
                 </div>
-                {chunks?<Button icon="plus" tone="secondary" className="small" onClick={add}>Ajouter un chunk</Button>:<Pill>{duration(step)} min</Pill>}
+                {chunks?<Button icon="plus" tone="secondary" className="small" onClick={()=>{speech.stop();add();}}>Ajouter un chunk</Button>:<Pill>{duration(step)} min</Pill>}
               </div>
               {id !== "grammar" && !chunks && !oral && <label>
                 Technique
@@ -437,7 +455,7 @@ function Workspace({ session, changeAccount }) {
                   ))}
                 </select>
               </label>}
-              {id === "grammar" && <Grammar apiKey={apiKey} settings={()=>showSettings(true)} level={chunkLevel} help={state.help} />}
+              {id === "grammar" && <Grammar cards={state.cards} openChunk={openChunk} apiKey={apiKey} settings={()=>showSettings(true)} level={chunkLevel} help={state.help} />}
               <PracticeOptions key={"timer-"+id} className={chunks || oral ? "chunk-timer" : "panel routine-stack"}>
                 {(chunks||oral)&&<summary>Minuteur · {format(left(step))}{running?" · En cours":""}</summary>}
                 <div className="routine-heading">
@@ -516,7 +534,7 @@ function Workspace({ session, changeAccount }) {
               {id !== "grammar" && <section className="panel routine-stack" key={id}>
                 {id === "oral" && (
                   <>
-                    <Listening
+                    <Listening openChunk={openChunk}
                       settings={() => showSettings(true)}
                       apiKey={apiKey}
                       level={state.level || "A2"}
@@ -568,21 +586,23 @@ function Workspace({ session, changeAccount }) {
                           <Button tone={onlyCurrent ? "primary" : "secondary"} aria-pressed={onlyCurrent}
                             onClick={() => { speech.stop(); filterSaved(true); }}>{chunkLevel} ({levelCards.length})</Button>
                         </div>
-                        {!savedCards.length && <p className="muted">{state.cards.length
+                        {state.cards.length>0&&<input type="search" dir="auto" aria-label="Rechercher dans mes cartes" placeholder="Phrase, sens ou atelier…" value={query}
+                          onChange={e=>{speech.stop();search(e.target.value);}}/>}
+                        {!savedCards.length && <p className="muted">{term?"Aucune expression trouvée.":state.cards.length
                           ? "Aucune carte à ce niveau. Sélectionnez Tous les niveaux."
                           : "Ajoutez une expression du catalogue ou créez votre propre carte."}</p>}
                         {savedCards.map((c) => (
                           <div className="routine-heading chunk-row" key={c.id}>
                             <div>
-                              <strong>{c.front}</strong> <small>{c.level || "A2"}</small>
-                              <details><summary><Icon name="eye" size={16}/> Voir le sens et le dialogue</summary><ChunkGuidance card={c} speech={speech} notes={c.notes} onExplain={() => edit(c)} /></details>
+                              <strong>{c.front}</strong> <small>{[c.level || "A2",c.deck].filter(Boolean).join(" · ")}</small>
+                              <details><summary><Icon name="eye" size={16}/> Voir le sens et le dialogue</summary><ChunkGuidance card={c} speech={speech} notes={c.notes} onExplain={() => openChunk(c)} /></details>
                               <small>
                                 {c.suspended
                                   ? "En pause"
                                   : new Date(c.dueAt).toLocaleDateString("fr-FR")}
                               </small>
                             </div>
-                            <div className="row wrap"><ChunkAudio text={c.front} direction={voiceDirection(readChunkNotes(c.notes))} id={"saved:" + c.id} speech={speech} compact /><IconButton name="edit" label="Modifier le chunk" onClick={() => edit(c)}/><button className="text-button" onClick={()=>{
+                            <div className="row wrap"><ChunkAudio text={c.front} direction={voiceDirection(readChunkNotes(c.notes))} id={"saved:" + c.id} speech={speech} compact /><IconButton name="edit" label="Modifier le chunk" onClick={() => openChunk(c)}/><button className="text-button" onClick={()=>{
                               if(window.confirm("Supprimer ce chunk pour tous les appareils ?"))set(s=>({...s,cards:s.cards.filter(card=>card.id!==c.id)}));
                             }}>Supprimer</button></div>
                           </div>
@@ -609,7 +629,7 @@ function Workspace({ session, changeAccount }) {
               </div>}
             </>
           )}
-          {notice && <p role="status">{notice}</p>}
+          {notice && <p className="toast chunk-notice" role="status">{notice}</p>}
         </main>
       </div>
       <nav className="bottom-nav" aria-label="Navigation mobile">

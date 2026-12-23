@@ -1,4 +1,6 @@
 "use client";
+import {ChunkAction} from "./ChunkAction";
+
 import { conversation, voiceClips, clipTurns } from "../lib/scene-voices.mjs";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { Button, Arabic, Recorder } from "./ui";
@@ -118,6 +120,7 @@ function Retell({level,stop}) {
   </div>;
 }
 function Session({
+  cards,openChunk,
   scene,
   level,
   speech,
@@ -343,9 +346,10 @@ function Session({
           : "Gemini · Une voix · " + (spoken[0]?.role ? "Puck" : "Kore")}
       </small>
       {script && (
-        <div className="oral-line" lang="fr">
-          {text}
-        </div>
+        <>
+          <div className="oral-line" lang="fr">{text}</div>
+          <ChunkAction text={text} deck="Écoute" cards={cards} openChunk={openChunk}/>
+        </>
       )}
       <div className="row wrap">
         <Button
@@ -530,6 +534,7 @@ function Session({
   );
 }
 export function Listening({
+  openChunk,
   settings,
   passage,
   clearPassage,
@@ -706,9 +711,9 @@ export function Listening({
     {error&&<p role="alert">{error}</p>}
     <div inert={busy||undefined} className="stack-sm">
       {guided?<GuidedOral key={scene.id+scene.text+scene.mode+(scene.token||"")}
-        {...{scene,level,apiKey,speech,help,switchTo,notes,note,lock}} autoPlay={!!auto&&scene.token===auto}/>:
+        {...{scene,level,apiKey,speech,help,switchTo,notes,note,lock,cards,openChunk}} autoPlay={!!auto&&scene.token===auto}/>:
         <Session key={scene.id+scene.text+scene.mode+shadow} scene={{mode:"dialogue",...scene}}
-          {...{level,speech,apiKey,help,shadow,notes,note}} sourceId={scene.id}
+          {...{level,speech,apiKey,help,shadow,notes,note,cards,openChunk}} sourceId={scene.id}
           switchTo={id=>{speech.stop();if(id==="shadow")imitate(true);else switchTo(id);}}/>}
       <div className="row wrap">
         <Button tone="ghost" disabled={locked} onClick={()=>{leaveOptions();guide(!guided);imitate(false);}}>

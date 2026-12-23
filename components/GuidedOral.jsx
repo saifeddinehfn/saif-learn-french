@@ -1,5 +1,6 @@
 "use client";
 import {useEffect,useMemo,useRef,useState} from "react";
+import {ChunkAction,CorrectedText} from "./ChunkAction";
 import {generate} from "../lib/gemini.mjs";
 import {conversation} from "../lib/scene-voices.mjs";
 import {Button,Arabic,Recorder} from "./ui";
@@ -51,7 +52,7 @@ function Compare({play,stop,active,onRecording}){
     <small>Télécharge les prises à conserver avant de quitter cette étape.</small>
   </div>;
 }
-export default function GuidedOral({scene,level,apiKey,speech,help,switchTo,notes,note,autoPlay,lock}) {
+export default function GuidedOral({cards,openChunk,scene,level,apiKey,speech,help,switchTo,notes,note,autoPlay,lock}) {
   const turns=useMemo(()=>conversation(scene.text,scene.mode||"dialogue")
     .map(t=>scene.voice===1?{...t,role:1}:t),[scene.text,scene.mode,scene.voice]);
   const lines=useMemo(()=>turns.flatMap(({text,role})=>
@@ -124,10 +125,12 @@ export default function GuidedOral({scene,level,apiKey,speech,help,switchTo,note
     <progress value={stage+1} max={8} aria-label="Étape du parcours"/>
     <h2>{title}</h2>
     {stage!==0&&<><p>{tip}</p>{help&&<Arabic>{arabic}</Arabic>}</>}
-    {(stage===1||stage===4)&&<div className="shadow-script" lang="fr">{text}</div>}
+    {(stage===1||stage===4)&&<div className="shadow-script" lang="fr">{stage===1?
+      <CorrectedText text={text} cards={cards} openChunk={openChunk} deck="Écoute"/>:text}</div>}
     {stage===1&&(ar?<details><summary>Voir le sens en arabe</summary><Arabic>{ar}</Arabic></details>:
       <Button tone="secondary" disabled={busy||!apiKey} onClick={meaning}>{busy?"Traduction…":"Traduire en arabe"}</Button>)}
     {solo&&<div className="oral-line" lang="fr">{lines[pos].text}</div>}
+    {solo&&<ChunkAction text={lines[pos].text} deck="Écoute" cards={cards} openChunk={openChunk}/>}
     {stage===4&&<div className="row wrap">{[true,false].map(v=>
       <Button className="small" key={String(v)} tone={slow===v?"primary":"secondary"} aria-pressed={slow===v}
         onClick={()=>{stop();change(v);mark(false);}}>{v?"0,75×":"1×"}</Button>)}</div>}

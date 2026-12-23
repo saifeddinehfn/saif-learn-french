@@ -485,6 +485,12 @@ async function run() {
     assert.equal(document.querySelector(".rule-example").textContent,"Je vais sortir.");
     assert.equal(document.querySelectorAll(".rule-reply[lang=ar] p").length,3);
     assert.doesNotMatch(document.querySelector(".rule-log").textContent,/\*\*/);
+    document.querySelector(".rule-example button").click();
+    await find("Enregistrer la carte");
+    assert.equal(document.querySelector("#chunk-front").value,"Je vais sortir.");
+    await clickReview("Enregistrer la carte");
+    assert.equal(document.querySelector(".rule-example button").getAttribute("aria-label"),"Voir ma carte");
+    assert.equal(document.querySelectorAll(".rule-log article").length,2);
     await clickReview("Nouvelle discussion");
     const box=document.querySelector(".grammar textarea");
     Object.getOwnPropertyDescriptor(Object.getPrototypeOf(box),"value").set.call(box,"Quand employer dont ?");
@@ -572,6 +578,10 @@ async function run() {
     assert.match(document.querySelector(".guided-oral").textContent,/السوق/);
     await clickReview("Continuer");
     assert.equal(document.querySelector(".oral-line").textContent,"Je vais au marché.");
+    await clickReview("Ajouter à Mes chunks");
+    assert.equal(document.querySelector("#chunk-front").value,"Je vais au marché.");
+    await clickReview("Enregistrer la carte");
+    await find("Voir ma carte");
     await clickReview("Écouter la phrase");
     await clickReview("Phrase suivante");
     await clickReview("Règles");
@@ -611,6 +621,21 @@ async function run() {
     await find("Passer à Mes chunks");
     await clickReview("Recommencer le parcours");
     await find("Écouter 3 fois");
+    await clickReview("Écriture");
+    const draft=document.querySelector('textarea[aria-label="Mon texte"]');
+    Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype,"value").set.call(draft,"On déjeune ensemble ?");
+    draft.dispatchEvent(new window.Event("input",{bubbles:true}));
+    await clickReview("Ajouter à Mes chunks");
+    assert.equal(document.querySelector("#chunk-front").value,"On déjeune ensemble ?");
+    await clickReview("Enregistrer la carte");
+    await clickReview("Mes chunks");
+    await clickReview("Mes cartes");
+    for(const [match,source] of [["dejeune","Écriture"],["marche","Écoute"],["vais sortir","Règles"]]){
+      setInput(document.querySelector('[aria-label="Rechercher dans mes cartes"]'),match);
+      await new Promise(r=>setTimeout(r,50));
+      assert.equal(document.querySelectorAll(".chunk-row").length,1);
+      assert.ok(document.querySelector(".chunk-row").textContent.includes(source));
+    }
     const text="Je vais au parc. Ça me fait du bien !";
     let opened;
     const renderCorrection=cards=>root.render(createElement(CorrectedText,{text,cards,openChunk:value=>{opened=value;}}));

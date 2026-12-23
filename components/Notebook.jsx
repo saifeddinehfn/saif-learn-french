@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { Button, Arabic } from "./ui";
+import {ChunkAction,CorrectedText} from "./ChunkAction";
 import { correctPage } from "../lib/gemini.mjs";
 
 const storage = "saif-writing-v1";
@@ -108,7 +109,8 @@ function Pad({ ink, update, onDrawing }) {
   );
 }
 
-export default function Notebook({ apiKey, settings }) {
+export default function Notebook({ apiKey, settings, cards, openChunk }) {
+  const [excerpt,pick]=useState("");
   const [loaded] = useState(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(storage));
@@ -129,6 +131,7 @@ export default function Notebook({ apiKey, settings }) {
   const { ink, text, mode, kind, results } = page;
   const hand = mode === "Stylet",
     result = results[mode];
+  useEffect(()=>pick(""),[page.id,mode,text]);
   const ready = hand ? ink.length > 0 : !!text.trim();
   useEffect(() => {
     try {
@@ -270,6 +273,7 @@ export default function Notebook({ apiKey, settings }) {
         <textarea
           className="paper"
           aria-label="Mon texte"
+          onSelect={e=>pick(text.slice(e.target.selectionStart,e.target.selectionEnd).trim())}
           value={text}
           lang="fr"
           placeholder={
@@ -280,6 +284,9 @@ export default function Notebook({ apiKey, settings }) {
           onChange={(e) => edit({ text: e.target.value })}
         />
       )}
+      {!hand&&text.trim()&&(excerpt||kind==="Chunks"&&!text.trim().includes("\n")?
+        <ChunkAction text={excerpt||text} deck="Écriture" cards={cards} openChunk={openChunk}/>:
+        <small>Sélectionne un passage pour l’ajouter à Mes chunks.</small>)}
       <small>
         Le clavier et le stylet ont chacun leur brouillon. Seul le brouillon
         visible est envoyé à Gemini pour correction. En mode automatique, chaque
@@ -318,7 +325,7 @@ export default function Notebook({ apiKey, settings }) {
             </>
           )}
           <h3>Proposition de correction</h3>
-          <div>{result.corrected}</div>
+          <CorrectedText key={result.corrected} text={result.corrected} cards={cards} openChunk={openChunk} deck="Écriture"/>
           <Arabic>{result.explanation}</Arabic>
           <Button
             tone="secondary"
