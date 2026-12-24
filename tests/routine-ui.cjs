@@ -23,7 +23,7 @@ async function run() {
     globalThis.cancelAnimationFrame = clearTimeout;
     localStorage.setItem("saif-gemini-key", "mock-key");
     const audioRequests = [], audioRates = [];
-    const chats=[];
+    const chats=[], helpChats=[];
     let formRequests = 0, spokenTakes = 0;
     let blocked = true, quota = false;
     window.Audio = class {
@@ -47,6 +47,11 @@ async function run() {
           return Response.json({candidates:[{content:{parts:[{text}]}}]});
         }
         if(fields.join()==="reply"){
+          const payload=JSON.parse(request.contents[0].parts[0].text);
+          if(payload.lesson.fragment){
+            helpChats.push({...payload,prompt:request.systemInstruction.parts[0].text});
+            return Response.json({candidates:[{content:{parts:[{text:JSON.stringify({reply:"شرح مبسط "+helpChats.length})}]}}]});
+          }
           chats.push({...JSON.parse(request.contents[0].parts[0].text),prompt:request.systemInstruction.parts[0].text});
           const text=JSON.stringify({reply:chats.length===2?"**الشرح**\n\nExemple : Je vais sortir.\nسأخرج.":"Exemple "+chats.length});
           return Response.json({candidates:[{content:{parts:[{text}]}}]});
@@ -68,7 +73,8 @@ async function run() {
           const fr="Je viens de rentrer.", ar="لقد عدت للتوّ.";
           const whole=["Présent","Passé composé","Imparfait","Futur simple","Futur proche","Conditionnel"].map(tense=>({tense,fr,ar}));
           const data=fields.includes("parts") ? {
-            parts:[{fragment:"Je viens de",ar:"الفعل في الحاضر",fr:"Le verbe au présent",rows:whole}],
+            scene:{fr,ar},spoken:{fr,ar},
+            parts:[{fragment:"Je viens de",practice:{fr,ar},mistake:{fr,ar},ar:"الفعل في الحاضر",fr:"Le verbe au présent",rows:whole}],
             whole,noteAr:"ملاحظة",noteFr:"Le passé récent",
           } : fields.includes("examples") ? {
             examples:["ça arrive","on recommence","je peux attendre","j’en ai un autre","on verra demain"]
@@ -237,9 +243,28 @@ async function run() {
     await editClick("Analyser la phrase");
     const panel=()=>document.querySelector("dialog .lesson-body");
     assert.match(panel().textContent,/الفعل في الحاضر/);
+    assert.match(panel().textContent,/كيف أبني/);
+    const helpAt = async i => {
+      panel().querySelectorAll(".lesson-help")[i].querySelector("button").click();
+      await new Promise(r=>setTimeout(r,50));
+    };
+    assert.equal(panel().querySelectorAll(".lesson-help").length,4);
+    await helpAt(1);
+    assert.equal(helpChats[0].lesson.fragment,"Je viens de");
+    assert.match(helpChats[0].prompt,/arabe standard moderne/);
+    const follow = panel().querySelector(".lesson-question textarea");
+    Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype,"value").set.call(follow,"لماذا de؟");
+    follow.dispatchEvent(new window.Event("input",{bubbles:true}));
+    await editClick("إرسال");
+    assert.equal(helpChats[1].history[0].reply,"شرح مبسط 1");
+    assert.equal(helpChats[1].question,"لماذا de؟");
     assert.equal(panel().querySelectorAll("table tbody tr").length,12);
     await editClick("Français");
     assert.match(panel().textContent,/Le passé récent/);
+    await helpAt(0);
+    assert.deepEqual(helpChats[2].history,[]);
+    assert.match(helpChats[2].prompt,/français simple/);
+    assert.equal(helpChats[2].lesson.fragment,"Je viens de rentrer.");
     await editClick("العربية");
     assert.match(panel().textContent,/ملاحظة/);
     await editClick("Enregistrer la carte");

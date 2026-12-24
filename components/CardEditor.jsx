@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { generate, generateLesson } from "../lib/gemini.mjs";
+import { guidedLesson } from "../lib/chunk-lesson.mjs";
+import { askTeacher, generate, generateLesson } from "../lib/gemini.mjs";
 import { chunkNotes, readChunkNotes, voiceDirection } from "../lib/chunk-guidance.mjs";
 import { findHighlight } from "../lib/reader.mjs";
 import { createCard } from "../lib/learning.mjs";
@@ -22,24 +23,109 @@ function Tenses({ rows, title }) {
   </table>;
 }
 
-function Construction({ data }) {
+function Lines({ text, fr }) {
+  return <div className="lesson-lines" lang={fr ? "fr" : "ar"} dir={fr ? "ltr" : "rtl"}>
+    {text.split(/\n+/).filter(Boolean).map((line,i)=>
+      <div key={i} dir={/\p{Script=Arabic}/u.test(line)?"rtl":"ltr"}>{line.split(/([A-Za-zÀ-ÿŒœ]+(?:[’' -][A-Za-zÀ-ÿŒœ]+)*)/g).map((piece,j)=>
+        !fr && j%2 ? <bdi lang="fr" key={j}>{piece}</bdi> : piece)}</div>)}
+  </div>;
+}
+
+function Help({ apiKey, phrase, fragment, explanation, fr }) {
+  const [history, setHistory] = useState([]);
+  const [question, setQuestion] = useState("");
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+  const controller = useRef(null);
+  const latest = useRef(null);
+  useEffect(()=>()=>controller.current?.abort(),[]);
+  useEffect(()=>{
+    if (history.length) latest.current?.scrollIntoView?.({block:"nearest"});
+  },[history]);
+  async function ask() {
+    if (pending) return;
+    const first = !history.length;
+    const prompt = first ? "Je n’ai pas compris ce passage. Explique-le autrement, comme à un débutant. Montre une mini-scène nouvelle, quoi dire et quels mots remplacer pour refaire ma phrase. Évite le jargon." : question.trim();
+    if (!prompt) return;
+    const request = new AbortController();
+    controller.current = request;
+    setError("");
+    setPending(true);
+    try {
+      const lesson = { niveau:"débutant A1", phrase, fragment, explication:explanation };
+      const {reply}=await askTeacher(apiKey,lesson,prompt,history,!fr,request.signal);
+      if (request.signal.aborted) return;
+      setHistory(old=>[...old,{question:prompt,reply}]);
+      setQuestion("");
+    } catch (err) {
+      if (!request.signal.aborted) setError(err.message);
+    } finally {
+      if (!request.signal.aborted) setPending(false);
+    }
+  }
+  return <div className="lesson-help">
+    {!history.length && <Button tone="secondary" disabled={pending} onClick={ask}>Je n’ai pas compris</Button>}
+    <div aria-live="polite">
+      {history.map((turn,i)=><div className="lesson-turn" key={i} ref={i===history.length-1?latest:null}>
+        {i>0 && <strong dir="auto">{turn.question}</strong>}
+        <Lines text={turn.reply} fr={fr}/>
+      </div>)}
+      {pending && <small role="status">Gemini prépare un exemple…</small>}
+      {error && <small role="alert">{error}</small>}
+    </div>
+    {!!history.length && <div className="lesson-question">
+      <textarea aria-label="Question sur ce passage" rows={2} dir="auto" maxLength={800}
+        placeholder={fr?"Pose ta question ici…":"ما الذي لم تفهمه بعد؟"} value={question}
+        disabled={pending} onChange={e=>setQuestion(e.target.value)}/>
+      <Button disabled={pending || !question.trim()} onClick={ask}>{fr?"Envoyer":"إرسال"}</Button>
+    </div>}
+  </div>;
+}
+
+function Construction({ data, apiKey, phrase, upgrade, busy }) {
   const [fr, setFr] = useState(false);
-  const explain = text => <p lang={fr ? "fr" : "ar"} dir={fr ? "ltr" : "rtl"}>{text}</p>;
+  const guided = guidedLesson(data);
+  const lang = fr ? "fr" : "ar";
+  function block(title, text) {
+    return <div className="lesson-step">
+      <strong lang={lang} dir={fr?"ltr":"rtl"}>{title}</strong>
+      <Lines text={text} fr={fr}/>
+    </div>;
+  }
+  function help(fragment, explanation) {
+    return <Help {...{apiKey,phrase,fragment,explanation,fr}}/>;
+  }
   return <>
     <div className="lesson-switch" role="group" aria-label="Langue de l’explication">
       <button type="button" lang="ar" aria-pressed={!fr} onClick={()=>setFr(false)}>العربية</button>
       <button type="button" aria-pressed={fr} onClick={()=>setFr(true)}>Français</button>
     </div>
+    {guided ? <div className="lesson-scene">
+      {block(fr?"Quand le dire ?":"متى أقولها؟",data.scene[lang])}
+      {help(phrase,data.scene[lang])}
+    </div> : <Button disabled={busy} tone="secondary" onClick={upgrade}>Simplifier avec Gemini</Button>}
     {data.parts.map((part,i) => <details key={i} open={i===0}>
       <summary>{i+1}. {part.fragment}</summary>
-      {explain(fr ? part.fr : part.ar)}
-      <Tenses rows={part.rows} title={part.fragment}/>
+      {block(fr?"Pourquoi ces mots ?":"لماذا استعملنا هذه الكلمات؟",part[lang])}
+      {guided && block(fr?"À toi de construire":"كيف أبني جملة بنفسي؟",part.practice[lang])}
+      {guided && block(fr?"À retenir":"انتبه لهذا الفرق",part.mistake[lang])}
+      <details className="lesson-tenses">
+        <summary>{fr?"Temps et exemples":"الأزمنة والأمثلة"}</summary>
+        <Tenses rows={part.rows} title={part.fragment}/>
+      </details>
+      {help(part.fragment,[part[lang],guided && part.practice[lang],guided && part.mistake[lang],part.rows].filter(Boolean))}
     </details>)}
     <details>
       <summary>{fr ? "La phrase complète" : "الجملة كاملة في مختلف الأزمنة"}</summary>
-      {explain(fr ? data.noteFr : data.noteAr)}
+      {block(fr?"Comment ça marche ?":"كيف نربط الأجزاء؟",fr?data.noteFr:data.noteAr)}
       <Tenses rows={data.whole} title="La phrase complète"/>
+      {help(phrase,[fr?data.noteFr:data.noteAr,data.whole])}
     </details>
+    {guided && <details>
+      <summary>{fr?"Dans la vie quotidienne":"كيف يقولها الفرنسيون؟"}</summary>
+      <div className="lesson-step"><Lines text={data.spoken[lang]} fr={fr}/></div>
+      {help(phrase,data.spoken[lang])}
+    </details>}
   </>;
 }
 
@@ -166,8 +252,8 @@ export function CardEditor({ card, cards = [], set, onSave, onClose, apiKey, spe
               {guide.usage && <p dir="rtl" lang="ar"><b>الاستعمال </b>{guide.usage}</p>}
             </div>}
           </>}
-          {tab === "construction" && (construction ? <Construction data={construction}/> :
-            <p className="muted">Mot par mot, puis la phrase complète à différents temps. Explications en arabe et en français.</p>)}
+          {tab === "construction" && (construction ? <Construction key={source+guidedLesson(construction)} data={construction} apiKey={apiKey} phrase={source} busy={busy} upgrade={()=>prepare("construction")}/> :
+            <p className="muted">Pars d’une situation réelle. Découvre les mots à garder, ceux à changer et les erreurs à éviter.</p>)}
           {tab === "examples" && (examples ? examples.map((item,i)=>{
             const added = !!findHighlight(cards,item.fr);
             return <article key={i}>

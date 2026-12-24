@@ -39,7 +39,7 @@ Ce calendrier est un choix pédagogique. Voir [Kim et Webb sur l’espacement](h
 
 ## Modifier un chunk
 
-« Sens » accueille le sens en arabe standard, le registre et le contexte. « Construction » propose une analyse par fragment et les temps de la phrase entière. Change la langue de l’explication sans refaire de demande. « 5 exemples » montre le même tour dans des situations différentes.
+« Sens » accueille le sens en arabe standard, le registre et le contexte. « Construction » propose une analyse par fragment et les temps de la phrase entière. Change la langue de l’explication sans refaire de demande. « Simplifier avec Gemini » met à jour une ancienne analyse. « Je n’ai pas compris » demande un nouvel exemple pour le passage choisi. Les questions suivantes utilisent les derniers échanges du passage et restent temporaires. « 5 exemples » montre le même tour dans des situations différentes.
 
 Chaque demande Gemini est facultative. Enregistre la carte pour conserver l’analyse et les exemples. Modifier la phrase invalide les explications associées. Ajouter un exemple crée immédiatement une carte distincte. L’audio utilise le cache local.
 

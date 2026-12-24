@@ -32,3 +32,15 @@ test("five distinct bilingual examples excluding original, meaning in Arabic",()
   assert.equal(validSection("meaning",{translation:"أنت تبالغ",tone:"عتاب",usage:"بين الأصدقاء"}),true);
   assert.equal(validSection("meaning",{translation:"أنت تبالغ"}),false);
 });
+
+test("older lessons remain readable while new ones need all beginner explanations",async()=>{
+  const {guidedLesson,lessonSchemas}=await import("../lib/chunk-lesson.mjs");
+  const pair={fr:"Tu parles à un ami.",ar:"تتحدث مع صديق."};
+  const guided={...construction,scene:pair,spoken:pair,parts:construction.parts.map(p=>({...p,practice:pair,mistake:pair}))};
+  assert.equal(guidedLesson(construction),false);
+  assert.equal(guidedLesson(guided),true);
+  assert.equal(guidedLesson({...guided,parts:[...guided.parts,...construction.parts]}),false);
+  assert.ok(lessonSchemas.construction.parts.items.required.includes("practice"));
+  const card=createCard({front:source,back:source,chunkLesson:{source,construction:guided}});
+  assert.deepEqual(scheduleReview(card,"good").chunkLesson.construction,guided);
+});
