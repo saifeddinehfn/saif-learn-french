@@ -37,11 +37,11 @@ Les touches 1 à 4 correspondent aux quatre notes. Espace affiche la réponse pu
 
 Ce calendrier est un choix pédagogique. Voir [Kim et Webb sur l’espacement](https://doi.org/10.1111/lang.12479) et [Karpicke et Roediger sur le rappel actif](https://pubmed.ncbi.nlm.nih.gov/18276894/).
 
-## Mon chunk à tous les temps
+## Modifier un chunk
 
-Dans l’éditeur de carte, ouvre « Mon chunk à tous les temps ». Choisis un parcours pour consulter les usages. Une seule demande à Gemini prépare 20 exemples oraux avec leur sens et une explication en arabe. Pour les expressions figées, le temps peut apparaître dans la phrase qui introduit la réplique. Les niveaux indiquent une progression pédagogique.
+« Sens » accueille le sens en arabe standard, le registre et le contexte. « Construction » propose une analyse par fragment et les temps de la phrase entière. Change la langue de l’explication sans refaire de demande. « 5 exemples » montre le même tour dans des situations différentes.
 
-« Enregistrer la carte » garde les exemples avec le chunk. Si la phrase ou le contexte change, régénère les exemples pour cette version avant d’enregistrer. Le bouton + ajoute immédiatement une carte de révision distincte. L’audio est généré uniquement à la demande et réutilise le stockage local.
+Chaque demande Gemini est facultative. Enregistre la carte pour conserver l’analyse et les exemples. Modifier la phrase invalide les explications associées. Ajouter un exemple crée immédiatement une carte distincte. L’audio utilise le cache local.
 
 ## Sens
 

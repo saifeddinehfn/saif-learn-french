@@ -64,15 +64,18 @@ async function run() {
             fields.includes("rewriteAr")?{rewrite:JSON.parse(parts[0].text).transcript,rewriteAr:ar}:{transcript:sentence};
           return Response.json({candidates:[{content:{parts:[{text:JSON.stringify(data)}]}}]});
         }
-        if (request.generationConfig.responseSchema.required.includes("priorSubj")) {
-          formRequests++;
-          const ids = request.generationConfig.responseSchema.required;
-          assert.equal(ids.length,20);
-          const text = JSON.stringify(Object.fromEntries(ids.map(id=>[id,{
-            fr:id==="priorSubj" ? "Je suis content que tu sois venu." : "Ce n’est pas grave.",
-            ar:"مثال للتدريب على الكلام."
-          }])));
-          return Response.json({candidates:[{content:{parts:[{text}]}}]});
+        if (fields.includes("parts") || fields.includes("examples") || fields.includes("translation")) {
+          const fr="Je viens de rentrer.", ar="لقد عدت للتوّ.";
+          const whole=["Présent","Passé composé","Imparfait","Futur simple","Futur proche","Conditionnel"].map(tense=>({tense,fr,ar}));
+          const data=fields.includes("parts") ? {
+            parts:[{fragment:"Je viens de",ar:"الفعل في الحاضر",fr:"Le verbe au présent",rows:whole}],
+            whole,noteAr:"ملاحظة",noteFr:"Le passé récent",
+          } : fields.includes("examples") ? {
+            examples:["ça arrive","on recommence","je peux attendre","j’en ai un autre","on verra demain"]
+              .map(end=>({fr:"Ce n’est pas grave, "+end+".",ar:"لا بأس."}))
+          } : {translation:ar,tone:"عادي",usage:"بعد العودة"};
+          if (data.examples) formRequests++;
+          return Response.json({candidates:[{content:{parts:[{text:JSON.stringify(data)}]}}]});
         }
         if (request.generationConfig.responseSchema.required.includes("spokenFr")) {
           assert.ok(request.generationConfig.responseSchema.required.includes("toneAr"));
@@ -223,44 +226,28 @@ async function run() {
     await (await find("Tous les niveaux (1)")).click();
     await find("Supprimer");
     document.querySelector('[aria-label="Modifier le chunk"]').click();
-    await (await find("Écouter la prononciation")).click();
-    await new Promise(r => setTimeout(r, 60));
-    assert.deepEqual(audioRequests, ["Je viens de rentrer."]);
-    await (await find("Sens en français")).click();
-    await new Promise(r => setTimeout(r, 60));
-    assert.match(document.querySelector("dialog .reading-answer").textContent,/il y a un instant/);
+    const editClick = async label => {
+      (await find(label)).click();
+      await new Promise(r => setTimeout(r, 55));
+    };
+    await editClick("Expliquer le sens");
+    assert.equal(document.querySelector("dialog textarea[lang=ar]").value, "لقد عدت للتوّ.");
     assert.match(document.querySelector('dialog [aria-label="Audio · Je viens de rentrer."]').textContent,/Répéter ×3/);
-    await (await find("Expliquer sans reformuler")).click();
-    await new Promise(r => setTimeout(r, 60));
-    assert.ok([...document.querySelectorAll("dialog textarea")].some(t => t.value === "عدت إلى المنزل للتوّ."));
-    await (await find("Expliquer la structure")).click();
-    await new Promise(r => setTimeout(r, 60));
-    const solution = document.querySelector('dialog section[aria-label="Structure de la phrase"] details');
-    assert.equal(solution.open, false);
-    solution.querySelector("summary").click();
-    assert.equal(solution.querySelector("textarea").value, "Je viens de boire un café.");
-    const slot = document.querySelector('dialog section[aria-label="Structure de la phrase"] input');
-    Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set.call(slot, "partir");
-    slot.dispatchEvent(new window.Event("input", { bubbles: true }));
-    await new Promise(r => setTimeout(r, 35));
-    assert.match(document.querySelector("dialog p[aria-live]").textContent, /Je viens de partir\./);
-    await (await find("Traduire selon le contexte")).click();
-    await new Promise(r => setTimeout(r, 60));
-    await (await find("Générer la phonétique")).click();
-    await new Promise(r => setTimeout(r, 60));
-    assert.match(document.querySelector("dialog").textContent, /Prononciation écrite/);
-    await (await find("Enregistrer la carte")).click();
-    await new Promise(r => setTimeout(r, 60));
-    assert.match(document.body.textContent, /ʒə vjɛ̃/);
-    assert.match(document.body.textContent, /il y a un instant/);
-    assert.match(document.body.textContent, /Je viens de \[infinitif\]/);
-    assert.match(document.body.textContent, /Je viens de manger/);
-    assert.match(document.body.textContent, /الترجمة حسب السياق/);
+    await editClick("Construction");
+    await editClick("Analyser la phrase");
+    const panel=()=>document.querySelector("dialog .lesson-body");
+    assert.match(panel().textContent,/الفعل في الحاضر/);
+    assert.equal(panel().querySelectorAll("table tbody tr").length,12);
+    await editClick("Français");
+    assert.match(panel().textContent,/Le passé récent/);
+    await editClick("العربية");
+    assert.match(panel().textContent,/ملاحظة/);
+    await editClick("Enregistrer la carte");
     assert.match(document.body.textContent, /لقد عدت للتوّ/);
-    assert.match(document.body.textContent, /تؤكد أن عودتك/);
-    assert.match(document.body.textContent, /Tu es chez toi/);
-    assert.match(document.querySelector(".my-reply").textContent, /Je viens de rentrer/);
-    assert.match(document.body.textContent, /passé récent/);
+    document.querySelector('[aria-label="Modifier le chunk"]').click();
+    await editClick("Construction");
+    assert.equal(panel().querySelectorAll("table").length,2);
+    await editClick("Enregistrer la carte");
     await (await find("B1 (0)")).click();
     await new Promise(r => setTimeout(r, 35));
     assert.doesNotMatch(document.body.textContent, /Je viens de rentrer/);
@@ -370,37 +357,28 @@ async function run() {
     await clickReview("Ajouter à Mes chunks");
     const standard = [...document.querySelectorAll("dialog textarea")].map(el=>el.value);
     assert.ok(standard.includes("Ce n’est pas grave."));
-    assert.ok(standard.includes("لتقبّل الاعتذار."));
-    const formsPanel = () => document.querySelector("dialog .spoken-forms");
-    formsPanel().querySelector("summary").click();
-    await clickReview("Générer les 20 exemples");
-    const selectForms = async () => {
-      const select = formsPanel().querySelector("select");
-      select.value="3";
-      select.dispatchEvent(new window.Event("change",{bubbles:true}));
-      await new Promise(r=>setTimeout(r,40));
-    };
-    assert.equal(formsPanel().querySelectorAll("article").length,5);
-    await selectForms();
-    assert.match(formsPanel().textContent,/Je suis content que tu sois venu/);
-    const chosen = formsPanel().querySelectorAll("article")[2];
+    assert.match(panel().textContent,/لتقبّل الاعتذار/);
+    await clickReview("5 exemples");
+    await clickReview("Créer 5 exemples");
+    assert.equal(panel().querySelectorAll("article").length,5);
+    const chosen=panel().querySelectorAll("article")[2];
     chosen.querySelector("button[aria-label]").click();
     await new Promise(r=>setTimeout(r,40));
-    assert.equal(audioRequests.at(-1),"Je suis content que tu sois venu.");
-    chosen.querySelector("button.small").click();
+    assert.equal(audioRequests.at(-1),"Ce n’est pas grave, je peux attendre.");
+    chosen.querySelector("button.button").click();
     await new Promise(r=>setTimeout(r,40));
     assert.match(chosen.textContent,/Déjà dans Mes chunks/);
+    assert.equal(chosen.querySelector("button.button").disabled,true);
     await clickReview("Enregistrer la carte");
     await clickReview("Modifier ma carte");
-    formsPanel().querySelector("summary").click();
-    await selectForms();
-    assert.match(formsPanel().textContent,/Je suis content que tu sois venu/);
+    await clickReview("5 exemples");
+    assert.match(panel().textContent,/je peux attendre/);
     assert.equal(formRequests,1);
     const original = document.querySelector('dialog textarea[lang="fr"]');
     Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype,"value").set.call(original,"On verra.");
     original.dispatchEvent(new window.Event("input",{bubbles:true}));
     await new Promise(r=>setTimeout(r,40));
-    assert.doesNotMatch(formsPanel().textContent,/Je suis content que tu sois venu/);
+    assert.doesNotMatch(panel().textContent,/je peux attendre/);
     document.querySelector('dialog [aria-label="Fermer"]').click();
     await new Promise(r=>setTimeout(r,40));
     await clickReview("Modifier ma carte");
@@ -409,7 +387,7 @@ async function run() {
     const values = [...document.querySelectorAll("dialog textarea")].map(el => el.value);
     assert.ok(values.includes("T’inquiète, c’est rien."));
     assert.ok(values.includes("لا بأس."));
-    assert.ok(values.includes("لطمأنة صديق."));
+    assert.match(panel().textContent,/لطمأنة صديق/);
     await clickReview("Enregistrer la carte");
     await find("Modifier ma carte");
     await enterSense("textarea", "واش بصح؟");
