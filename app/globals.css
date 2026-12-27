@@ -950,3 +950,14 @@ small[lang=ar],.spoken-forms small[dir=rtl] {font-size:16px}
 .lesson-turn strong {display:block;margin-bottom:8px;color:var(--blue-dark)}
 .lesson-question {display:grid;gap:8px}
 .lesson-question textarea {font-size:16px}
+
+.study-tool {padding:18px;border:1px solid var(--line);border-radius:16px;background:var(--canvas);min-width:0;overflow-wrap:anywhere}
+.study-tool summary,.oral-session summary {cursor:pointer;font-weight:700;padding:10px 0;color:var(--blue-dark)}
+.study-tool .tense {background:white;padding:16px;border-radius:12px}
+.study-tool .tense strong {border-left:3px solid var(--blue);padding-left:12px}
+.study-tool .level-list {max-height:48vh;overflow:auto}
+.study-tool .level-list label {justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)}
+.study-tool .level-list select {width:82px;flex-shrink:0}
+.rule-lang {max-width:440px;flex-wrap:wrap}
+.rule-lang button {min-width:82px}
+.oral-session .oral-line {overflow-wrap:anywhere;max-height:40vh;overflow:auto}
