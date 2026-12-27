@@ -4,6 +4,7 @@ import { guidedLesson } from "../lib/chunk-lesson.mjs";
 import { askTeacher, generate, generateLesson } from "../lib/gemini.mjs";
 import { chunkNotes, readChunkNotes, voiceDirection } from "../lib/chunk-guidance.mjs";
 import { findHighlight } from "../lib/reader.mjs";
+import { classify } from "../lib/gemini.mjs";
 import { createCard } from "../lib/learning.mjs";
 import { ChunkAudio } from "./ChunkModels";
 import { Button, Sheet, Recorder, IconButton, ResumeAudio } from "./ui";
@@ -163,6 +164,11 @@ export function CardEditor({ card, cards = [], set, onSave, onClose, apiKey, spe
     setBusy(true);
     setError("");
     try {
+      if(section==="level"){
+        const [suggestion]=await classify(apiKey,[source],signal);
+        if(!signal.aborted)setCardLevel(suggestion);
+        return;
+      }
       if (section === "record") {
         const result = await generate(apiKey, "speechTranscript", {}, recording, signal);
         if (!signal.aborted) {
@@ -234,6 +240,7 @@ export function CardEditor({ card, cards = [], set, onSave, onClose, apiKey, spe
         </div>}
         <textarea id="chunk-front" lang="fr" dir="ltr" disabled={busy} required maxLength={3000} rows={2}
           value={front} onChange={e=>change(e.target.value)} placeholder="J’aimerais prendre rendez-vous."/>
+        {source && <Button tone="secondary" disabled={busy} onClick={()=>prepare("level")}>Estimer le niveau avec Gemini · {cardLevel}</Button>}
         {source && <ChunkAudio id="card-editor" direction={direction} text={source} speech={speech}/>}
         {card?.id && !original && <small>Phrase modifiée. À l’enregistrement, les explications de l’ancienne phrase seront remplacées.</small>}
         <div className="lesson-switch" role="group" aria-label="Étudier le chunk">

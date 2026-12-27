@@ -3,41 +3,13 @@ import {ChunkAction} from "./ChunkAction";
 
 import { conversation, voiceClips, clipTurns } from "../lib/scene-voices.mjs";
 import { useState, useEffect, useRef, useMemo } from "react";
-import { Button, Arabic, Recorder } from "./ui";
-import GuidedOral from "./GuidedOral";
+import { Button, Recorder } from "./ui";
+
 import { generate } from "../lib/gemini.mjs";
 import { scenes, lesson, compareWords } from "../lib/oral-training.mjs";
 import { oralCatalog } from "../lib/oral.mjs";
 import { readChunkNotes, voiceDirection } from "../lib/chunk-guidance.mjs";
 
-function Check({ data, seed }) {
-  const [picked, choose] = useState("");
-  const [question, right, ...wrong] = data;
-  const options = [...wrong];
-  options.splice(seed % 3, 0, right);
-  return (
-    <div className="stack-sm">
-      <strong>{question}</strong>
-      <div className="row wrap">
-        {options.map((x) => (
-          <Button
-            key={x}
-            className="small"
-            tone={picked === x ? "secondary" : "ghost"}
-            aria-pressed={picked === x}
-            onClick={() => choose(x)}
-          >
-            {x}
-          </Button>
-        ))}
-      </div>
-      <div role="status">
-        {picked &&
-          (picked === right ? "Exact !" : "Réécoute avant de réessayer.")}
-      </div>
-    </div>
-  );
-}
 function Dictation({ target }) {
   const [draft, write] = useState(""),
     [checked, check] = useState(false);
@@ -74,26 +46,6 @@ function Dictation({ target }) {
   );
 }
 
-const listenSteps = ["Sens", "Détail", "Dictée", "Récit"];
-const shadowSteps = ["Écho", "En décalé", "Comparaison", "Réponse"];
-const listenTips = [
-  "Sans lire, cherche ce que les personnes veulent obtenir.",
-  "Réécoute en ciblant une information précise. Note-la de mémoire.",
-  "Écoute un groupe de mots, écris-le, puis vérifie avant de continuer.",
-  "Cache le texte. Résume la scène en deux phrases, puis réponds à la personne.",
-];
-const shadowTips = [
-  "Écoute le modèle en entier. Pendant la pause, répète en gardant les mêmes groupes de souffle.",
-  "Commence un ou deux mots après la voix, sans attendre la fin. Suis les accents et les pauses. Refais-le sans texte à vitesse normale.",
-  "Avec des écouteurs, lance le micro puis le modèle. Parle juste derrière la voix. Arrête le micro et alterne les deux écoutes.",
-  "Sans lire ni imiter, réponds à la situation en changeant un détail. Fais un deuxième essai plus naturel.",
-];
-const cuesAr = [
-  "استمع أولًا، ثم كرّر أثناء الصمت مع الحفاظ على مواضع الوقف.",
-  "ابدأ بعد كلمة أو كلمتين واستمرّ مع الصوت دون انتظار نهاية الجملة. أخفِ النص في المحاولة التالية.",
-  "شغّل الميكروفون ثم النموذج بسماعات الأذن. قارن تسجيلك بالنموذج وركّز على فرق واحد.",
-  "أجب بكلماتك دون قراءة، وغيّر تفصيلًا ثم أعد المحاولة.",
-];
 function Retell({level,stop}) {
   const [short,quick]=useState(level.startsWith("A"));
   const [round,move]=useState(0);
@@ -119,19 +71,8 @@ function Retell({level,stop}) {
     <small>Télécharge les prises à garder avant de changer d’étape ou de durée.</small>
   </div>;
 }
-function Session({
-  cards,openChunk,
-  scene,
-  level,
-  speech,
-  apiKey,
-  help,
-  shadow,
-  notes,
-  note,
-  switchTo,
-  sourceId,
-}) {
+function Session({cards,openChunk,scene,level,speech,apiKey,settings,help,notes,note,switchTo,lock}) {
+  const sourceId=scene.id;
   const turns = useMemo(
     () => conversation(scene.text, scene.mode).map(t=>scene.voice===1?{...t,role:1}:t),
     [scene.text, scene.mode],
@@ -142,29 +83,13 @@ function Session({
   const [pos, select] = useState(() =>
     sourceId==="pdf"?0:Math.max(0, Math.min(parts.length - 1, Number(notes[posKey]) || 0)),
   );
-  const [phase, phaseSet] = useState(0),
-    [speed, setSpeed] = useState(shadow ? 0.8 : 1);
-  const [script, show] = useState(shadow),
-    [status, tell] = useState(""),
-    [loops, loop] = useState(3);
-  const [focus, choose] = useState("Rythme"),
-    [rated, rate] = useState("");
-  const timer = useRef(null),
-    box = useRef(null),
-    sequence = useRef(0);
-  const line = parts[pos],
-    segment = shadow ? phase !== 3 : phase === 2;
-  const [span, group] = useState(3);
-  const connected = shadow && (phase === 1 || phase === 2);
-  const spoken = segment ? clipTurns(clips, pos, connected ? span : 1) : turns;
-  const text = spoken.map((t) => t.text).join("\n");
-  const two = new Set(spoken.map((t) => t.role)).size > 1;
-  const [pass,setPass]=useState(0);
-  const [reflection,reflect]=useState("");
-  const [pdfAnswers,setAnswers]=useState({});
-  const [prediction,predict]=useState("");
-  const [heard, remember] = useState("");
-  const steps = shadow ? shadowSteps : listenSteps;
+  const [segment,split]=useState(false),[script,show]=useState(true);
+  const [status,tell]=useState(""),[take,setTake]=useState(false);
+  const timer=useRef(null),box=useRef(null),sequence=useRef(0);
+  const spoken=segment?clipTurns(clips,pos,1):turns;
+  const text=spoken.map(t=>t.text).join("\n");
+  const line=parts[pos]||text;
+  const takeId=segment?pos:"all";
   function stop() {
     sequence.current++;
     clearTimeout(timer.current);
@@ -182,13 +107,9 @@ function Session({
     },
     [speech.stop],
   );
-  const [take, setTake] = useState("");
-  const [warning, warn] = useState("");
-  const takeId = [pos, span, phase].join("/");
-  const answerKey =
-    (phase ? "detail" : "gist") +
-    (sourceId === "own" ? "" : ":" + level + ":" + sourceId);
-  function play(count, compare = false, guided = false) {
+  const [warning,warn]=useState("");
+  function play(count=1,speed=1,compare=false){
+    if(!apiKey)return settings();
     warn("");
     stop();
     const turn = sequence.current;
@@ -216,9 +137,7 @@ function Session({
             }
             return;
           }
-          if(guided)setPass(p=>Math.min(3,p+1));
-          remember(text);
-          const echo = shadow && phase === 0;
+          const echo = segment;
           if (echo) tell("À toi · répète à voix haute");
           if (n === count && !echo) {
             tell("");
@@ -242,296 +161,43 @@ function Session({
     }
     run(1);
   }
-  function step(i) {
-    stop();
-    if (i !== phase) setTake("");
-    reflect("");
-    setPass(0);
-    phaseSet(i);
-    show(shadow && i === 0);
-    rate("");
-    setSpeed(shadow && i === 0 ? 0.8 : 1);
+  function change(next){
+    stop();select(next);setTake(false);
+    if(sourceId!=="pdf")note(posKey,String(next));
   }
-  function change(i) {
-    stop();
-    setTake("");
-    setPass(0);reflect("");
-    select(i);
-    if(sourceId!=="pdf")note(posKey, String(i));
-    rate("");
-  }
-  const active = !!speech.playing || (!!status && !speech.error);
-  const ref = scene.checks?.[phase];
-  return (
-    <div
-      ref={box}
-      className="routine-stack oral-session"
-      onPlayCapture={() => {
-        speech.stop();
-        sequence.current++;
-        clearTimeout(timer.current);
-        tell("");
-      }}
-    >
-      <div role="group" aria-label="Étapes" className="oral-steps">
-        {steps.map((label, i) => (
-          <button
-            key={label}
-            aria-pressed={phase === i}
-            onClick={() => step(i)}
-          >
-            <small>0{i + 1}</small>
-            {label}
-          </button>
-        ))}
-      </div>
-      <div className="stack-sm">
-        <p>{(shadow ? shadowTips : listenTips)[phase]}</p>
-        {help && (
-          <Arabic>
-            {shadow
-              ? cuesAr[phase]
-              : [
-                  "حدّد غرض الحوار دون قراءة النص.",
-                  "استمع مجددًا وحدّد معلومة دقيقة.",
-                  "اكتب ما سمعته ثم قارن إجابتك بالنص.",
-                  "لخّص الموقف ثم أجب بأسلوبك دون قراءة.",
-                ][phase]}
-          </Arabic>
-        )}
-      </div>
-      {!shadow && phase===0 && <label>Avant l’écoute · que prévois-tu ? (facultatif)
-        <input maxLength={180} value={prediction} placeholder="Je pense que…" onChange={e=>predict(e.target.value)}/>
-      </label>}
-      {phase===1&&<div className="oral-coach stack-sm">
-        <strong>{shadow?"Imiter puis se détacher du texte":"Trois écoutes guidées"}</strong>
-        {pass<3?<Button disabled={active} tone="secondary" onClick={()=>{
-          show(shadow?pass===0:pass===1);play(1,false,true);
-        }}>{(shadow?["1 · Imiter avec le texte","2 · Refaire sans lire","3 · Reprendre avec émotion"]:["1 · Repérer sans lire","2 · Vérifier avec le texte","3 · Confirmer sans lire"])[pass]}</Button>:
-          <><label>{shadow?"Qu’est-ce qui reste difficile à imiter ?":"Quel passage comprends-tu mieux ?"}
-            <input maxLength={240} value={reflection} onChange={e=>reflect(e.target.value)}/></label>
-            <Button tone="ghost" onClick={()=>{stop();setPass(0);show(false);}}>Refaire les trois passages</Button></>}
-        {!shadow&&prediction&&<p>Ton hypothèse · {prediction}</p>}
-      </div>}
-      {phase === 3 && <strong className="oral-line">{scene.task}</strong>}
-      {segment && (
-        <div className="routine-heading wrap">
-          <Button
-            className="small"
-            tone="ghost"
-            disabled={!pos}
-            onClick={() => change(pos - 1)}
-          >
-            ← Avant
-          </Button>
-          <strong aria-live="polite">
-            Extrait {pos + 1}
-            {connected && span > 1 && pos + 1 < parts.length
-              ? "–" + Math.min(parts.length, pos + span)
-              : ""}{" "}
-            / {parts.length}
-          </strong>
-          <Button
-            className="small"
-            tone="ghost"
-            disabled={pos === parts.length - 1}
-            onClick={() => change(pos + 1)}
-          >
-            Après →
-          </Button>
-        </div>
-      )}
-      <small className="caption">
-        {two ? "Gemini · Dialogue à deux voix · Kore et Puck"
-          : "Gemini · Une voix · " + (spoken[0]?.role ? "Puck" : "Kore")}
-      </small>
-      {script && (
-        <>
-          <div className="oral-line" lang="fr">{text}</div>
-          <ChunkAction text={text} deck="Écoute" cards={cards} openChunk={openChunk}/>
-        </>
-      )}
-      <div className="row wrap">
-        <Button
-          icon={active ? "stop" : "volume"}
-          onClick={() => (active ? stop() : play(1))}
-        >
-          {active
-            ? "Arrêter"
-            : heard === text ? "Réécouter" : "Écouter avec Gemini"}
-        </Button>
-        <Button tone="ghost" onClick={() => show(!script)}>
-          {script ? "Masquer le texte" : "Afficher le texte"}
-        </Button>
-      </div>
-      <div className="row wrap">
-        <label>
-          Vitesse
-          <select
-            value={speed}
-            onChange={(e) => {
-              stop();
-              setSpeed(+e.target.value);
-            }}
-          >
-            {[0.65, 0.8, 0.9, 1, 1.1].map((v) => (
-              <option key={v} value={v}>
-                {v}×
-              </option>
-            ))}
-          </select>
-        </label>
-        {connected && (
-          <label>
-            Enchaîner
-            <select
-              value={span}
-              onChange={(e) => {
-                stop();
-                setPass(0);reflect("");group(+e.target.value);
-                setTake("");
-                rate("");
-              }}
-            >
-              <option value={1}>1 extrait</option>
-              <option value={3}>Jusqu’à 3</option>
-              <option value={6}>Jusqu’à 6</option>
-            </select>
-          </label>
-        )}
-        {segment && (
-          <>
-            <label>
-              Passages
-              <select
-                value={loops}
-                onChange={(e) => {
-                  stop();
-                  loop(+e.target.value);
-                }}
-              >
-                {[2, 3, 5].map((v) => (
-                  <option key={v}>{v}</option>
-                ))}
-              </select>
-            </label>
-            <Button
-              tone="secondary"
-              disabled={active}
-              onClick={() => play(loops)}
-            >
-              Boucle ×{loops}
-            </Button>
-          </>
-        )}
-      </div>
-      {speech.error ? (
-        <p role="alert">{speech.error}</p>
-      ) : (
-        <small role="status">
-          {speech.loading ? "Préparation audio…" : status}
-        </small>
-      )}
-      {!shadow &&
-        phase < 2 &&
-        (ref ? (
-          <Check key={phase} data={ref} seed={scene.text.length + phase} />
-        ) : (
-          <label>
-            {phase
-              ? "Quel détail as-tu entendu ?"
-              : "Quelle est l’idée principale ?"}
-            <textarea
-              dir="auto"
-              value={(sourceId==="pdf"?pdfAnswers:notes)[answerKey] || ""}
-              onChange={(e) => sourceId==="pdf"?setAnswers({...pdfAnswers,[answerKey]:e.target.value}):note(answerKey, e.target.value)}
-            />
-          </label>
-        ))}
-      {!shadow && phase === 2 && <Dictation key={pos} target={line} />}
-      {phase===3&&!shadow&&<Retell level={level} stop={stop}/>}
-      {shadow && (phase === 3 || phase === 2) && (
-        <Recorder
-          key={takeId}
-          limit={60}
-          onStart={()=>{stop();setTake("");}}
-          onRecorded={() => {
-            stop();
-            setTake(takeId);
-          }}
-        />
-      )}
-      {shadow && phase === 2 && take === takeId && (
-        <>
-          <Button
-            tone="secondary"
-            disabled={active}
-            onClick={() => play(1, true)}
-          >
-            Comparer · modèle puis ma voix
-          </Button>
-          {warning && <p role="alert">{warning}</p>}
-        </>
-      )}
-      {shadow && phase === 2 && (
-        <>
-          <label>
-            À comparer
-            <select
-              value={focus}
-              onChange={(e) => {
-                choose(e.target.value);
-                rate("");
-              }}
-            >
-              {["Rythme", "Intonation", "Liaisons", "Voyelles"].map((v) => (
-                <option key={v}>{v}</option>
-              ))}
-            </select>
-          </label>
-          <p>
-            {
-              {
-                Rythme: "Tes pauses tombent-elles au même endroit ?",
-                Intonation:
-                  "La fin de la phrase monte-t-elle ou descend-elle comme le modèle ?",
-                Liaisons: "Entends-tu les mêmes consonnes entre les mots ?",
-                Voyelles: "Compare une syllabe à la fois, surtout u et ou.",
-              }[focus]
-            }
-          </p>
-          <div className="row wrap">
-            {["À retravailler", "Proche du modèle"].map((v) => (
-              <Button
-                key={v}
-                aria-pressed={rated === v}
-                tone={rated === v ? "secondary" : "ghost"}
-                onClick={() => rate(v)}
-              >
-                {v}
-              </Button>
-            ))}
-          </div>
-          {rated && (
-            <p>
-              {rated === "À retravailler"
-                ? "Reprends le passage à 0,8×, puis réenregistre à 1×."
-                : "Essaie maintenant sans le modèle."}
-            </p>
-          )}
-        </>
-      )}
-      {phase < 3 ? (
-        <Button onClick={() => step(phase + 1)}>
-          Continuer · {steps[phase + 1]}
-        </Button>
-      ) : (
-        <Button onClick={() => switchTo(shadow ? "chunks" : "shadow")}>
-          {shadow ? "Passer à Mes chunks" : "Imiter cette scène"}
-        </Button>
-      )}
+  const active=!!speech.playing||!!status&&!speech.error;
+  return <div className="oral-session stack-sm" ref={box}>
+    <h2>Écoute et répète</h2>
+    <p>Écoute le texte entier ou choisis une phrase. Répète à voix haute, au même rythme.</p>
+    {help&&<p lang="ar" dir="rtl">استمع إلى النص كاملًا أو اختر جملة. كرّرها بصوت مرتفع وحاول تقليد النطق والإيقاع.</p>}
+    <div className="row wrap">{["Tout le texte","Phrase par phrase"].map((label,i)=>
+      <Button key={label} tone={segment===!!i?"primary":"secondary"} aria-pressed={segment===!!i}
+        onClick={()=>{stop();split(!!i);setTake(false);}}>{label}</Button>)}</div>
+    {segment&&<div className="routine-heading wrap">
+      <Button tone="secondary" disabled={!pos} onClick={()=>change(pos-1)}>Précédente</Button>
+      <strong>{pos+1} / {parts.length}</strong>
+      <Button tone="secondary" disabled={pos>=parts.length-1} onClick={()=>change(pos+1)}>Suivante</Button>
+    </div>}
+    {script&&<div className="oral-line" style={{whiteSpace:"pre-line"}}>{text}</div>}
+    <div className="row wrap">
+      {active?<Button onClick={stop}>Arrêter</Button>:<>
+        <Button onClick={()=>play()}>{apiKey?"Écouter":"Configurer Gemini pour écouter"}</Button>
+        {apiKey&&<><Button tone="secondary" onClick={()=>play(1,.75)}>Écouter lentement</Button>
+        <Button tone="secondary" onClick={()=>play(3)}>Répéter ×3</Button></>}
+      </>}
+      <Button tone="ghost" onClick={()=>show(!script)}>{script?"Masquer le texte":"Afficher le texte"}</Button>
     </div>
-  );
+    <div role="status">{speech.loading?"Préparation audio…":speech.error||warning||status}</div>
+    {scene.translationAr&&<details><summary>Traduction du texte</summary><p lang="ar" dir="rtl">{scene.translationAr}</p></details>}
+    <Recorder key={takeId} limit={60} onActive={lock} onStart={()=>{stop();setTake(false);}} onRecorded={()=>{stop();setTake(true);}}/>
+    {take&&apiKey&&<Button tone="secondary" onClick={()=>play(1,1,true)}>Comparer avec ma voix</Button>}
+    <ChunkAction text={text} deck="Écoute" cards={cards} openChunk={openChunk}/>
+    <details><summary>Autres exercices</summary>
+      {segment&&<Dictation key={pos} target={line}/>}
+      <Retell level={level} stop={stop}/>
+    </details>
+    <Button tone="ghost" onClick={()=>{stop();switchTo("chunks");}}>Passer à Mes chunks</Button>
+  </div>;
 }
 export function Listening({
   openChunk,
@@ -549,15 +215,14 @@ export function Listening({
   help,
   switchTo,
 }) {
-  const [guided,guide]=useState(true),[shadow,imitate]=useState(false);
   const [locked,lock]=useState(false);
   const [voice,choose]=useState(()=>{try{return Number(localStorage.getItem("oral-voice"))===1?1:0;}catch{return 0;}});
   const storyKey="story-"+level;
   const story=notes[storyKey];
-  const [auto,setAuto]=useState(null);
+
   const options=useRef(null),generator=useRef(null);
   function leaveOptions(){
-    speech.stop();setAuto(null);fail("");
+    speech.stop();fail("");
     if(options.current)options.current.open=false;
   }
   async function createStory(){
@@ -571,11 +236,11 @@ export function Listening({
       const text=data.passage.trim().replace(/\s+/g," ");
       if(!text||text.length>2200)throw Error("Le passage est inutilisable. Réessaie.");
       const token=String(Date.now());
-      leaveOptions();clearPassage();guide(true);imitate(false);
+      leaveOptions();clearPassage();
       note(storyKey,{text,title:data.title,direction:data.direction,translationAr:data.translationAr,voice,token});
       note("shadowPlan-"+level+"-story",null);
       note(sourceKey,"story");
-      setAuto(token);
+
     }catch(e){if(!controller.signal.aborted)fail(e.message);}
     finally{if(!controller.signal.aborted)wait(false);}
   }
@@ -667,7 +332,7 @@ export function Listening({
     }
   }
   const name=scene.id==="story"?(scene.voice?"Lucas":"Camille"):scene.mode==="solo"?"Camille":"Scène";
-  const chooseScene=id=>{leaveOptions();clearPassage();note(sourceKey,id);imitate(false);};
+  const chooseScene=id=>{leaveOptions();clearPassage();note(sourceKey,id);};
   return <div className="oral-work stack-sm">
     <div className="shadow-source stack-sm">
       <div className="routine-heading wrap"><strong dir="auto">{scene.id.startsWith("card")?"Ma carte":scene.title}</strong>
@@ -676,7 +341,7 @@ export function Listening({
       {scene.id!=="story"&&!passage&&<Button tone="secondary" icon="spark" disabled={busy||locked} onClick={createStory}>
         {busy?"Création…":"Créer un extrait Gemini"}</Button>}
       <details ref={options}>
-        <summary>Thème, voix et autres extraits</summary>
+        <summary>Changer de texte, de niveau ou de voix</summary>
         <fieldset className="stack-sm" disabled={busy||locked}>
           <label>Niveau de travail<select value={level} onChange={e=>changeLevel(e.target.value)}>
             {["A1","A2","B1","B2","C1","C2"].map(l=><option key={l}>{l}</option>)}
@@ -687,7 +352,7 @@ export function Listening({
             choose(Number(e.target.value));try{localStorage.setItem("oral-voice",e.target.value);}catch{}
           }}><option value="0">Camille · Kore</option><option value="1">Lucas · Puck</option></select></label>
           <small>Une voix · environ 30 à 60 s. Le nouvel extrait remplace celui du jour à ce niveau.</small>
-          <Button icon="spark" onClick={createStory}>{busy?"Création…":"Générer le texte et la voix"}</Button>
+          <Button icon="spark" onClick={createStory}>{busy?"Création…":"Créer le texte"}</Button>
           <label>Extraits disponibles<select value={scene.id} onChange={e=>chooseScene(e.target.value)}>
             {sources.map(s=><option key={s.id} value={s.id}>{s.title}</option>)}
           </select></label>
@@ -707,19 +372,10 @@ export function Listening({
         </fieldset>
       </details>
     </div>
-    {!apiKey&&<Button tone="secondary" onClick={settings}>Configurer les voix Gemini</Button>}
     {error&&<p role="alert">{error}</p>}
     <div inert={busy||undefined} className="stack-sm">
-      {guided?<GuidedOral key={scene.id+scene.text+scene.mode+(scene.token||"")}
-        {...{scene,level,apiKey,speech,help,switchTo,notes,note,lock,cards,openChunk}} autoPlay={!!auto&&scene.token===auto}/>:
-        <Session key={scene.id+scene.text+scene.mode+shadow} scene={{mode:"dialogue",...scene}}
-          {...{level,speech,apiKey,help,shadow,notes,note,cards,openChunk}} sourceId={scene.id}
-          switchTo={id=>{speech.stop();if(id==="shadow")imitate(true);else switchTo(id);}}/>}
-      <div className="row wrap">
-        <Button tone="ghost" disabled={locked} onClick={()=>{leaveOptions();guide(!guided);imitate(false);}}>
-          {guided?"Mode libre":"Parcours guidé"}</Button>
-        {!guided&&<Button tone="ghost" onClick={()=>{speech.stop();imitate(!shadow);}}>{shadow?"Écoute libre":"Imitation libre"}</Button>}
-      </div>
+      <Session key={scene.id+scene.text+scene.mode+(scene.token||"")} scene={{mode:"dialogue",...scene}}
+        {...{level,speech,apiKey,settings,help,notes,note,cards,openChunk,switchTo,lock}}/>
     </div>
   </div>;
 }

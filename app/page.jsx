@@ -13,6 +13,7 @@ import {
 import {searchKey} from "../lib/chunk-text.mjs";
 import ChunkReview from "../components/ChunkReview";
 import ChunkModels, { ChunkAudio, ChunkGuidance } from "../components/ChunkModels";
+import { LevelReview } from "../components/StudyTools";
 import { CardEditor } from "../components/CardEditor";
 import GeminiSettings from "../components/GeminiSettings";
 import { Listening } from "../components/Listening";
@@ -588,6 +589,7 @@ function Workspace({ session, changeAccount }) {
                         </div>
                         {state.cards.length>0&&<input type="search" dir="auto" aria-label="Rechercher dans mes cartes" placeholder="Phrase, sens ou atelier…" value={query}
                           onChange={e=>{speech.stop();search(e.target.value);}}/>}
+                        <LevelReview cards={savedCards} set={set} apiKey={apiKey} settings={()=>showSettings(true)}/>
                         {!savedCards.length && <p className="muted">{term?"Aucune expression trouvée.":state.cards.length
                           ? "Aucune carte à ce niveau. Sélectionnez Tous les niveaux."
                           : "Ajoutez une expression du catalogue ou créez votre propre carte."}</p>}

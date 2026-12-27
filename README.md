@@ -10,9 +10,7 @@ Arrêter la lecture laisse une génération déjà envoyée se terminer et se sa
 
 ## Écoute et shadowing
 
-La séance dure 25 minutes par défaut. « Créer un extrait Gemini » prépare un récit de 30 à 60 secondes environ et lance trois écoutes sans texte. Sous « Thème, voix et autres extraits », choisir le niveau, le sujet et une voix pour les prochains récits. Un nouveau récit remplace celui du jour pour ce niveau. On peut aussi travailler avec les scènes, les cartes ou un texte personnel.
-
-Lire le texte et son sens en arabe, répéter chaque phrase, ralentir si nécessaire à 0,75×, puis suivre la voix avec un léger décalage. Reprendre à vitesse normale sans lire, comparer les prises et raconter librement. Le journal conserve l’étape, les écoutes terminées et la phrase par jour, niveau et source, sauf pour les passages PDF temporaires.
+L’écoute se fait en mode libre. Choisis le texte entier ou une phrase, le débit normal ou lent, et le nombre de passages (un ou trois). Masque le texte à volonté. Enregistre ta voix pour la comparer au modèle. Les autres exercices restent facultatifs. Le menu permet de sélectionner un extrait, une carte ou un texte personnel et de créer un récit avec Gemini. Le nouveau récit remplace celui du même niveau. Télécharge tes prises avant de changer de phrase.
 
 Seul Gemini produit les voix françaises. Si le navigateur suspend la lecture, toucher « Lire l’audio Gemini » pour reprendre le même enregistrement sans nouvelle génération. Chaque dialogue utilise Kore et Puck, y compris pour les extraits isolés. Pour les textes personnels, utiliser des noms suivis de deux-points ou choisir Dialogue avec une réplique par ligne. Les audios sont mis en cache sur l’appareil lorsque le navigateur le permet. La voix Gemini et la création de dialogues consomment le quota de la clé personnelle. Pour comparer sa voix au modèle, utiliser des écouteurs, lancer le micro et le modèle puis arrêter le micro. Télécharger la prise avant de changer de passage pour la conserver. La comparaison est une autoévaluation.
 
@@ -25,9 +23,13 @@ Repères pédagogiques et fonctionnels
 
 ## Règles pour parler
 
-Choisis une règle de A1 à C2 ou écris une question libre. Gemini répond en français ou en arabe standard avec des exemples en français. Tu peux changer de langue, demander un autre exemple ou tester ta compréhension. La règle et les six derniers échanges accompagnent chaque question. La discussion reste en mémoire jusqu’au changement de règle ou à la fermeture de l’atelier. Le classement propose un ordre de travail pour la conversation. L’historique des anciennes leçons reste intact.
+Choisis une règle de A1 à C2 ou écris une question libre. Gemini explique par défaut en français simple et en arabe standard, avec des exemples traduits et une erreur expliquée. Tu peux changer de langue, demander un autre exemple ou tester ta compréhension. La règle et les six derniers échanges accompagnent chaque question. La discussion reste en mémoire jusqu’au changement de règle ou à la fermeture de l’atelier. Le classement propose un ordre de travail pour la conversation. L’historique des anciennes leçons reste intact.
+
+Dans « Conjuguer un verbe », saisis un infinitif, y compris pronominal. Les onglets A1 à C1 regroupent les temps, modes et formes à apprendre, avec un exemple traduit par emploi. Cette progression est indicative.
 
 ## Réviser mes chunks
+
+Dans Mes cartes, filtre les expressions puis ouvre « Classer mes phrases avec Gemini ». L’estimation A1 à C2 envoie uniquement les phrases françaises par lots de vingt au maximum. Vérifie et ajuste les niveaux avant de les appliquer. Les révisions sont conservées. Dans l’éditeur d’une carte, estime le niveau puis enregistre ou annule.
 
 Choisis le sens de révision avec « Sens → français » ou « Français → sens ». Le navigateur garde ce choix. Essaie de répondre avant de vérifier. Sans traduction, complète les initiales ou ajoute un sens.
 
@@ -87,8 +89,6 @@ Parler sépare la transcription audio, la reformulation globale et le bilan péd
 
 Après la correction, toucher une phrase de la version reformulée ou sélectionner un passage, puis choisir Ajouter à Mes chunks. La carte reste un brouillon jusqu’à son enregistrement. Une expression déjà présente ouvre sa fiche existante.
 
-Le parcours guidé est proposé à l’ouverture. Le mode libre permet de choisir une activité isolée.
-- Le mode libre conserve les six étapes d’écoute. Anticiper et écouter sans lire, repérer un détail, sélectionner un passage dans le texte pendant l’écoute, faire sa dictée, réécouter sans texte et vérifier son résumé, puis raconter en 60/45/30 secondes ou 4/3/2 minutes.
 - Dans Lecture, choisir Travailler la page à l’oral ou partir d’un surlignage. Le texte à lire est envoyé à Gemini pour la génération audio.
 
 Les durées et la progression sont des choix pédagogiques. Travaux utilisés pour concevoir les exercices

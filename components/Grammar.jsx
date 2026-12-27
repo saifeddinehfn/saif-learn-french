@@ -2,6 +2,7 @@
 import {useEffect,useRef,useState} from "react";
 import {Button,IconButton,Icon} from "./ui";
 import {ChunkAction} from "./ChunkAction";
+import {VerbGuide} from "./StudyTools";
 import {askTeacher} from "../lib/gemini.mjs";
 const rules = {
   A1: [
@@ -110,7 +111,7 @@ function Reply({reply,ar,cards,openChunk}){
   const lines=reply.replace(/\\n/g,"\n").split(/\r?\n|(?<=[.!?؟])\s+(?=(?:Exemple|مثال)\s*[:：])/iu)
     .map(x=>x.trim().replace(/^#{1,5}\s+|\*\*/g,"")).filter(Boolean)
     .flatMap(line=>line.length>220?line.split(/(?<=[.!?؟])\s+(?=[A-ZÀ-Ü\u0621-\u064a])/u):[line]);
-  return <div className="rule-reply" lang={ar?"ar":"fr"} dir={ar?"rtl":"ltr"}>
+  return <div className="rule-reply" lang={ar===true?"ar":"fr"} dir={ar===true?"rtl":"ltr"}>
     {lines.map((line,i)=>{
       const example=line.match(/^(?:[-•]\s*)?(?:Exemple|مثال)\s*\d*\s*[:：]\s*(.+)$/iu);
       if(example)return <div key={i} className="rule-example" dir="ltr">
@@ -126,7 +127,7 @@ export default function Grammar({apiKey, settings, level, help,cards,openChunk})
   const [topic,setTopic]=useState(null);
   const [history,setHistory]=useState([]);
   const [input,edit]=useState("");
-  const [ar,setAr]=useState(!!help);
+  const [ar,setAr]=useState("both");
   const [pending,setPending]=useState("");
   const [error,fail]=useState("");
   const [open,show]=useState(false);
@@ -182,10 +183,10 @@ export default function Grammar({apiKey, settings, level, help,cards,openChunk})
     setPending(question);
     fail("");
     try{
-      const {reply}=await askTeacher(apiKey,lesson,question,history,ar,request.signal);
+      const {reply,replyAr}=await askTeacher(apiKey,lesson,question,history,ar,request.signal);
       if(request.signal.aborted)return;
       setTopic(lesson);
-      setHistory(items=>[...items,{question,reply,ar}]);
+      setHistory(items=>[...items,{question,reply,replyAr,ar}]);
       edit("");
     }catch(e){
       if(!request.signal.aborted){edit(question);fail(e.message);}
@@ -198,20 +199,20 @@ export default function Grammar({apiKey, settings, level, help,cards,openChunk})
   }
 
   const lang=<div className="rule-lang" role="group" aria-label="Langue de réponse">
-    {[false,true].map(value=><button type="button" key={String(value)} lang={value?"ar":"fr"} aria-pressed={ar===value}
-      disabled={!!pending} onClick={()=>setAr(value)}>{value?"العربية الفصحى":"Français"}</button>)}
+    {["both",false,true].map(value=><button type="button" key={String(value)} lang={value===true?"ar":"fr"} aria-pressed={ar===value}
+      disabled={!!pending} onClick={()=>setAr(value)}>{value==="both"?"FR + عربي":value?"العربية الفصحى":"Français"}</button>)}
   </div>;
   const explain=topic&&!history.length&&!input.trim();
   const label=!apiKey?"Configurer Gemini":explain?"Expliquer la règle":"Envoyer";
   const compose=<div className="rule-compose">
-    <textarea dir={input&&!pending?"auto":ar?"rtl":"ltr"} rows={1} maxLength={2000} aria-label="Question pour Gemini" disabled={!!pending}
+    <textarea dir={input&&!pending?"auto":ar===true?"rtl":"ltr"} rows={1} maxLength={2000} aria-label="Question pour Gemini" disabled={!!pending}
       value={pending?"":input} onChange={e=>edit(e.target.value)}
       onKeyDown={e=>{
         if(e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent.isComposing&&input.trim()){
           e.preventDefault();send(input);
         }
       }}
-      placeholder={ar?(history.length?"ما الذي لم يتضح لك؟":"اكتب سؤالك هنا…"):(history.length?"Une autre question ?":"Pose ta question…")}/>
+      placeholder={ar===true?(history.length?"ما الذي لم يتضح لك؟":"اكتب سؤالك هنا…"):(history.length?"Une autre question ?":"Pose ta question…")}/>
     {pending?<Button tone="secondary" onClick={()=>{active.current?.abort();active.current=null;setPending("");}}>Annuler</Button>:
       <Button className={label==="Envoyer"?"rule-send":"rule-start"} aria-label={label} icon={label==="Envoyer"?"chevron":"spark"}
         disabled={!!apiKey&&!input.trim()&&!explain} onClick={()=>send(input.trim()||"Explique cette règle pas à pas avec deux exemples de la vie quotidienne.")}>
@@ -234,12 +235,15 @@ export default function Grammar({apiKey, settings, level, help,cards,openChunk})
           {!pending&&!history.length&&!error&&<div className="rule-intro">
             <Icon name="spark"/>
             <h2 dir="auto">{topic?.title}</h2>
-            <p lang={ar?"ar":"fr"} dir={ar?"rtl":"ltr"}>{ar?"اطلب شرح القاعدة أو اكتب سؤالًا محددًا.":"Demande une explication ou pose une question précise."}</p>
+            <p lang={ar===true?"ar":"fr"} dir={ar===true?"rtl":"ltr"}>{ar===true?"اطلب شرح القاعدة أو اكتب سؤالًا محددًا.":"Demande une explication ou pose une question précise."}</p>
           </div>}
-          {history.map(({question,reply,ar},i)=><article key={i}>
+          {history.map(({question,reply,replyAr,ar},i)=><article key={i}>
             <p className="rule-question" dir="auto">{question}</p>
             <div className="rule-author"><Icon name="spark"/>Gemini</div>
-            <Reply reply={reply} ar={ar} cards={cards} openChunk={openChunk}/>
+            {replyAr&&<strong>Français</strong>}
+            <Reply reply={reply} ar={ar===true} cards={cards} openChunk={openChunk}/>
+            {replyAr&&<><strong lang="ar" dir="rtl">العربية الفصحى</strong>
+              <Reply reply={replyAr} ar cards={cards} openChunk={openChunk}/></>}
           </article>)}
           {pending&&<article><p className="rule-question" dir="auto">{pending}</p>
             <div className="rule-author" role="status"><Icon name="spark"/>Réponse en cours…</div></article>}
@@ -258,12 +262,13 @@ export default function Grammar({apiKey, settings, level, help,cards,openChunk})
           <Button icon="chat" onClick={()=>show(true)}>Reprendre la discussion</Button>
           <Button tone="ghost" disabled={!!pending} onClick={()=>choose(null)}>Nouvelle discussion</Button>
         </div>:<>
-          <p lang={ar?"ar":"fr"} dir={ar?"rtl":"ltr"}>{ar?"اكتب سؤالك أو اختر قاعدة من القائمة.":"Pose ta question ou choisis une règle."}</p>
+          <p lang={ar===true?"ar":"fr"} dir={ar===true?"rtl":"ltr"}>{ar===true?"اكتب سؤالك أو اختر قاعدة من القائمة.":"Pose ta question ou choisis une règle."}</p>
           {lang}
           {compose}
         </>}
         <small>Gemini reçoit la règle, ta question et les 6 derniers échanges. Changer de règle ou quitter cet atelier efface la discussion.</small>
       </div>}
+      <VerbGuide apiKey={apiKey} settings={settings}/>
       {Object.entries(rules).map(([level, titles]) => (
         <details key={level} className="chunk-entry" open={level === "A1"}>
           <summary>{level} · {titles.length} règles</summary>
