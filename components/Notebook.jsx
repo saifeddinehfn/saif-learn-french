@@ -1,21 +1,11 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { Button, Arabic } from "./ui";
-import {ChunkAction,CorrectedText} from "./ChunkAction";
-import { correctPage } from "../lib/gemini.mjs";
+import { Button } from "./ui";
+import { correctPage, generate, writingParagraph } from "../lib/gemini.mjs";
+import { readChunkNotes } from "../lib/chunk-guidance.mjs";
+import { advanceWriting, matchesWriting, writingPlan } from "../lib/writing.mjs";
 
-const storage = "saif-writing-v1";
-const blank = () => ({
-  id: crypto.randomUUID(),
-  title: "",
-  kind: "Chunks",
-  text: "",
-  ink: [],
-  mode: "Clavier",
-  results: {},
-});
-const W = 960,
-  H = 720;
+const W = 960;
 function draw(ctx, points) {
   if (!points.length) return;
   ctx.lineWidth = 3.4;
@@ -27,7 +17,7 @@ function draw(ctx, points) {
   if (points.length === 1) ctx.lineTo(points[0][0] + 0.1, points[0][1]);
   ctx.stroke();
 }
-function picture(ink) {
+function picture(ink,H) {
   const canvas = document.createElement("canvas");
   canvas.width = W;
   canvas.height = H;
@@ -37,7 +27,7 @@ function picture(ink) {
   for (const line of ink) draw(ctx, line);
   return canvas.toDataURL().split(",")[1];
 }
-function Pad({ ink, update, onDrawing }) {
+function Pad({ H, ink, update, onDrawing, penOnly, erase, busy }) {
   const canvas = useRef(null),
     stroke = useRef(null);
   useEffect(() => {
@@ -45,7 +35,7 @@ function Pad({ ink, update, onDrawing }) {
     if (!ctx) return;
     ctx.clearRect(0, 0, W, H);
     for (const line of ink) draw(ctx, line);
-  }, [ink]);
+  }, [ink,H]);
   function point(e) {
     const box = canvas.current.getBoundingClientRect();
     return [
@@ -74,8 +64,14 @@ function Pad({ ink, update, onDrawing }) {
         height={H}
         aria-label="Écrire au stylet ou au doigt"
         className="paper"
+        style={{aspectRatio:W+"/"+H,backgroundSize:"100% "+(6000/H)+"%"}}
         onPointerDown={(e) => {
-          if (stroke.current || e.button !== 0) return;
+          if (busy || stroke.current || e.button !== 0 || (penOnly && e.pointerType==="touch")) return;
+          if (erase) {
+            const [x,y]=point(e);
+            update(ink.filter(line=>!line.some(([a,b])=>Math.hypot(a-x,b-y)<15)));
+            return;
+          }
           e.currentTarget.setPointerCapture(e.pointerId);
           onDrawing(true);
           stroke.current = { id: e.pointerId, points: [point(e)] };
@@ -86,279 +82,146 @@ function Pad({ ink, update, onDrawing }) {
         onPointerUp={finish}
         onLostPointerCapture={finish}
       />
-      <div className="row wrap">
-        <Button
-          tone="ghost"
-          disabled={!ink.length}
-          onClick={() => update(ink.slice(0, -1))}
-        >
-          Annuler le trait
-        </Button>
-        <Button
-          tone="ghost"
-          disabled={!ink.length}
-          onClick={() => {
-            if (window.confirm("Effacer les traits de cette page ?"))
-              update([]);
-          }}
-        >
-          Effacer
-        </Button>
-      </div>
     </>
   );
 }
 
-export default function Notebook({ apiKey, settings, cards, openChunk }) {
-  const [excerpt,pick]=useState("");
-  const [loaded] = useState(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(storage));
-      if (saved?.pages?.length) return saved;
-    } catch {
-      return { pages: [blank()], blocked: true };
-    }
-    return { pages: [blank()] };
-  });
-  const [pages, setPages] = useState(loaded.pages),
-    [id, select] = useState(loaded.id || loaded.pages[0].id);
-  const [auto, toggle] = useState(false),
-    [drawing, pen] = useState(false);
-  const [status, report] = useState(""),
-    [warning, warn] = useState("");
-  const [ticket, queue] = useState(null);
-  const page = pages.find((p) => p.id === id) || pages[0];
-  const { ink, text, mode, kind, results } = page;
-  const hand = mode === "Stylet",
-    result = results[mode];
-  useEffect(()=>pick(""),[page.id,mode,text]);
-  const ready = hand ? ink.length > 0 : !!text.trim();
-  useEffect(() => {
-    try {
-      if (loaded.blocked) throw Error();
-      localStorage.setItem(storage, JSON.stringify({ pages, id }));
+function promptFor(card) {
+  const notes=readChunkNotes(card.notes||"");
+  return [notes.translation,card.back,notes.meaning].find(t=>t && /\p{Script=Arabic}/u.test(t) && !/\p{Script=Latin}/u.test(t));
+}
+
+function Exercise({task,apiKey,settings,complete}) {
+  const paragraph=task.goal===5;
+  const target=paragraph?task.text:task.card.front;
+  const H=paragraph?Math.min(3600,Math.max(1440,Math.ceil(target.length/28)*60)):Math.min(1440,Math.max(360,Math.ceil(target.length/28)*60));
+  const storage=["saif-ink-v2",task.id,task.until,task.goal,task.done].join(":");
+  const [ink,setInk]=useState(()=>{try{return JSON.parse(localStorage.getItem(storage))||[];}catch{return [];}});
+  const [redo,saveRedo]=useState([]);
+  const [drawing,pen]=useState(false),[erase,eraser]=useState(false);
+  const [penOnly,protect]=useState(()=>navigator.maxTouchPoints>1 && /iPad|Macintosh/.test(navigator.userAgent));
+  const [busy,working]=useState(false),[error,report]=useState(""),[warning,warn]=useState("");
+  const [cue,hint]=useState(()=>paragraph?target:promptFor(task.card));
+  const [result,show]=useState(null);
+  const request=useRef(null);
+  useEffect(()=>()=>request.current?.abort(),[]);
+  useEffect(()=>{
+    try{
+      if(ink.length)localStorage.setItem(storage,JSON.stringify(ink));
+      else localStorage.removeItem(storage);
       warn("");
-    } catch {
-      warn(
-        "Sauvegarde locale indisponible. Copie tes notes avant de quitter cette page.",
-      );
-    }
-  }, [pages, id, loaded]);
-  function patch(data) {
-    setPages((list) =>
-      list.map((p) => (p.id === page.id ? { ...p, ...data } : p)),
-    );
+    }catch{warn("Brouillon non enregistré sur cet appareil.");}
+  },[ink,storage]);
+
+  function edit(next){
+    saveRedo([]);setInk(next);report("");
   }
-  function stop() {
-    queue(null);
-    report("");
-    pen(false);
-  }
-  function edit(data) {
-    patch({ ...data, results: data.kind ? {} : { ...results, [mode]: null } });
-    report("");
-    queue(auto ? { delay: hand ? 2800 : 1600 } : null);
-  }
-  useEffect(() => {
-    if (!apiKey || !ready || !ticket || drawing) return;
-    const req = new AbortController();
-    const timer = setTimeout(async () => {
-      report("Correction en cours…");
-      try {
-        const answer = await correctPage(
-          apiKey,
-          { kind, text: hand ? "" : text, png: hand ? picture(ink) : null },
-          req.signal,
-        );
-        if (req.signal.aborted) return;
-        setPages((list) =>
-          list.map((p) =>
-            p.id === id
-              ? { ...p, results: { ...p.results, [mode]: answer } }
-              : p,
-          ),
-        );
-        report("");
-      } catch (e) {
-        if (!req.signal.aborted) report(e.message);
-      } finally {
-        if (!req.signal.aborted) queue(null);
+  async function check(){
+    if(!apiKey)return settings();
+    if(request.current)return;
+    const controller=new AbortController();
+    request.current=controller;
+    working(true);report("");
+    try{
+      if(!cue){
+        const r=await generate(apiKey,"shadowMeaning",{passage:target},null,controller.signal);
+        if(/\p{Script=Latin}/u.test(r.translationAr))throw Error("Traduction à refaire en arabe uniquement.");
+        hint(r.translationAr);
+      }else{
+        const r=await correctPage(apiKey,{kind:paragraph?"Paragraphe":"Chunks",png:picture(ink,H)},controller.signal);
+        if(controller.signal.aborted)return;
+        const ok=matchesWriting(r.original,target);
+        show({...r,ok});
+        if(ok){
+          try{localStorage.removeItem(storage);}catch{}
+          complete(task,r);
+        }
       }
-    }, ticket.delay);
-    return () => {
-      clearTimeout(timer);
-      req.abort();
-    };
-  }, [id, kind, text, ink, mode, hand, apiKey, ticket, drawing, ready]);
-  return (
-    <section className="panel routine-stack notebook">
-      <div className="routine-heading wrap">
-        <h1>Mon cahier</h1>
-        <Button
-          onClick={() => {
-            stop();
-            const p = blank();
-            setPages([p, ...pages]);
-            select(p.id);
-          }}
-        >
-          Nouvelle page
-        </Button>
+    }catch(e){report(e.message);}
+    finally{request.current=null;working(false);}
+  }
+  if(result)return <div className="stack-sm" role="status">
+    <strong>À reprendre · Vérifie la lecture du stylet</strong>
+    <p>Lecture de Gemini</p><p>{result.original}</p>
+    <p>Réponse attendue</p><strong>{target}</strong>
+    {result.corrected!==result.original&&<p>Proposition de Gemini · {result.corrected}</p>}
+    <p dir="auto">{result.explanation}</p>
+    <Button onClick={()=>{edit([]);show(null);}}>Réécrire de mémoire</Button>
+    <Button tone="secondary" onClick={()=>show(null)}>Reprendre mon tracé</Button>
+  </div>;
+  return <>
+    <div className={paragraph?"ink-cue ink-model":"ink-cue"}>
+      <small>{paragraph?"Recopie le paragraphe":"Écris de mémoire en français"} · {task.done+1} / {task.goal}</small>
+      {cue?<p dir="auto">{cue}</p>:<Button disabled={busy} onClick={check}>Traduire l’indice avec Gemini</Button>}
+    </div>
+    {cue&&<>
+      <div className="row wrap ink-tools">
+        <button aria-pressed={!erase} onClick={()=>eraser(false)}>Stylo</button>
+        <button aria-pressed={erase} onClick={()=>eraser(true)}>Gomme</button>
+        <button disabled={busy||!ink.length} onClick={()=>{saveRedo([...redo,ink.at(-1)]);setInk(ink.slice(0,-1));}}>Annuler</button>
+        <button disabled={busy||!redo.length} onClick={()=>{setInk([...ink,redo.at(-1)]);saveRedo(redo.slice(0,-1));}}>Rétablir</button>
+        <button disabled={busy||!ink.length} onClick={()=>{if(confirm("Effacer cette tentative ?"))edit([]);}}>Effacer</button>
+        <label className="row"><input type="checkbox" checked={penOnly} onChange={e=>protect(e.target.checked)}/> Stylet seul</label>
       </div>
-      <small role={warning ? "alert" : undefined}>
-        {warning || "Pages enregistrées dans ce navigateur uniquement."}
-      </small>
-      <label>
-        Mes pages
-        <select
-          value={id}
-          onChange={(e) => {
-            stop();
-            select(e.target.value);
-          }}
-        >
-          {pages.map((p, i) => (
-            <option key={p.id} value={p.id}>
-              {p.title || p.text.slice(0, 40) || "Page " + (pages.length - i)}
-            </option>
-          ))}
-        </select>
-      </label>
-      <input
-        aria-label="Titre de la page"
-        placeholder="Titre de la page"
-        maxLength={90}
-        value={page.title}
-        onChange={(e) => patch({ title: e.target.value })}
-      />
-      <div className="routine-heading wrap">
-        <div className="row wrap">
-          {["Chunks", "Texte"].map((k) => (
-            <Button
-              key={k}
-              tone={kind === k ? "primary" : "ghost"}
-              aria-pressed={kind === k}
-              onClick={() => {
-                if (kind !== k) edit({ kind: k });
-              }}
-            >
-              {k}
-            </Button>
-          ))}
-        </div>
-        <div className="row wrap">
-          {["Clavier", "Stylet"].map((m) => (
-            <Button
-              key={m}
-              tone={mode === m ? "secondary" : "ghost"}
-              aria-pressed={mode === m}
-              onClick={() => {
-                stop();
-                patch({ mode: m });
-              }}
-            >
-              {m}
-            </Button>
-          ))}
-        </div>
-      </div>
-      {hand ? (
-        <Pad
-          key={id}
-          ink={ink}
-          onDrawing={pen}
-          update={(value) => edit({ ink: value })}
-        />
-      ) : (
-        <textarea
-          className="paper"
-          aria-label="Mon texte"
-          onSelect={e=>pick(text.slice(e.target.selectionStart,e.target.selectionEnd).trim())}
-          value={text}
-          lang="fr"
-          placeholder={
-            kind === "Chunks"
-              ? "Une expression par ligne…"
-              : "Raconte ta journée…"
-          }
-          onChange={(e) => edit({ text: e.target.value })}
-        />
-      )}
-      {!hand&&text.trim()&&(excerpt||kind==="Chunks"&&!text.trim().includes("\n")?
-        <ChunkAction text={excerpt||text} deck="Écriture" cards={cards} openChunk={openChunk}/>:
-        <small>Sélectionne un passage pour l’ajouter à Mes chunks.</small>)}
-      <small>
-        Le clavier et le stylet ont chacun leur brouillon. Seul le brouillon
-        visible est envoyé à Gemini pour correction. En mode automatique, chaque
-        pause peut utiliser ton quota.
-      </small>
-      <div className="row wrap">
-        <label className="row">
-          <input
-            type="checkbox"
-            checked={auto}
-            onChange={(e) => {
-              if (!apiKey) return settings();
-              toggle(e.target.checked);
-              stop();
-              if (e.target.checked && ready) queue({ delay: 1600 });
-            }}
-          />
-          Correction automatique
-        </label>
-        <Button
-          disabled={!ready && !!apiKey}
-          onClick={() => (apiKey ? queue({ delay: 0 }) : settings())}
-        >
-          {apiKey ? "Corriger maintenant" : "Configurer Gemini"}
-        </Button>
-      </div>
-      <div role="status">
-        {status || (ticket && ready ? "En attente d’une pause…" : "")}
-      </div>
-      {result && (
-        <article className="stack-sm tutor-answer">
-          {hand && (
-            <>
-              <h3>Lecture du manuscrit</h3>
-              <div>{result.original}</div>
-            </>
-          )}
-          <h3>Proposition de correction</h3>
-          <CorrectedText key={result.corrected} text={result.corrected} cards={cards} openChunk={openChunk} deck="Écriture"/>
-          <Arabic>{result.explanation}</Arabic>
-          <Button
-            tone="secondary"
-            onClick={() => {
-              stop();
-              const p = {
-                ...blank(),
-                title: (page.title || "Page") + " · Correction",
-                kind,
-                text: result.corrected,
-              };
-              setPages([p, ...pages]);
-              select(p.id);
-            }}
-          >
-            Copier dans une nouvelle page
-          </Button>
-        </article>
-      )}
-      <button
-        className="text-button"
-        onClick={() => {
-          if (!window.confirm("Supprimer cette page et ses deux brouillons ?"))
-            return;
-          stop();
-          const rest =
-            pages.length === 1 ? [blank()] : pages.filter((p) => p.id !== id);
-          setPages(rest);
-          select(rest[0].id);
-        }}
-      >
-        Supprimer cette page
-      </button>
-    </section>
-  );
+      <div className="ink-page"><Pad H={H} ink={ink} update={edit} onDrawing={pen} {...{busy,erase,penOnly}}/></div>
+      <Button disabled={busy||drawing||!ink.length} onClick={check}>{busy?"Lecture en cours…":"Vérifier avec Gemini"}</Button>
+    </>}
+    {error&&<p role="alert">{error}</p>}
+    {warning&&<small>{warning}</small>}
+  </>;
+}
+
+export default function Notebook({state,set,review,apiKey,settings}) {
+  const batch=state.chunkBatch;
+  const {today,reviews,remaining,paragraph}=writingPlan(state.cards,batch);
+  const [mode,select]=useState(reviews.length?"reviews":"today");
+  const [full,expand]=useState(false),[busy,working]=useState(false),[error,report]=useState("");
+  const [receipt,confirmResult]=useState(null);
+  const todayTask=today.filter(x=>x.done<10).sort((a,b)=>a.done-b.done||a.index-b.index)[0];
+  const current=mode==="reviews"?reviews[0]:mode==="today"?todayTask:
+    paragraph&&paragraph.done<5?{...paragraph,goal:5}:null;
+  const task=current&&{...current,id:current.card?.id||"paragraph",until:batch.until};
+  const ready=today.length>0 && today.every(x=>x.card.interval>=1) &&
+    (today.length===10 || !state.cards.some(c=>!c.suspended&&!c.reviews));
+  const total=today.length*10;
+  function complete(item,r){
+    set(s=>({...s,chunkBatch:advanceWriting(s.chunkBatch,item)}));
+    confirmResult(r);
+  }
+  async function create(){
+    if(!apiKey)return settings();
+    working(true);report("");
+    try{
+      const text=await writingParagraph(apiKey,today.map(x=>x.card.front));
+      set(s=>s.chunkBatch===batch?{...s,chunkBatch:{...batch,paragraph:{text,done:0}}}:s);
+    }catch(e){report(e.message);}
+    finally{working(false);}
+  }
+  return <section className={"notebook panel routine-stack"+(full?" ink-full":"")}>
+    <div className="routine-heading wrap"><h1>Écriture</h1>
+      <button className="text-button" onClick={()=>expand(!full)}>{full?"Réduire":"Plein écran"}</button>
+    </div>
+    <div className="ink-tabs">
+      {[["today","Aujourd’hui",(total-remaining)+" / "+total],["reviews","Révision",reviews.length+" à écrire"],["paragraph","Paragraphe",(paragraph?.done||0)+" / 5 · libre"]].map(([key,label,value])=>
+        <button key={key} aria-pressed={mode===key} onClick={()=>{select(key);confirmResult(null);report("");}}>
+          {label}<small>{value}</small>
+        </button>)}
+    </div>
+    <small>{mode==="today"?"10 écritures correctes par nouveau chunk, une phrase par tour.":mode==="reviews"?"Une écriture correcte par rappel réussi.":"Facultatif · Cinq copies avec le modèle visible."}</small>
+    {receipt?<div className="ink-cue" role="status">
+      <strong>✓ Écriture validée</strong><p>{receipt.original}</p>
+      <p dir="auto">{receipt.explanation}</p>
+      <Button onClick={()=>confirmResult(null)}>Continuer</Button>
+    </div>:task?<Exercise key={[task.goal,task.id,task.until,task.done].join(":")} {...{task,apiKey,settings,complete}}/>:
+      mode==="paragraph"&&!paragraph?
+        ready?<Button disabled={busy} onClick={create}>{busy?"Rédaction…":"Générer un paragraphe avec Gemini"}</Button>:
+        <p>Termine les nouvelles cartes de ta série dans Réviser pour créer le paragraphe.</p>:
+      <div className="ink-cue">{mode==="today"&&!total?"Commence dans Réviser. Tes nouveaux chunks apparaîtront ici.":mode==="reviews"?"Aucune révision à écrire pour le moment.":"✓ Toutes les copies disponibles sont validées."}</div>}
+    {error&&<p role="alert">{error}</p>}
+    <small>Le tracé reste sur cet appareil. Vérifier envoie son image à Gemini avec ta clé. Traduire et générer envoient les expressions concernées. Chaque demande utilise ton quota.</small>
+    <div className="routine-heading wrap">
+      <button className="text-button" onClick={review}>Retour à Réviser</button>
+      <button className="text-button" onClick={settings}>Réglages Gemini</button>
+    </div>
+  </section>;
 }

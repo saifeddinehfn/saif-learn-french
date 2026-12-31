@@ -102,7 +102,7 @@ function StudyCard({ card, speech, onEdit, rate, now, reverse, flip, free }) {
   </div>;
 }
 
-export default function ChunkReview({cards,batch,speech,now,onRate,onEdit,onUndo}) {
+export default function ChunkReview({write,cards,batch,speech,now,onRate,onEdit,onUndo}) {
   const [last,remember]=useState(null);
   const [reverse,setReverse]=useState(()=>{try{return localStorage.getItem("chunk-direction")!=="french";}catch{return true;}});
   function flip(value){
@@ -148,6 +148,8 @@ export default function ChunkReview({cards,batch,speech,now,onRate,onEdit,onUndo
               counts[i] ? counts[i]+" à revoir" : "✓"}</strong>
           </div>)}
       </div>
+      {counts[3]>0&&<small>Reprises en apprentissage · {counts[3]}</small>}
+      {plan.toWrite>0&&<Button tone="secondary" onClick={write}>🔒 Écriture · {plan.toWrite} à valider</Button>}
       <small role="status">
         {plan.remaining>0 && "🔒 Encore "+plan.remaining+" à valider avant les nouvelles cartes. "}
         {wait>0 && "Prochaine série dans "+Math.floor(wait/60)+" h "+wait%60+" min. "}
@@ -158,7 +160,7 @@ export default function ChunkReview({cards,batch,speech,now,onRate,onEdit,onUndo
     {card?<StudyCard key={String(practice)+":"+card.id+":"+card.reviews+":"+card.front} {...{card,speech,onEdit,now,rate,reverse,flip,free}}/>:
       <div className="recall-prompt">
         <h3>{!cards.length?"Votre première expression":!active.length?"Toutes tes cartes sont en pause":
-          firstDue-now<=600000?"Petite pause":wait?"Série terminée":"Session terminée"}</h3>
+          plan.toWrite?"Écriture obligatoire":firstDue-now<=600000?"Petite pause":wait?"Série terminée":"Session terminée"}</h3>
         {!cards.length&&<p>Choisis une expression dans Explorer ou ajoute ton propre chunk.</p>}
         {Number.isFinite(firstDue)&&<p>Prochaine carte {firstDue-now<=600000?
           "dans "+Math.ceil((firstDue-now)/60000)+" min":

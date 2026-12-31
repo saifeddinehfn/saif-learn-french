@@ -22,7 +22,8 @@ export async function share(request,env){
   }
   if(path!=='/api/share/progress')return ok({},404);
   if(request.method==='GET'){
-    const current = await db.fetch('https://internal/progress');
+    const production = env.ISOLATED_PREVIEW!=="1" && new URL(request.url).hostname==="saif-flash-cards.saifedhfn1999.workers.dev";
+    const current = await db.fetch(production ? "https://internal/progress/writing-v1" : "https://internal/progress");
     if (env.ISOLATED_PREVIEW !== '1' || current.status !== 404) return current;
     // Previews have an isolated namespace and no pre-existing shared journal.
     const state = {start:new Date().toISOString().slice(0,10), days:{}, cards:[], clock:null, help:true, level:'A2'};
@@ -41,6 +42,6 @@ export async function share(request,env){
 }
 
 function learningFields(state){
-  const fields=['start','days','cards','clock','help','level','durations','books','speakingHistory','chunkBatch'];
+  const fields=['start','days','cards','clock','help','level','durations','books','speakingHistory','chunkBatch','reviewEpoch'];
   return Object.fromEntries(fields.filter(k=>Object.hasOwn(state,k)).map(k=>[k,state[k]]));
 }

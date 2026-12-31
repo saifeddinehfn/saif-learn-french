@@ -128,6 +128,10 @@ export default function Home() {
         if(attempt!==generation)return;
         let cached;
         try { cached=JSON.parse(localStorage.getItem('french-progress-'+code)); } catch {}
+        if(cached?.state && cached.state.reviewEpoch!==remote.state.reviewEpoch) {
+          try { localStorage.setItem("french-before-writing-"+code, JSON.stringify(cached)); } catch {}
+          cached=null;
+        }
         if(cached?.state && cached.base && cached.version && JSON.stringify(cached.state)!==cached.base){
           switchTo({code,version:cached.version,data:cached.state,base:cached.base,mount:crypto.randomUUID()});
         } else changeAccount(code,remote.version,remote.state);
@@ -297,7 +301,7 @@ function Workspace({ session, changeAccount }) {
   const oral = id === "oral";
   const PracticeOptions = chunks || oral ? "details" : "section";
   const review = (
-    <ChunkReview batch={state.chunkBatch} onUndo={undoRating} speech={speech} cards={state.cards} now={now} onRate={rate} onEdit={openChunk} />
+    <ChunkReview write={()=>go("writing")} batch={state.chunkBatch} onUndo={undoRating} speech={speech} cards={state.cards} now={now} onRate={rate} onEdit={openChunk} />
   );
   const list = (
     <div className="routine-list">
@@ -364,7 +368,7 @@ function Workspace({ session, changeAccount }) {
             speech={speech} cards={state.cards} level={chunkLevel} openChunk={openChunk} />}
           {tab === "speaking" && <Speaking openChunk={openChunk} apiKey={apiKey} settings={()=>showSettings(true)} level={chunkLevel} date={date} help={state.help} cards={state.cards} />}
           {tab === "reading" && <Reader practice={(text,target)=>{practicePassage(text);go("practice",target);}} apiKey={apiKey} level={chunkLevel} settings={() => showSettings(true)} save={save} speech={speech} cards={state.cards} set={set} now={now} />}
-          {tab === "writing" && <Notebook cards={state.cards} openChunk={openChunk} apiKey={apiKey} settings={() => showSettings(true)} />}
+          {tab === "writing" && <Notebook state={state} set={set} review={()=>go("practice","chunks")} apiKey={apiKey} settings={() => showSettings(true)} />}
           {tab === "today" && (
             <>
               <header className="page-header">

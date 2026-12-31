@@ -1,0 +1,86 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {DatabaseSync} from "node:sqlite";
+import {LearningAccount} from "../worker/index.mjs";
+import {share} from "../worker/share.mjs";
+import {matchesWriting,containsAll,advanceWriting,writingPlan} from "../lib/writing.mjs";
+import {writingParagraph} from "../lib/gemini.mjs";
+import {dayKey, DAY_MS,createCard} from "../lib/learning.mjs";
+import {rateChunk,chunkPlan} from "../lib/chunk-plan.mjs";
+
+test("restart only once, retain the 131 originals, other activities and backup across refresh",async()=>{
+  const db=new DatabaseSync(":memory:");
+  const storage={sql:{exec(q,...args){
+    const st=db.prepare(q);
+    return q.startsWith("SELECT")?{toArray:()=>st.all(...args)}:{rowsWritten:st.run(...args).changes};
+  }},transactionSync(fn){db.exec("BEGIN");try{fn();db.exec("COMMIT");}catch(e){db.exec("ROLLBACK");throw e;}}};
+  const obj=new LearningAccount({storage});
+  const fetch=(url,opts)=>obj.fetch(new Request(url,opts));
+  const env={ACCOUNTS:{idFromName:x=>x,get:()=>({fetch})}};
+  const state={start:"2026-12-09",days:{yesterday:{memo:"ok"}},books:[{name:"book"}],chunkBatch:{ids:["3"]},
+    cards:Array.from({length:131},(_,i)=>({id:String(i),front:"Phrase "+i,back:"معنى",notes:"notes",
+      reviews:5,memoryStep:4,lapses:2,retryChunk:true,learningStep:1,dueAt:9999999999999}))};
+  await fetch("https://internal/progress",{method:"PUT",body:JSON.stringify({state,version:0})});
+  const call=async (body,vars=env)=>share(new Request("https://saif-flash-cards.saifedhfn1999.workers.dev/api/share/progress",
+    body?{method:"PUT",body:JSON.stringify(body)}:{}),vars);
+  assert.equal((await (await call(null,{...env,ISOLATED_PREVIEW:"1"})).json()).version,1);
+  const reset=await (await call()).json();
+  assert.equal(reset.version,2);
+  assert.equal(reset.state.start,dayKey(reset.state.reviewEpoch));
+  assert.deepEqual(reset.state.books,state.books);
+  assert.deepEqual(reset.state.days,state.days);
+  assert.equal(reset.state.chunkBatch,undefined);
+  assert.equal(reset.state.cards.length,131);
+  for(const [i,c] of reset.state.cards.entries()){
+    assert.equal(c.front,state.cards[i].front);
+    assert.equal(c.back,state.cards[i].back);
+    assert.equal(c.notes,state.cards[i].notes);
+    assert.equal(c.reviews,0);
+    assert.equal(c.memoryStep,undefined);
+    assert.equal(c.retryChunk,undefined);
+  }
+  assert.deepEqual(JSON.parse(db.prepare("SELECT data FROM progress WHERE id=2").get().data),state);
+  assert.equal((await call({state,version:2})).status,409);
+  reset.state=rateChunk(reset.state,reset.state.cards[0],"easy",Date.now());
+  assert.equal((await call(reset)).status,200);
+  const live=await (await call()).json();
+  assert.equal(live.version,3);
+  assert.equal(live.state.cards[0].reviews,1);
+  assert.deepEqual(live.state.chunkBatch.ids,["0"]);
+});
+
+test("100 new copies plus 10 old copies before the next series, paragraph is optional",()=>{
+  const now=Date.now(),later=now+DAY_MS;
+  let s={cards:Array.from({length:20},(_,i)=>createCard({id:String(i),front:"Phrase "+i,back:"Sens"},now))};
+  for(let i=0;i<10;i++)s=rateChunk(s,s.cards[i],"easy",now);
+  assert.equal(writingPlan(s.cards,s.chunkBatch).remaining,100);
+  for(let i=0;i<10;i++)s=rateChunk(s,s.cards[i],"good",later);
+  assert.equal(chunkPlan(s.cards,s.chunkBatch,later).toWrite,110);
+  for(let i=0;i<110;i++){
+    assert.equal(rateChunk(s,s.cards[10],"easy",later),s);
+    const w=writingPlan(s.cards,s.chunkBatch);
+    const item=w.reviews[0]||w.today.find(x=>x.done<10);
+    const task={...item,id:item.card.id,until:s.chunkBatch.until};
+    s.chunkBatch=advanceWriting(s.chunkBatch,task);
+    assert.equal(advanceWriting(s.chunkBatch,task),s.chunkBatch);
+    s=JSON.parse(JSON.stringify(s));
+  }
+  s=rateChunk(s,s.cards[10],"easy",later);
+  assert.deepEqual(s.chunkBatch.ids,["10"]);
+});
+
+test("accent-sensitive recall, visible paragraph with all chunks, five copies at most",async t=>{
+  assert.ok(matchesWriting("J’ai déjà fini !","j'ai déjà fini."));
+  assert.ok(!matchesWriting("J'ai deja fini","J’ai déjà fini"));
+  assert.ok(!matchesWriting("Oui [?]","Oui"));
+  assert.ok(!containsAll("Bienvenue",["Bien"]));
+  const phrases=["Ça va ?","Très bien !"];
+  let paragraph="Ça va ?";
+  t.mock.method(globalThis,"fetch",async()=>Response.json({candidates:[{content:{parts:[{text:JSON.stringify({paragraph})}]}}]}));
+  await assert.rejects(writingParagraph("mock",phrases),/manque/);
+  paragraph="Ça va ? Très bien !";
+  assert.equal(await writingParagraph("mock",phrases),paragraph);
+  let batch={until:42,paragraph:{text:paragraph,done:0}};
+  for(let i=0;i<6;i++)batch=advanceWriting(batch,{goal:5,text:paragraph,done:i,until:42});
+  assert.equal(batch.paragraph.done,5);
+});
