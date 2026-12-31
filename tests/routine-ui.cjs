@@ -42,6 +42,12 @@ async function run() {
       if (path.endsWith(":generateContent")) {
         const request = JSON.parse(options.body);
         const fields=request.generationConfig.responseSchema.required;
+        if(fields.includes("original")){
+          assert.equal(request.contents[0].parts[1].inlineData.mimeType,"image/png");
+          assert.doesNotMatch(JSON.stringify(request.contents),/Je viens de rentrer/);
+          const text=JSON.stringify({original:"Je viens de rentrer.",corrected:"Je viens de rentrer.",explanation:"صحيح"});
+          return Response.json({candidates:[{content:{parts:[{text}]}}]});
+        }
         if(fields.includes("p0")||fields.includes("infinitive")||fields.includes("replyAr")){
           const row={forms:"je viens",useFr:"Maintenant",useAr:"الآن",example:"Je viens.",translation:"أنا آتٍ."};
           const result=fields.includes("replyAr")?{reply:"Now",replyAr:"الشرح"}:
@@ -599,20 +605,35 @@ async function run() {
     delete globalThis.MediaRecorder;
     delete globalThis.FileReader;
     delete window.OfflineAudioContext;
+    const proto=window.HTMLCanvasElement.prototype;
+    proto.getContext=()=>({clearRect(){},fillRect(){},beginPath(){},moveTo(){},lineTo(){},stroke(){}});
+    proto.toDataURL=()=>"data:image/png;base64,AAAA";
+    proto.setPointerCapture=()=>{};
     await clickReview("Écriture");
-    const draft=document.querySelector('textarea[aria-label="Mon texte"]');
-    Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype,"value").set.call(draft,"On déjeune ensemble ?");
-    draft.dispatchEvent(new window.Event("input",{bubbles:true}));
-    await clickReview("Ajouter à Mes chunks");
-    assert.equal(document.querySelector("#chunk-front").value,"On déjeune ensemble ?");
-    await clickReview("Enregistrer la carte");
+    const book=()=>document.querySelector(".notebook");
+    assert.doesNotMatch(book().textContent,/Je viens de rentrer/);
+    assert.ok((await find("Vérifier avec Gemini")).disabled);
+    const pad=book().querySelector("canvas");
+    pad.getBoundingClientRect=()=>({width:960,height:720,left:0,top:0});
+    for(const type of ["pointerdown","pointermove","pointerup"]){
+      const event=new window.MouseEvent(type,{bubbles:true,clientX:type==="pointerdown"?20:90,clientY:100});
+      Object.defineProperties(event,{pointerId:{value:1},pointerType:{value:"pen"}});
+      pad.dispatchEvent(event);
+    }
+    await new Promise(r=>setTimeout(r,60));
+    await clickReview("Vérifier avec Gemini");
+    await find("Continuer");
+    assert.match(book().textContent,/Écriture validée/);
+    await clickReview("Continuer");
+    assert.match(book().textContent,/1 \/ 10/);
+    assert.doesNotMatch(book().textContent,/Je viens de rentrer/);
     await clickReview("Mes chunks");
     await clickReview("Mes cartes");
     document.querySelector(".study-tool").open=true;
     await clickReview("Estimer les niveaux");
     await clickReview("Appliquer les niveaux");
     assert.ok([...document.querySelectorAll(".chunk-row")].every(el=>el.textContent.includes("C1")));
-    for(const [match,source] of [["dejeune","Écriture"],["marche","Écoute"],["vais sortir","Règles"]]){
+    for(const [match,source] of [["marche","Écoute"],["vais sortir","Règles"]]){
       setInput(document.querySelector('[aria-label="Rechercher dans mes cartes"]'),match);
       await new Promise(r=>setTimeout(r,50));
       assert.equal(document.querySelectorAll(".chunk-row").length,1);

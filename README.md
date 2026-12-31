@@ -57,7 +57,9 @@ Compare le français courant et le français familier. Gemini doit conserver le 
 
 ## Écriture
 
-Ce cahier indépendant du minuteur garde les pages et les corrections dans le stockage local du navigateur. Chaque page possède deux brouillons distincts pour le clavier et le stylet. La correction manuelle ou automatique utilise la clé personnelle Gemini. Seul le brouillon actif est envoyé, sous forme de texte ou d’image PNG. La correction automatique est désactivée à l’ouverture et attend 1,6 seconde de pause au clavier ou 2,8 secondes au stylet. Vérifier la transcription avant de retenir la correction.
+Valide dix écritures par nouveau chunk et une par rappel réussi. Les rappels peuvent continuer pendant que des copies restent en attente. Les anciennes cartes à écrire bloquent les nouvelles et les dix copies de chaque nouveauté sont obligatoires avant la série suivante. Le paragraphe visible, à recopier cinq fois, est facultatif.
+
+Utilise le stylet sur le papier ligné. Le brouillon reste dans le navigateur. La vérification envoie une image à Gemini sans le modèle. La comparaison locale de la transcription conserve les accents et tolère la casse et la ponctuation courante. Une transcription incorrecte nécessite un nouvel essai. La génération du paragraphe et la traduction des indices manquants envoient les expressions à Gemini. Chaque appel consomme le quota de la clé personnelle. Le journal partagé conserve les compteurs et le paragraphe.
 
 ## Développement
 

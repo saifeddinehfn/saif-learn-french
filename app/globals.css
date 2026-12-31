@@ -966,3 +966,17 @@ small[lang=ar],.spoken-forms small[dir=rtl] {font-size:16px}
 .chunk-plan > div {display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;border-radius:12px;color:var(--muted)}
 .chunk-plan strong {text-align:right;font-size:13px}
 .chunk-plan [aria-current] {color:var(--blue-dark);background:var(--blue-soft);font-weight:700}
+
+.ink-tabs {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.ink-tabs button,.ink-tools button {border:1px solid var(--line);background:white;color:var(--blue-dark);padding:10px;border-radius:12px;font-weight:700;min-height:44px}
+.ink-tabs button {padding:12px 2px;font-size:clamp(12px,2.6vw,15px)}
+.ink-tabs small {display:block;font-size:11px;margin-top:5px}
+.ink-tabs [aria-pressed=true],.ink-tools [aria-pressed=true] {background:#163f85;color:white}
+.ink-tabs [aria-pressed=true] small {color:white}
+.ink-cue {padding:16px;border-radius:14px;background:var(--blue-soft);line-height:1.65;display:grid;gap:8px}
+.ink-cue p {font-size:18px;white-space:pre-wrap;margin:0}
+.ink-tools button:disabled {opacity:.45}
+.notebook canvas.paper {user-select:none;-webkit-touch-callout:none}
+.notebook.ink-full {position:fixed;inset:0;z-index:60;overflow:auto;align-content:start;border-radius:0;background:white;padding:16px max(16px,calc((100vw - 960px)/2));padding-bottom:80px}
+.ink-page {padding-right:clamp(14px,3vw,32px);background:linear-gradient(90deg,transparent 97%,#e8eff9 97%);border-radius:14px}
+.ink-model {position:sticky;top:0;z-index:2;max-height:30dvh;overflow:auto;box-shadow:0 4px 12px #142e5812}

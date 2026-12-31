@@ -1,3 +1,4 @@
+import {migrateJournal} from "./restart.mjs";
 import {share} from './share.mjs';
 // Preserve the previously deployed namespace.
 export class CoachLimits {
@@ -10,12 +11,14 @@ function json(value, status = 200) {
 
 export class LearningAccount {
   constructor(ctx) {
+    this.storage = ctx.storage;
     this.sql = ctx.storage.sql;
     this.sql.exec('CREATE TABLE IF NOT EXISTS progress (id INTEGER PRIMARY KEY, version INTEGER, data TEXT)');
   }
 
   async fetch(request) {
     if (request.method === 'GET') {
+      if(request.url==="https://internal/progress/writing-v1") migrateJournal(this.storage);
       const [row] = this.sql.exec('SELECT version, data FROM progress WHERE id = 1').toArray();
       return row ? json({ version: row.version, state: JSON.parse(row.data) }) : json({}, 404);
     }
@@ -23,6 +26,7 @@ export class LearningAccount {
     try { body = await request.json(); } catch { return json({}, 400); }
     const { version, state } = body || {};
     if (!Number.isSafeInteger(version) || version < 0 || !state?.start || !state.days || !Array.isArray(state.cards)) return json({}, 400);
+    if(version>0 && !state.reviewEpoch && this.sql.exec("SELECT id FROM progress WHERE id = 2").toArray().length) return json({},409);
     const data = JSON.stringify(state);
     if (new TextEncoder().encode(data).length > 1500000) return json({}, 413);
     const result = version === 0
