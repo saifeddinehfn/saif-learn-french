@@ -31,9 +31,11 @@ test('shared devices sync cards and reject writes through retired assistant rout
  }
  assert.equal((await call('/','POST',rpc)).status,404);
  assert.deepEqual((await (await call('/api/share/progress')).json()),{version:1,state});
- const card={id:'card-1',front:'J’ai vingt ans.',back:'عندي عشرين عام'};
- assert.equal((await call('/api/share/progress','PUT',{version:1,state:{...state,cards:[card]}})).status,200);
+ const chunkBatch={ids:['card-1'],until:123456789};
+ const card={id:'card-1',memoryStep:2,retryChunk:true,front:'J’ai vingt ans.',back:'عندي عشرين عام'};
+ assert.equal((await call('/api/share/progress','PUT',{version:1,state:{...state,chunkBatch,cards:[card]}})).status,200);
  const view=await (await call('/api/share/progress')).json();
+ assert.deepEqual(view.state.chunkBatch,chunkBatch);
  assert.deepEqual(view.state.cards,[card]);assert.equal(view.version,2);
  assert.equal((await call('/api/share/progress','PUT',{version:1,state})).status,409);
  assert.equal((await call('/api/share/progress','PUT',{version:2,state:{...state,...view.state,level:'B1'}})).status,200);

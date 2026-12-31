@@ -33,7 +33,11 @@ Dans Mes cartes, filtre les expressions puis ouvre « Classer mes phrases avec G
 
 Choisis le sens de révision avec « Sens → français » ou « Français → sens ». Le navigateur garde ce choix. Essaie de répondre avant de vérifier. Sans traduction, complète les initiales ou ajoute un sens.
 
-Par défaut, rappelle la phrase à partir du sens. Sur une carte neuve, « À revoir » propose 1 minute, « Difficile » 6 minutes, « Bien » 10 minutes et « Facile » 1 jour. Trois réponses « Facile » de suite donnent des intervalles de 1, 3 puis 6 jours. Le délai affiché sous chaque note part du moment de la réponse et dépend de la facilité de la carte. Après un oubli en révision, réessaie dans 10 minutes. Une réponse « Bien » à cette reprise conserve un tiers de l’ancien intervalle, arrondi en jours entiers avec un minimum de 1 jour. Les échéances existantes restent inchangées jusqu’à la prochaine note.
+Réviser propose au maximum dix nouvelles cartes enregistrées, tous niveaux confondus. Le compteur se libère 24 heures après la dernière nouvelle carte apprise de la série. Les journées sans travail ne donnent aucune carte supplémentaire. La révision libre des cartes déjà vues ne change ni le compteur ni les dates.
+
+Avant de découvrir une nouvelle carte, termine les rappels échus dans l’ordre Mémoire à long terme, Avant-hier, Hier, puis les reprises du jour. Ces noms indiquent les étapes du programme. Une carte en retard reste à son étape. Les anciennes cartes conservent leur échéance jusqu’à la première note.
+
+« À revoir » et « Difficile » imposent une reprise dans 1 ou 6 minutes. Après réussite, la carte revient le lendemain. Sur une carte neuve, « Bien » demande une confirmation après 10 minutes et « Facile » valide directement. Le parcours normal prévoit des rappels à J+1, 2, 4, 7, 14, 30, 60, 90, 180 et 365, puis tous les 365 jours. Chaque intervalle part de la réponse réelle. À partir du rappel de J+4, « Facile » peut sauter une étape.
 
 Les touches 1 à 4 correspondent aux quatre notes. Espace affiche la réponse puis valide « Bien ». « Annuler la dernière note » restaure la carte et son échéance. « Réviser maintenant » permet d’avancer une carte en apprentissage prévue dans les 20 prochaines minutes.
 

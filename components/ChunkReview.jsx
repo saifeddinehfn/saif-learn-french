@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "./ui";
 import { ChunkAudio, ChunkGuidance } from "./ChunkModels";
-import { computeDue, reviewPreview } from "../lib/learning.mjs";
+import { chunkPlan, gradeChunk, LIMIT, rateChunk } from "../lib/chunk-plan.mjs";
 import { readChunkNotes, voiceDirection } from "../lib/chunk-guidance.mjs";
 import { searchKey } from "../lib/chunk-text.mjs";
 import { savedExample } from "../lib/oral.mjs";
@@ -13,10 +13,7 @@ const choices = [
   ["good", "Bien"],
   ["easy", "Facile"],
 ];
-function stage(c) {
-  return !c.reviews ? "new" : c.interval < 1 ? "learn" : "review";
-}
-function StudyCard({ card, speech, onEdit, rate, now, reverse, flip }) {
+function StudyCard({ card, speech, onEdit, rate, now, reverse, flip, free }) {
   const answerBox=useRef(null);
   const [open, reveal] = useState(false);
   useEffect(()=>{
@@ -34,7 +31,10 @@ function StudyCard({ card, speech, onEdit, rate, now, reverse, flip }) {
     const masked = card.front.replace(/[\p{L}\p{N}]+/gu,word=>word.length>1?word[0]+"…":"…");
     return {text:masked===card.front?"…":masked,label:"Retrouve la phrase avec les initiales",missing:true};
   },[notes,card.front,card.back,card.level]);
-  const preview = open ? reviewPreview(card,now) : null;
+  const preview = open && !free ? Object.fromEntries(choices.map(([id])=>{
+    const {interval}=gradeChunk(card,id,now);
+    return [id,interval>=1 ? interval+" j" : Math.round(interval*1440)+" min"];
+  })) : null;
   const hidden=reverse || cue.missing || cue.context;
   const practice = [
     "Utilise cette expression dans une autre situation de ta vie.",
@@ -54,7 +54,7 @@ function StudyCard({ card, speech, onEdit, rate, now, reverse, flip }) {
       if (e.code === "Space" && !e.target.closest?.("button,a,summary")) {
         e.preventDefault();
         if (open) answer("good"); else reveal(true);
-      } else if (open && /^[1-4]$/.test(e.key)) {
+      } else if (!free && open && /^[1-4]$/.test(e.key)) {
         e.preventDefault();
         answer(choices[Number(e.key)-1][0]);
       }
@@ -83,11 +83,11 @@ function StudyCard({ card, speech, onEdit, rate, now, reverse, flip }) {
         <strong dir="auto">{hidden?card.front:cue.text}</strong>
         {hidden&&<ChunkAudio text={card.front} direction={voiceDirection(notes)} speech={speech}/>}
       </div>
-      <div className="recall-grades" role="group" aria-label="Évaluer ma réponse">
+      {free ? <Button onClick={()=>answer("practice")}>Suivante</Button> : <div className="recall-grades" role="group" aria-label="Évaluer ma réponse">
         {choices.map(([id,label],i)=><button key={id} data-grade={id} aria-keyshortcuts={String(i+1)} onClick={()=>answer(id)}>
-          <strong>{label}</strong><small>{preview[id].label}</small>
+          <strong>{label}</strong><small>{preview[id]}</small>
         </button>)}
-      </div>
+      </div>}
       <div className="recall-reuse">
         <strong>À toi de jouer</strong>
         <p dir="auto">{notes.challengeAr || practice}</p>
@@ -98,11 +98,11 @@ function StudyCard({ card, speech, onEdit, rate, now, reverse, flip }) {
         <div className="chunk-detail"><ChunkGuidance card={card} notes={card.notes || ""} speech={speech} onExplain={()=>onEdit(card)}/></div>
       </details>
     </>}
-    <small className="recall-keys">{open?"1 à 4 · Choisir une note · Espace pour Bien":"Espace · Afficher la réponse"}</small>
+    <small className="recall-keys">{open&&free?"Espace · Suivante":open?"1 à 4 · Choisir une note · Espace pour Bien":"Espace · Afficher la réponse"}</small>
   </div>;
 }
 
-export default function ChunkReview({cards,speech,now,onRate,onEdit,onUndo}) {
+export default function ChunkReview({cards,batch,speech,now,onRate,onEdit,onUndo}) {
   const [last,remember]=useState(null);
   const [reverse,setReverse]=useState(()=>{try{return localStorage.getItem("chunk-direction")!=="french";}catch{return true;}});
   function flip(value){
@@ -112,42 +112,61 @@ export default function ChunkReview({cards,speech,now,onRate,onEdit,onUndo}) {
   const [ahead,advance]=useState(null);
   const [focus,pin]=useState(null);
   const root=useRef(null);
-  const active=useMemo(()=>cards.filter(c=>!c.suspended),[cards]);
-  const due=computeDue(active,now);
-  const groups={new:[],learn:[],review:[]};
-  for(const item of due)groups[stage(item)].push(item);
-  const next=active.filter(c=>stage(c)==="learn"&&c.dueAt>now).sort((a,b)=>a.dueAt-b.dueAt)[0];
-  // Keep a question stable if another review falls due while answering.
-  const card=due.find(c=>c.id===focus) || (next&&ahead===next.id?next:null) || groups.learn[0] || groups.review[0] || groups.new[0];
+  const [practice,practiceAt]=useState(null);
+  const plan=chunkPlan(cards,batch,now);
+  const {active,available:due,next,counts,current,ids,firstDue}=plan;
+  const known=active.filter(c=>c.reviews);
+  const free=practice!==null && known.length>0;
+  const card=free ? known[practice%known.length] :
+    due.find(c=>c.id===focus) || due[0] || (next&&ahead===next.id?next:null);
+  const wait=ids.length===LIMIT ? Math.ceil((batch.until-now)/60000) : 0;
   useEffect(()=>{pin(card?.id);},[card?.id]);
   useEffect(()=>()=>speech.stop(),[speech.stop]);
-  const canUndo=last&&cards.some(c=>c.id===last.before.id &&
+  const canUndo=last&&last.afterBatch===JSON.stringify(batch)&&cards.some(c=>c.id===last.before.id &&
     c.reviews===last.before.reviews+1 && c.lastReviewedAt===last.at);
   function rate(before,id){
-    remember({before,at:onRate(before,id)});advance(null);
+    if(free){practiceAt(n=>n+1);return;}
+    const at=onRate(before,id);
+    const afterBatch=JSON.stringify(rateChunk({cards,chunkBatch:batch},before,id,at).chunkBatch);
+    remember({before,batch,at,afterBatch});advance(null);
     if(root.current?.getBoundingClientRect().top<135)root.current.scrollIntoView?.({block:"start"});
   }
-  const firstDue=active.reduce((time,c)=>Math.min(time,c.dueAt),Infinity);
+
   return <div className="stack-sm" ref={root}>
     <div className="routine-heading wrap">
-      <small role="status">{card&&ahead===card.id&&!due.length?"Révision anticipée":due.length+" "+(due.length===1?"carte":"cartes")+" à faire"}</small>
-      {canUndo&&<button className="text-button" onClick={()=>{
+      <small role="status">{free?"Entraînement libre · Sans note":card&&ahead===card.id&&!due.length?"Révision anticipée":due.length+" "+(due.length===1?"carte":"cartes")+" à faire"}</small>
+      {!free&&canUndo&&<button className="text-button" onClick={()=>{
         speech.stop();pin(last.before.id);advance(last.before.dueAt>now?last.before.id:null);onUndo(last);remember(null);
       }}>Annuler la dernière note</button>}
     </div>
-    {due.length>0&&<div className="recall-counts" aria-label="Cartes disponibles">
-      {[["new","Nouvelles"],["learn","En cours"],["review","À réviser"]].map(([id,label])=>
-        <span key={id} data-queue={id}><strong>{groups[id].length}</strong> {label}</span>)}
-    </div>}
-    {card?<StudyCard key={card.id+":"+card.reviews+":"+card.front} {...{card,speech,onEdit,now,rate,reverse,flip}}/>:
+    {!!active.length&&!free&&<>
+      <div className="chunk-plan" aria-label="Programme de révision">
+        {["Mémoire à long terme","Avant-hier","Hier","Aujourd’hui"].map((name,i)=>
+          <div key={name} aria-current={i===current&&card?"step":undefined}>
+            <span>{name}</span>
+            <strong>{i===3 ? ids.length+" / "+LIMIT+" nouvelles" :
+              counts[i] ? counts[i]+" à revoir" : "✓"}</strong>
+          </div>)}
+      </div>
+      <small role="status">
+        {plan.remaining>0 && "🔒 Encore "+plan.remaining+" à valider avant les nouvelles cartes. "}
+        {wait>0 && "Prochaine série dans "+Math.floor(wait/60)+" h "+wait%60+" min. "}
+        {plan.pending>0 && plan.pending+" en apprentissage. "}
+        {!plan.locked && !plan.pending && (plan.fresh ? "10 nouvelles cartes maximum par période de 24 h." : "Ajoute des expressions dans Explorer pour continuer.")}
+      </small>
+    </>}
+    {card?<StudyCard key={String(practice)+":"+card.id+":"+card.reviews+":"+card.front} {...{card,speech,onEdit,now,rate,reverse,flip,free}}/>:
       <div className="recall-prompt">
         <h3>{!cards.length?"Votre première expression":!active.length?"Toutes tes cartes sont en pause":
-          firstDue-now<=600000?"Petite pause":"Session terminée"}</h3>
+          firstDue-now<=600000?"Petite pause":wait?"Série terminée":"Session terminée"}</h3>
         {!cards.length&&<p>Choisis une expression dans Explorer ou ajoute ton propre chunk.</p>}
         {Number.isFinite(firstDue)&&<p>Prochaine carte {firstDue-now<=600000?
           "dans "+Math.ceil((firstDue-now)/60000)+" min":
           "le "+new Date(firstDue).toLocaleString("fr-FR",{dateStyle:"short",timeStyle:"short"})}.</p>}
         {next&&next.dueAt-now<=1200000&&<Button tone="secondary" onClick={()=>advance(next.id)}>Réviser maintenant</Button>}
       </div>}
+    {!!known.length&&<button className="text-button" onClick={()=>{
+      speech.stop();advance(null);practiceAt(free?null:0);
+    }}>{free?"Retour au programme":"Révision libre · Sans changer les échéances"}</button>}
   </div>;
 }

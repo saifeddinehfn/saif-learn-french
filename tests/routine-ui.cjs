@@ -291,10 +291,12 @@ async function run() {
     };
     const face=()=>document.querySelector(".review-face");
     assert.doesNotMatch(face().innerHTML,/Je viens de rentrer/);
+    assert.match(document.querySelector(".chunk-plan").textContent,/0 \/ 10 nouvelles/);
     await clickReview("Français → sens");
     assert.match(face().textContent,/Je viens de rentrer/);
     await clickReview("Sens → français");
     assert.doesNotMatch(face().innerHTML,/Je viens de rentrer/);
+    assert.match(document.querySelector(".chunk-plan").textContent,/0 \/ 10 nouvelles/);
     assert.match(face().textContent,/عدت/);
     assert.equal(face().querySelector(".chunk-audio,.recall-grades"),null);
     document.body.dispatchEvent(new window.KeyboardEvent("keydown",{key:"2",bubbles:true}));
@@ -307,9 +309,11 @@ async function run() {
     document.querySelector("[data-grade=again]").click();
     await find("Annuler la dernière note");
     assert.equal(face(),null);
+    assert.match(document.querySelector(".chunk-plan").textContent,/1 \/ 10 nouvelles/);
     assert.match(document.body.textContent,/dans 1 min/);
     await clickReview("Annuler la dernière note");
     assert.doesNotMatch(face().innerHTML,/Je viens de rentrer/);
+    assert.match(document.querySelector(".chunk-plan").textContent,/0 \/ 10 nouvelles/);
     await clickReview("Afficher la réponse");
     document.body.dispatchEvent(new window.KeyboardEvent("keydown",{key:"2",bubbles:true}));
     await new Promise(r=>setTimeout(r,35));
@@ -323,6 +327,11 @@ async function run() {
     document.body.dispatchEvent(new window.KeyboardEvent("keydown",{key:"4",bubbles:true}));
     await find("Annuler la dernière note");
     await new Promise(r=>setTimeout(r,50));
+    assert.match(document.body.textContent,/Session terminée/);
+    await clickReview("Révision libre · Sans changer les échéances");
+    await clickReview("Afficher la réponse");
+    assert.equal(document.querySelector("[data-grade]"),null);
+    await clickReview("Retour au programme");
     assert.match(document.body.textContent,/Session terminée/);
     await clickReview("Mes cartes");
     const imported=document.querySelector("details.panel textarea");
