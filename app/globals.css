@@ -961,3 +961,8 @@ small[lang=ar],.spoken-forms small[dir=rtl] {font-size:16px}
 .rule-lang {max-width:440px;flex-wrap:wrap}
 .rule-lang button {min-width:82px}
 .oral-session .oral-line {overflow-wrap:anywhere;max-height:40vh;overflow:auto}
+
+.chunk-plan {display:grid;gap:4px;font-size:14px}
+.chunk-plan > div {display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;border-radius:12px;color:var(--muted)}
+.chunk-plan strong {text-align:right;font-size:13px}
+.chunk-plan [aria-current] {color:var(--blue-dark);background:var(--blue-soft);font-weight:700}

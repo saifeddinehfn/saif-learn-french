@@ -41,6 +41,6 @@ export async function share(request,env){
 }
 
 function learningFields(state){
-  const fields=['start','days','cards','clock','help','level','durations','books','speakingHistory'];
+  const fields=['start','days','cards','clock','help','level','durations','books','speakingHistory','chunkBatch'];
   return Object.fromEntries(fields.filter(k=>Object.hasOwn(state,k)).map(k=>[k,state[k]]));
 }

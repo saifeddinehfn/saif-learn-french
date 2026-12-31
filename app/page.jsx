@@ -11,6 +11,7 @@ import {
   ResumeAudio,
 } from "../components/ui";
 import {searchKey} from "../lib/chunk-text.mjs";
+import {rateChunk} from "../lib/chunk-plan.mjs";
 import ChunkReview from "../components/ChunkReview";
 import ChunkModels, { ChunkAudio, ChunkGuidance } from "../components/ChunkModels";
 import { LevelReview } from "../components/StudyTools";
@@ -26,7 +27,6 @@ import { readChunkNotes, voiceDirection } from "../lib/chunk-guidance.mjs";
 import useSpeech from "../components/useSpeech";
 import {
   dayKey,
-  scheduleReview,
   cardFingerprint,
   createCard,
 } from "../lib/learning.mjs";
@@ -250,20 +250,22 @@ function Workspace({ session, changeAccount }) {
   function rate(card, rating) {
     const reviewedAt = Date.now();
     tick(reviewedAt);
-    set((s) => ({
-      ...s,
-      cards: s.cards.map((c) =>
-        c.id === card.id && c.reviews === card.reviews
-          ? scheduleReview(c, rating, reviewedAt)
-          : c,
-      ),
-    }));
+    set(s => rateChunk(s,card,rating,reviewedAt));
     return reviewedAt;
   }
-  function undoRating({before,at}) {
-    set(s=>({...s,cards:s.cards.map(c=>c.id===before.id && c.reviews===before.reviews+1 && c.lastReviewedAt===at
-      ? {...c,...Object.fromEntries(["dueAt","interval","ease","reviews","lapses","lastReviewedAt","lastRating","lastLevel","learningStep","relearnDays","recallDay"].map(k=>[k,before[k]]))}
-      : c)}));
+  function undoRating({before,at,batch,afterBatch}) {
+    set(s=>{
+      const card=s.cards.find(c=>c.id===before.id);
+      if (!card || card.reviews!==before.reviews+1 || card.lastReviewedAt!==at ||
+          JSON.stringify(s.chunkBatch)!==afterBatch) return s;
+      const restored={...card};
+      for (const key of ["dueAt","interval","ease","reviews","lapses","lastReviewedAt",
+        "lastRating","lastLevel","learningStep","relearnDays","recallDay","retryChunk","memoryStep"]) {
+        if (Object.hasOwn(before,key)) restored[key]=before[key];
+        else delete restored[key];
+      }
+      return {...s,chunkBatch:batch,cards:s.cards.map(c=>c===card?restored:c)};
+    });
   }
   function save(card) {
     if (
@@ -295,7 +297,7 @@ function Workspace({ session, changeAccount }) {
   const oral = id === "oral";
   const PracticeOptions = chunks || oral ? "details" : "section";
   const review = (
-    <ChunkReview onUndo={undoRating} speech={speech} cards={state.cards} now={now} onRate={rate} onEdit={openChunk} />
+    <ChunkReview batch={state.chunkBatch} onUndo={undoRating} speech={speech} cards={state.cards} now={now} onRate={rate} onEdit={openChunk} />
   );
   const list = (
     <div className="routine-list">
