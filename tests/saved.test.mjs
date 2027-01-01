@@ -50,3 +50,21 @@ test("previous ten-copy progress is credited and never produces a negative lock"
   assert.equal(w.paragraph.done,2);
   assert.deepEqual(batch.copies,[10,3]);
 });
+
+test("local audio serializes requests and renews its worker during long batches",async t=>{
+  const {localVoice}=await import("../lib/local-voice.mjs");
+  const original=globalThis.Worker;
+  let count=0;
+  t.mock.timers.enable({apis:["setTimeout"]});
+  try{
+    globalThis.Worker=class{
+      constructor(){count++;}
+      postMessage({id}){queueMicrotask(()=>this.onmessage({data:{id,wav:new ArrayBuffer(120)}}));}
+      terminate(){}
+    };
+    const voices=await Promise.all(Array.from({length:132},(_,i)=>localVoice("Exemple "+i)));
+    assert.equal(count,11);
+    assert.ok(voices.every(blob=>blob.size===120 && blob.type==="audio/wav"));
+    t.mock.timers.tick(31000);
+  }finally{globalThis.Worker=original;}
+});
