@@ -83,7 +83,7 @@ function Session({cards,openChunk,scene,level,speech,apiKey,settings,help,notes,
   const [pos, select] = useState(() =>
     sourceId==="pdf"?0:Math.max(0, Math.min(parts.length - 1, Number(notes[posKey]) || 0)),
   );
-  const [segment,split]=useState(false),[script,show]=useState(true);
+  const [segment,split]=useState(false),[script,show]=useState(false);
   const [status,tell]=useState(""),[take,setTake]=useState(false);
   const timer=useRef(null),box=useRef(null),sequence=useRef(0);
   const spoken=segment?clipTurns(clips,pos,1):turns;
@@ -109,7 +109,6 @@ function Session({cards,openChunk,scene,level,speech,apiKey,settings,help,notes,
   );
   const [warning,warn]=useState("");
   function play(count=1,speed=1,compare=false){
-    if(!apiKey)return settings();
     warn("");
     stop();
     const turn = sequence.current;
@@ -117,7 +116,7 @@ function Session({cards,openChunk,scene,level,speech,apiKey,settings,help,notes,
       if (turn !== sequence.current) return;
       tell(count > 1 ? "Passage " + n + " / " + count : "");
       speech.speak(text, {
-        rate: speed,
+        chunk:true, rate: speed,
         turns: spoken,
         direction: scene.direction ?? scene.title,
         onEnd: () => {
@@ -168,8 +167,8 @@ function Session({cards,openChunk,scene,level,speech,apiKey,settings,help,notes,
   const active=!!speech.playing||!!status&&!speech.error;
   return <div className="oral-session stack-sm" ref={box}>
     <h2>Écoute et répète</h2>
-    <p>Écoute le texte entier ou choisis une phrase. Répète à voix haute, au même rythme.</p>
-    {help&&<p lang="ar" dir="rtl">استمع إلى النص كاملًا أو اختر جملة. كرّرها بصوت مرتفع وحاول تقليد النطق والإيقاع.</p>}
+    <p>Écoute sans lire. Résume ce que tu as compris, puis affiche le texte pour vérifier.</p>
+    {help&&<p lang="ar" dir="rtl">سمع بلا نص، قول شنو فهمتي، ومن بعد شوف النص وعاود الجمل بنفس النبرة.</p>}
     <div className="row wrap">{["Tout le texte","Phrase par phrase"].map((label,i)=>
       <Button key={label} tone={segment===!!i?"primary":"secondary"} aria-pressed={segment===!!i}
         onClick={()=>{stop();split(!!i);setTake(false);}}>{label}</Button>)}</div>
@@ -181,16 +180,16 @@ function Session({cards,openChunk,scene,level,speech,apiKey,settings,help,notes,
     {script&&<div className="oral-line" style={{whiteSpace:"pre-line"}}>{text}</div>}
     <div className="row wrap">
       {active?<Button onClick={stop}>Arrêter</Button>:<>
-        <Button onClick={()=>play()}>{apiKey?"Écouter":"Configurer Gemini pour écouter"}</Button>
-        {apiKey&&<><Button tone="secondary" onClick={()=>play(1,.75)}>Écouter lentement</Button>
-        <Button tone="secondary" onClick={()=>play(3)}>Répéter ×3</Button></>}
+        <Button onClick={()=>play()}>Écouter</Button>
+        <Button tone="secondary" onClick={()=>play(1,.75)}>Écouter lentement</Button>
+        <Button tone="secondary" onClick={()=>play(3)}>Répéter ×3</Button>
       </>}
       <Button tone="ghost" onClick={()=>show(!script)}>{script?"Masquer le texte":"Afficher le texte"}</Button>
     </div>
     <div role="status">{speech.loading?"Préparation audio…":speech.error||warning||status}</div>
     {scene.translationAr&&<details><summary>Traduction du texte</summary><p lang="ar" dir="rtl">{scene.translationAr}</p></details>}
     <Recorder key={takeId} limit={60} onActive={lock} onStart={()=>{stop();setTake(false);}} onRecorded={()=>{stop();setTake(true);}}/>
-    {take&&apiKey&&<Button tone="secondary" onClick={()=>play(1,1,true)}>Comparer avec ma voix</Button>}
+    {take&&<Button tone="secondary" onClick={()=>play(1,1,true)}>Comparer avec ma voix</Button>}
     <ChunkAction text={text} deck="Écoute" cards={cards} openChunk={openChunk}/>
     <details><summary>Autres exercices</summary>
       {segment&&<Dictation key={pos} target={line}/>}

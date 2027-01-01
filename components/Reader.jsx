@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { CardEditor } from "./CardEditor";
 import { Button, Icon, IconButton } from "./ui";
 import { wordsOnPage, selectWords, rect, crop, library } from "../lib/reader.mjs";
-import ReadingTimer from "./ReadingTimer";
+import {ReadAloud} from "./OralBridge";
 import { createCard } from "../lib/learning.mjs";
 import { chunkNotes } from "../lib/chunk-guidance.mjs";
 import { findHighlight } from "../lib/reader.mjs";
@@ -134,7 +134,7 @@ function Page({book,page,zoom,mode,setMode,onSelect,speech,practice}){
   </>;
 }
 
-export default function Reader({apiKey,level,settings,save,speech,cards,set,now,practice}){
+export default function Reader({apiKey,level,settings,save,speech,cards,set,practice}){
   const [books,setBooks]=useState([]),[book,setBook]=useState(null);
   const [page,setPage]=useState(1),[mode,setMode]=useState("read"),[zoom,setZoom]=useState(100);
   const [busy,setBusy]=useState(false),[error,setError]=useState(""),[selection,select]=useState(null);
@@ -222,7 +222,7 @@ export default function Reader({apiKey,level,settings,save,speech,cards,set,now,
         const file=e.target.files?.[0];e.target.value="";if(file)open(file);
       }}/>
     </div>
-    {!book&&<ReadingTimer now={now}/>}
+    {!book&&<ReadAloud speech={speech}/>}
     {error&&<p className="notice error" role="alert">{error}</p>}
     {busy&&<p role="status">Ouverture du PDF…</p>}
     {!book?<div className="routine-stack">
@@ -245,7 +245,7 @@ export default function Reader({apiKey,level,settings,save,speech,cards,set,now,
       <small>Les PDF et votre page de lecture restent dans ce navigateur. Gardez les originaux. Vos surlignages rejoignent automatiquement Mes chunks dans le parcours partagé. En mode Zone, Gemini reçoit la zone cadrée pour lire le texte si une clé est configurée.</small>
     </div>:<>
       <div className="reading-toolbar">
-        <ReadingTimer now={now}/>
+
         <div className="row wrap">
           <button aria-label="Page précédente" disabled={page===1} onClick={()=>jump(page-1)}>←</button>
           <form key={page} onSubmit={e=>{e.preventDefault();e.currentTarget.elements.number.blur();}}>

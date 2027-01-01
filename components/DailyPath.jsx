@@ -68,14 +68,14 @@ export default function DailyPath({date,number,days,notes,note,help,home,go}){
   }
   return <section className={"panel "+styles.path} aria-label="Parcours quotidien">
     <button className="path-head" aria-expanded={expanded} onClick={()=>expand(!expanded)}>
-      <span>Objectif C1 · {done.length} / {tasks.length}</span>
+      <span>Mon parcours · {done.length} / {tasks.length}</span>
       <span>{expanded?"Réduire":next?title:"Parcours terminé"} {expanded?"−":"+"}</span>
     </button>
     {expanded&&<div className="stack-sm">
       <progress aria-label="Étapes réalisées" value={done.length} max={tasks.length}/>
       {!next&&<strong role="status">Parcours terminé pour aujourd’hui !</strong>}
       <small>Jours avec une étape validée sur les 7 jours précédents · {practiced} / 7</small>
-      <label>Mon parcours sans chrono
+      <label>Exercices au choix
         <select value={id} onChange={e=>{pick(e.target.value);write(false);}}>
           {tasks.map((t,i)=><option key={t[0]} value={t[0]}>{done.includes(t)?"✓ ":""}{i+1}. {t[1]}</option>)}
         </select>

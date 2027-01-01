@@ -42,6 +42,12 @@ async function run() {
       if (path.endsWith(":generateContent")) {
         const request = JSON.parse(options.body);
         const fields=request.generationConfig.responseSchema.required;
+        if(fields.includes("heardFr")){
+          assert.equal(request.contents[0].parts[1].inlineData.mimeType,"audio/wav");
+          assert.ok(JSON.parse(request.contents[0].parts[0].text).consigne);
+          const text=JSON.stringify({heardFr:"Moi Saif",cueAr:"زيد الفعل",naturalFr:"Moi, c’est Saif."});
+          return Response.json({candidates:[{content:{parts:[{text}]}}]});
+        }
         if(fields.includes("original")){
           assert.equal(request.contents[0].parts[1].inlineData.mimeType,"image/png");
           assert.doesNotMatch(JSON.stringify(request.contents),/Je viens de rentrer/);
@@ -166,7 +172,7 @@ async function run() {
     async function find(label) {
       for (let i = 0; i < 80; i++) {
         const result = [...document.querySelectorAll("button")].find(
-          (b) => b.textContent === label,
+          (b) => b.textContent === label || b.closest(".workshop-list") && b.getAttribute("aria-label")===label,
         );
         if (result) return result;
         await new Promise((r) => setTimeout(r, 20));
@@ -179,6 +185,31 @@ async function run() {
       select.value=value;
       select.dispatchEvent(new window.Event("change",{bubbles:true}));
     };
+    const tap=async label=>{
+      (await find(label)).click();
+      await new Promise(r=>setTimeout(r,40));
+    };
+    await find("Écouter la réplique");
+    assert.doesNotMatch(document.body.textContent,/400|minutes de français|On se retrouve devant/);
+    await tap("Lire la réplique");
+    await tap("تلاقاو داخل المحطة");
+    assert.equal((await find("تلاقاو داخل المحطة")).disabled,true);
+    await tap("تلاقاو قدّام المحطة");
+    assert.doesNotMatch(document.querySelector('[aria-label="Conversation guidée"]').textContent,/Tu peux répéter/);
+    await tap("Un indice");
+    await tap("Comparer avec un exemple");
+    assert.match(document.querySelector('[aria-label="Conversation guidée"]').textContent,/Tu peux répéter/);
+    await tap("Passer à la suite");
+    await tap("Lire la réplique");
+    await tap("Comparer avec un exemple");
+    await tap("Changer de situation");
+    await tap("J’ai répondu");
+    await tap("À retravailler");
+    await tap("Scène suivante");
+    assert.match(document.body.textContent,/Une première rencontre/);
+    await tap("Plus");
+    await new Promise(r=>setTimeout(r,50));
+    daily().querySelector("button").click();
     await find("Étape faite");
     chooseTask("essay");
     (await find("Ouvrir · Rédaction")).click();
@@ -194,10 +225,6 @@ async function run() {
     (await find("Annuler la validation")).click();
     await find("Ouvrir · Mes chunks");
     assert.equal(daily().querySelector("progress").value,0);
-    await (await find("Commencer ma séance")).click();
-    await (await find("Démarrer")).click();
-    await (await find("Pause")).click();
-    await find("Reprendre");
     await (await find("Mes chunks")).click();
     await find("Ajouter un chunk");
     await (await find("Réviser")).click();
@@ -397,7 +424,7 @@ async function run() {
     assert.equal(oral.querySelector(".chunk-example"), null);
     for (const nav of document.querySelectorAll("nav")) {
       assert.deepEqual([...nav.querySelectorAll("button")].map(b => b.textContent),
-        ["Écoute & shadowing", "Mes chunks", "Règles", "Écriture", "Lecture", "Parler", "Sens"]);
+        ["L’essentiel", "Parler", "Mes chunks", "Écriture", "Sens", "Plus"]);
     }
     await clickReview("Sens");
     const enterSense = async (selector, value) => {
@@ -492,6 +519,13 @@ async function run() {
     await clickReview("Corriger la transcription en texte");
     assert.equal(document.querySelector(".sens textarea").value,"ما عليهش");
     assert.equal(document.querySelector(".sens audio"),null);
+    await clickReview("L’essentiel");
+    await clickReview("Lire la réplique");
+    await clickReview("كتسولك على سميتك");
+    await clickReview("M’enregistrer");
+    await clickReview("Arrêter · 0:00");
+    await clickReview("Un conseil avec Gemini");
+    assert.match(document.body.textContent,/زيد الفعل/);
     await clickReview("Parler");
     const reflex=[...document.querySelectorAll("summary")].find(s=>s.textContent.startsWith("Réflexe"));
     reflex.click();
@@ -541,14 +575,18 @@ async function run() {
     } finally { Date.now=now; }
     assert.match(document.querySelector(".speaking").textContent,/Séance terminée/);
     assert.equal(document.querySelectorAll(".speaking audio").length,3);
+    await clickReview("Plus");
     await clickReview("Lecture");
     await find("Ouvrir un PDF");
-    assert.equal(document.querySelector(".reading-timer [role=timer]").textContent,"10:00");
-    await clickReview("Démarrer");
-    await find("Pause");
-    document.querySelector(".reading-timer button[aria-label]").click();
+    assert.equal(document.querySelector(".reading-timer"),null);
+    await clickReview("Cacher et raconter");
+    await clickReview("Vérifier le dialogue");
+    await clickReview("Autre dialogue");
     assert.equal(document.querySelector(".reader input[type=file]").accept, "application/pdf,.pdf");
+    await clickReview("Plus");
     await (await find("Règles")).click();
+    await clickReview("J’ai essayé · voir un exemple");
+    assert.match(document.body.textContent,/deux croissants/);
     await new Promise(r=>setTimeout(r,50));
     assert.equal(document.querySelectorAll(".grammar details").length,6);
     setInput(document.querySelector('[aria-label="Verbe français"]'),"venir");
@@ -594,6 +632,7 @@ async function run() {
     assert.equal(document.querySelector(".rule-question").textContent,"Quand employer dont ?");
     document.querySelector(".rule-chat [aria-label='Retour aux règles']").click();
     await find("Reprendre la discussion");
+    await clickReview("Plus");
     await clickReview("Écoute & shadowing");
     assert.equal(document.querySelector(".guided-oral"),null);
     const beforeListen=audioRequests.length;
@@ -601,6 +640,8 @@ async function run() {
     await clickReview("Écouter lentement");
     assert.equal(audioRates.at(-1),.75);
     assert.equal(audioRequests.length,beforeListen+1);
+    assert.equal(document.querySelector(".oral-line"),null);
+    await clickReview("Afficher le texte");
     await clickReview("Masquer le texte");
     assert.equal(document.querySelector(".oral-line"),null);
     await clickReview("Afficher le texte");
@@ -611,6 +652,7 @@ async function run() {
     await clickReview("Créer un extrait Gemini");
     assert.match(document.querySelector(".oral-session").textContent,/السوق/);
     await clickReview("Phrase par phrase");
+    if(!document.querySelector(".oral-line"))await clickReview("Afficher le texte");
     const clip=document.querySelector(".oral-line").textContent;
     assert.equal(clip,"Je vais au marché.");
     await clickReview("Suivante");
