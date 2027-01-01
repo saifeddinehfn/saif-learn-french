@@ -49,17 +49,17 @@ test("restart only once, retain the 131 originals, other activities and backup a
   assert.deepEqual(live.state.chunkBatch.ids,["0"]);
 });
 
-test("100 new copies plus 10 old copies before the next series, paragraph is optional",()=>{
+test("50 new copies plus 10 old copies before the next series, paragraph is optional",()=>{
   const now=Date.now(),later=now+DAY_MS;
   let s={cards:Array.from({length:20},(_,i)=>createCard({id:String(i),front:"Phrase "+i,back:"Sens"},now))};
   for(let i=0;i<10;i++)s=rateChunk(s,s.cards[i],"easy",now);
-  assert.equal(writingPlan(s.cards,s.chunkBatch).remaining,100);
+  assert.equal(writingPlan(s.cards,s.chunkBatch).remaining,50);
   for(let i=0;i<10;i++)s=rateChunk(s,s.cards[i],"good",later);
-  assert.equal(chunkPlan(s.cards,s.chunkBatch,later).toWrite,110);
-  for(let i=0;i<110;i++){
+  assert.equal(chunkPlan(s.cards,s.chunkBatch,later).toWrite,60);
+  for(let i=0;i<60;i++){
     assert.equal(rateChunk(s,s.cards[10],"easy",later),s);
     const w=writingPlan(s.cards,s.chunkBatch);
-    const item=w.reviews[0]||w.today.find(x=>x.done<10);
+    const item=w.reviews[0]||w.today.find(x=>x.done<x.goal);
     const task={...item,id:item.card.id,until:s.chunkBatch.until};
     s.chunkBatch=advanceWriting(s.chunkBatch,task);
     assert.equal(advanceWriting(s.chunkBatch,task),s.chunkBatch);
@@ -69,18 +69,20 @@ test("100 new copies plus 10 old copies before the next series, paragraph is opt
   assert.deepEqual(s.chunkBatch.ids,["10"]);
 });
 
-test("accent-sensitive recall, visible paragraph with all chunks, five copies at most",async t=>{
+test("accent-sensitive recall, visible paragraph with all chunks, two copies at most",async t=>{
   assert.ok(matchesWriting("J’ai déjà fini !","j'ai déjà fini."));
   assert.ok(!matchesWriting("J'ai deja fini","J’ai déjà fini"));
   assert.ok(!matchesWriting("Oui [?]","Oui"));
   assert.ok(!containsAll("Bienvenue",["Bien"]));
   const phrases=["Ça va ?","Très bien !"];
   let paragraph="Ça va ?";
-  t.mock.method(globalThis,"fetch",async()=>Response.json({candidates:[{content:{parts:[{text:JSON.stringify({paragraph})}]}}]}));
+  t.mock.method(globalThis,"fetch",async()=>Response.json({candidates:[{content:{parts:[{text:JSON.stringify({paragraph,translationAr:"كيف حالك؟ بخير!"})}]}}]}));
   await assert.rejects(writingParagraph("mock",phrases),/manque/);
+  paragraph="Ça va ? Très bien ! "+"encore ".repeat(24);
+  await assert.rejects(writingParagraph("mock",phrases),/trop long/);
   paragraph="Ça va ? Très bien !";
-  assert.equal(await writingParagraph("mock",phrases),paragraph);
+  assert.deepEqual(await writingParagraph("mock",phrases),{text:paragraph,translationAr:"كيف حالك؟ بخير!"});
   let batch={until:42,paragraph:{text:paragraph,done:0}};
-  for(let i=0;i<6;i++)batch=advanceWriting(batch,{goal:5,text:paragraph,done:i,until:42});
-  assert.equal(batch.paragraph.done,5);
+  for(let i=0;i<6;i++)batch=advanceWriting(batch,{goal:2,text:paragraph,done:i,until:42});
+  assert.equal(batch.paragraph.done,2);
 });

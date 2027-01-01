@@ -630,7 +630,7 @@ async function run() {
     await find("Continuer");
     assert.match(book().textContent,/Écriture validée/);
     await clickReview("Continuer");
-    assert.match(book().textContent,/1 \/ 10/);
+    assert.match(book().textContent,/1 \/ 5/);
     assert.doesNotMatch(book().textContent,/Je viens de rentrer/);
     await clickReview("Mes chunks");
     await clickReview("Mes cartes");

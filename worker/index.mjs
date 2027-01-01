@@ -29,6 +29,10 @@ export class LearningAccount {
     if(version>0 && !state.reviewEpoch && this.sql.exec("SELECT id FROM progress WHERE id = 2").toArray().length) return json({},409);
     const data = JSON.stringify(state);
     if (new TextEncoder().encode(data).length > 1500000) return json({}, 413);
+    // Preserve a private snapshot on the first sentence split.
+    if(version>0 && state.splitAt && !this.sql.exec("SELECT id FROM progress WHERE id = 3").toArray().length){
+      this.sql.exec("INSERT OR IGNORE INTO progress SELECT 3, version, data FROM progress WHERE id = 1 AND version = ?",version);
+    }
     const result = version === 0
       ? this.sql.exec('INSERT OR IGNORE INTO progress VALUES (1, 1, ?)', data)
       : this.sql.exec('UPDATE progress SET version = version + 1, data = ? WHERE id = 1 AND version = ?', data, version);

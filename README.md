@@ -12,7 +12,7 @@ Arrêter la lecture laisse une génération déjà envoyée se terminer et se sa
 
 L’écoute se fait en mode libre. Choisis le texte entier ou une phrase, le débit normal ou lent, et le nombre de passages (un ou trois). Masque le texte à volonté. Enregistre ta voix pour la comparer au modèle. Les autres exercices restent facultatifs. Le menu permet de sélectionner un extrait, une carte ou un texte personnel et de créer un récit avec Gemini. Le nouveau récit remplace celui du même niveau. Télécharge tes prises avant de changer de phrase.
 
-Seul Gemini produit les voix françaises. Si le navigateur suspend la lecture, toucher « Lire l’audio Gemini » pour reprendre le même enregistrement sans nouvelle génération. Chaque dialogue utilise Kore et Puck, y compris pour les extraits isolés. Pour les textes personnels, utiliser des noms suivis de deux-points ou choisir Dialogue avec une réplique par ligne. Les audios sont mis en cache sur l’appareil lorsque le navigateur le permet. La voix Gemini et la création de dialogues consomment le quota de la clé personnelle. Pour comparer sa voix au modèle, utiliser des écouteurs, lancer le micro et le modèle puis arrêter le micro. Télécharger la prise avant de changer de passage pour la conserver. La comparaison est une autoévaluation.
+Dans Écoute et shadowing, Gemini produit les voix françaises. Si le navigateur suspend la lecture, toucher « Lire l’audio Gemini » pour reprendre le même enregistrement sans nouvelle génération. Chaque dialogue utilise Kore et Puck, y compris pour les extraits isolés. Pour les textes personnels, utiliser des noms suivis de deux-points ou choisir Dialogue avec une réplique par ligne. Les audios sont mis en cache sur l’appareil lorsque le navigateur le permet. La voix Gemini et la création de dialogues consomment le quota de la clé personnelle. Pour comparer sa voix au modèle, utiliser des écouteurs, lancer le micro et le modèle puis arrêter le micro. Télécharger la prise avant de changer de passage pour la conserver. La comparaison est une autoévaluation.
 
 Repères pédagogiques et fonctionnels
 
@@ -28,6 +28,8 @@ Choisis une règle de A1 à C2 ou écris une question libre. Gemini explique par
 Dans « Conjuguer un verbe », saisis un infinitif, y compris pronominal. Les onglets A1 à C1 regroupent les temps, modes et formes à apprendre, avec un exemple traduit par emploi. Cette progression est indicative.
 
 ## Réviser mes chunks
+
+À chaque ouverture, un tirage aléatoire détermine l’ordre dans chaque étape. Les cartes dues restent prioritaires. Mes cartes propose une voix locale française si Gemini est indisponible. Les enregistrements locaux se préparent sur chaque appareil et les fiches incomplètes se complètent avec la clé Gemini. Le découpage des textes s’applique après vérification des phrases et des traductions. Les cartes d’origine sont sauvegardées dans le navigateur avant séparation.
 
 Dans Mes cartes, filtre les expressions puis ouvre « Classer mes phrases avec Gemini ». L’estimation A1 à C2 envoie uniquement les phrases françaises par lots de vingt au maximum. Vérifie et ajuste les niveaux avant de les appliquer. Les révisions sont conservées. Dans l’éditeur d’une carte, estime le niveau puis enregistre ou annule.
 
@@ -57,7 +59,7 @@ Compare le français courant et le français familier. Gemini doit conserver le 
 
 ## Écriture
 
-Valide dix écritures par nouveau chunk et une par rappel réussi. Les rappels peuvent continuer pendant que des copies restent en attente. Les anciennes cartes à écrire bloquent les nouvelles et les dix copies de chaque nouveauté sont obligatoires avant la série suivante. Le paragraphe visible, à recopier cinq fois, est facultatif.
+Valide cinq écritures par nouveau chunk et une par rappel réussi. Les rappels peuvent continuer pendant que des copies restent en attente. Les anciennes cartes à écrire bloquent les nouvelles et les cinq copies de chaque nouveauté sont obligatoires avant la série suivante. Le paragraphe facultatif se recopie deux fois. Gemini crée une scène avec toutes les expressions et au plus quinze mots supplémentaires. La traduction arabe est repliée. Une réponse trop longue ou incomplète entraîne un second essai.
 
 Utilise le stylet sur le papier ligné. Le brouillon reste dans le navigateur. La vérification envoie une image à Gemini sans le modèle. La comparaison locale de la transcription conserve les accents et tolère la casse et la ponctuation courante. Une transcription incorrecte nécessite un nouvel essai. La génération du paragraphe et la traduction des indices manquants envoient les expressions à Gemini. Chaque appel consomme le quota de la clé personnelle. Le journal partagé conserve les compteurs et le paragraphe.
 

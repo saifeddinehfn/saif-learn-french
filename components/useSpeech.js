@@ -1,5 +1,6 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { localVoice } from '../lib/local-voice.mjs';
 import { narrate } from '../lib/gemini.mjs';
 
 import { createRecordings, recordingKey } from '../lib/recordings.mjs';
@@ -46,7 +47,10 @@ export default function useSpeech(apiKey = "") {
     return cancel;
   }, [apiKey, stop, cancel, recordings]);
 
-  const speak = useCallback(async (text, { id = text, rate = 1, repeat = 1, onEnd, onPass, onDuration, turns, direction = "" } = {}) => {
+  const prepareLocal = useCallback((text,current) =>
+    recordings.get("local-fr-v1:"+text.trim(),()=>localVoice(text.trim()),current),[recordings]);
+
+  const speak = useCallback(async (text, { id = text, rate = 1, repeat = 1, onEnd, onPass, onDuration, turns, chunk=false, direction = "" } = {}) => {
     stop();
     if (!text?.trim()) return;
     const job = {};
@@ -62,16 +66,27 @@ export default function useSpeech(apiKey = "") {
     setLoading(true);
     try {
       const audio = player.current ||= new window.Audio();
-      const { blob, saved } = await recordings.get(phrase, () =>
-        narrate(apiKey, text.trim(), { turns, conversational: true, direction }), current);
+      let local=chunk && !apiKey?.trim();
+      let result;
+      if(!local){
+        try{
+          result=await recordings.get(phrase, () =>
+            narrate(apiKey,text.trim(),{turns,conversational:true,direction}),current);
+        }catch(err){
+          if(!chunk || !current())throw err;
+          local=true;
+          setError("Gemini indisponible · lecture avec la voix locale.");
+        }
+      }
+      const {blob,saved}=local?await prepareLocal(text,current):result;
       if (!current()) return;
       setStorageWarning(!saved);
       let passes = 0;
       let remaining = Math.max(1, Math.min(3, repeat));
       const invalid = () => {
         if (!current()) return;
-        recordings.remove(phrase);
-        fail("Impossible de lire cet audio Gemini. Réessaie la génération.");
+        recordings.remove(local?"local-fr-v1:"+text.trim():phrase);
+        fail("Impossible de lire cet audio. Réessaie la génération.");
       };
       const prompt = () => {
         if (!current()) return;
@@ -116,6 +131,6 @@ export default function useSpeech(apiKey = "") {
     } catch (err) {
       fail(err.message || "Impossible de lire la voix Gemini.");
     }
-  }, [apiKey, stop, cancel, recordings]);
-  return { speak, stop, playing, loading, error, resume, storageWarning };
+  }, [apiKey, stop, cancel, recordings, prepareLocal]);
+  return { prepareLocal, speak, stop, playing, loading, error, resume, storageWarning };
 }

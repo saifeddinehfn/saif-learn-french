@@ -28,7 +28,7 @@ function Dialogue({ before, front, after, variant, variantMeaning, speech }) {
       <div className="chunk-scene">
         <p lang="ar" dir="rtl">تخيّل أن شخصًا يخاطبك بهذه الجملة. أجب بصوت مرتفع بالفرنسية قبل كشف الردّ.</p>
         {line(before)}
-        {speech && <Button tone="ghost" icon="volume" onClick={() => speech.speak(before, { id: "dialogue-prompt", direction: "Amorce un échange qui appelle la réponse suivante : " + front.slice(0,160) })}>Écouter la réplique</Button>}
+        {speech && <Button tone="ghost" icon="volume" onClick={() => speech.speak(before, { id: "dialogue-prompt", chunk:true, direction: "Amorce un échange qui appelle la réponse suivante : " + front.slice(0,160) })}>Écouter la réplique</Button>}
         {stage === 1 ? <Button onClick={() => setStage(2)}>Voir la réponse</Button> : <>
           {line(front, true)}{line(after)}
           <p lang="ar" dir="rtl">كيف ستواصل الحديث بعد ردّه؟ أضف تفصيلًا من حياتك أو اطرح سؤال متابعة.</p>
@@ -59,6 +59,8 @@ export function ChunkGuidance({ entry, notes, card, speech, onExplain }) {
     {fields.length > 0 && <dl lang="ar" dir="rtl" className="chunk-details-list">
       {fields.map(([key, label]) => (
         <div key={key}><dt>{label}</dt><dd dir="auto">{values[key]}</dd>
+          {speech && ["exampleOneFr","exampleTwoFr","variant","senseExampleFr"].includes(key) &&
+            <dd><ChunkAudio text={values[key]} speech={speech} compact /></dd>}
           {key === "how" && source?.values && <dd lang="fr" dir="ltr">{source.label}</dd>}
         </div>
       ))}
@@ -69,7 +71,7 @@ export function ChunkGuidance({ entry, notes, card, speech, onExplain }) {
       <details>
         <summary lang="ar" dir="rtl">عرض إجابة ممكنة</summary>
         <p lang="fr" dir="ltr">{values.solutionFr}</p>
-        {speech && <ChunkAudio text={values.solutionFr} speech={speech} />}
+        {speech && <ChunkAudio local text={values.solutionFr} speech={speech} />}
       </details>
     </section>}
     {scene && <Dialogue key={front} before={values.before} after={values.after} front={front}
@@ -81,11 +83,11 @@ export function ChunkGuidance({ entry, notes, card, speech, onExplain }) {
   </>;
 }
 
-export function ChunkAudio({ text, speech, id = text, compact = false, direction = "" }) {
+export function ChunkAudio({ text, speech, id = text, compact = false, direction = "", local = false }) {
   const active = speech.playing === id;
   const loading = active && speech.loading;
   const label = loading ? "Annuler l’audio" : active ? "Arrêter" : "Écouter";
-  const play = options => speech.speak(text, { id, direction, ...options });
+  const play = options => speech.speak(text, { id, direction, chunk:local, ...options });
   return <div className="row wrap chunk-audio" role="group" aria-label={"Audio · " + text}>
     {compact ? (
       <IconButton name={active ? "stop" : "volume"} aria-busy={loading}

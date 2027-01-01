@@ -241,7 +241,7 @@ export function CardEditor({ card, cards = [], set, onSave, onClose, apiKey, spe
         <textarea id="chunk-front" lang="fr" dir="ltr" disabled={busy} required maxLength={3000} rows={2}
           value={front} onChange={e=>change(e.target.value)} placeholder="J’aimerais prendre rendez-vous."/>
         {source && <Button tone="secondary" disabled={busy} onClick={()=>prepare("level")}>Estimer le niveau avec Gemini · {cardLevel}</Button>}
-        {source && <ChunkAudio id="card-editor" direction={direction} text={source} speech={speech}/>}
+        {source && <ChunkAudio local id="card-editor" direction={direction} text={source} speech={speech}/>}
         {card?.id && !original && <small>Phrase modifiée. À l’enregistrement, les explications de l’ancienne phrase seront remplacées.</small>}
         <div className="lesson-switch" role="group" aria-label="Étudier le chunk">
           {Object.entries(sections).map(([id,[title]])=><button type="button" key={id}
@@ -267,7 +267,7 @@ export function CardEditor({ card, cards = [], set, onSave, onClose, apiKey, spe
               <strong lang="fr">{item.fr}</strong>
               <p lang="ar" dir="rtl">{item.ar}</p>
               <div className="row wrap">
-                <ChunkAudio compact text={item.fr} speech={speech} id={"example-"+i} direction={item.ar}/>
+                <ChunkAudio local compact text={item.fr} speech={speech} id={"example-"+i} direction={item.ar}/>
                 <Button tone="secondary" disabled={added} icon={added?"check":"plus"} onClick={()=>addExample(item)}>
                   {added?"Déjà dans Mes chunks":"Ajouter à Mes chunks"}
                 </Button>
