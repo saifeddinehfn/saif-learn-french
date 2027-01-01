@@ -1,22 +1,13 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useEffect, useRef, useState } from "react";
 import { Button } from "./ui";
 import { correctPage, generate, writingParagraph } from "../lib/gemini.mjs";
 import { readChunkNotes } from "../lib/chunk-guidance.mjs";
 import { advanceWriting, matchesWriting, writingPlan } from "../lib/writing.mjs";
 
+import { draw, segment, samples, point, eraseAlong } from "../lib/ink.mjs";
+
 const W = 960;
-function draw(ctx, points) {
-  if (!points.length) return;
-  ctx.lineWidth = 3.4;
-  ctx.strokeStyle = "#142e58";
-  ctx.lineJoin = ctx.lineCap = "round";
-  ctx.beginPath();
-  ctx.moveTo(...points[0]);
-  for (const point of points) ctx.lineTo(...point);
-  if (points.length === 1) ctx.lineTo(points[0][0] + 0.1, points[0][1]);
-  ctx.stroke();
-}
 function picture(ink,H) {
   const canvas = document.createElement("canvas");
   canvas.width = W;
@@ -28,62 +19,69 @@ function picture(ink,H) {
   return canvas.toDataURL().split(",")[1];
 }
 function Pad({ H, ink, update, onDrawing, penOnly, erase, busy }) {
-  const canvas = useRef(null),
-    stroke = useRef(null);
-  useEffect(() => {
-    const ctx = canvas.current.getContext("2d");
-    if (!ctx) return;
-    ctx.clearRect(0, 0, W, H);
-    for (const line of ink) draw(ctx, line);
-  }, [ink,H]);
-  function point(e) {
-    const box = canvas.current.getBoundingClientRect();
-    return [
-      Math.round(((e.clientX - box.left) * W) / box.width),
-      Math.round(((e.clientY - box.top) * H) / box.height),
-    ];
+  const canvas = useRef(null), stroke = useRef(null), painted = useRef(null);
+  const scale = Math.min(2,window.devicePixelRatio || 1);
+  function repaint(lines) {
+    const node=canvas.current;
+    const ctx=node.getContext("2d");
+    ctx.setTransform(node.width/W,0,0,node.height/H,0,0);
+    ctx.clearRect(0,0,W,H);
+    for(const line of lines) draw(ctx,line);
+    painted.current=lines;
+  }
+  useLayoutEffect(()=>{
+    painted.current=null;
+  },[H,scale]);
+  useLayoutEffect(()=>{
+    if(painted.current!==ink && !stroke.current) repaint(ink);
+  },[ink,H,scale]);
+
+  function sample(e) {
+    const s=stroke.current;
+    const p=point(e,s.box,W,H,s.points.at(-1));
+    if(!p)return;
+    if(s.erase){
+      const kept=eraseAlong(s.lines,s.points.at(-1)||p,p);
+      if(kept!==s.lines) repaint(kept);
+      s.lines=kept;
+    }else{
+      const ctx=canvas.current.getContext("2d");
+      s.points.push(p);
+      if(s.points.length===1) segment(ctx,s.points,0,true);
+      else segment(ctx,s.points,s.points.length-2);
+      return;
+    }
+    s.points.push(p);
+  }
+  function start(e) {
+    if(busy || stroke.current || e.button!==0 || (penOnly && e.pointerType==="touch"))return;
+    const node=e.currentTarget;
+    node.setPointerCapture(e.pointerId);
+    stroke.current={id:e.pointerId,box:node.getBoundingClientRect(),points:[],lines:ink,erase};
+    sample(e.nativeEvent);
+    onDrawing(true);
   }
   function move(e) {
-    const line = stroke.current;
-    if (line?.id !== e.pointerId) return;
-    const next = point(e);
-    draw(canvas.current.getContext("2d"), [line.points.at(-1), next]);
-    line.points.push(next);
+    if(stroke.current?.id!==e.pointerId)return;
+    for(const event of samples(e.nativeEvent))sample(event);
   }
   function finish(e) {
-    if (stroke.current?.id !== e.pointerId) return;
-    update([...ink, stroke.current.points]);
-    stroke.current = null;
+    const s=stroke.current;
+    if(s?.id!==e.pointerId)return;
+    if(e.type==="pointerup")sample(e.nativeEvent);
+    if(!s.erase && s.points.length>1)
+      segment(canvas.current.getContext("2d"),s.points,s.points.length-1,true);
+    const next=s.erase?s.lines:[...s.lines,s.points];
+    stroke.current=null;
+    painted.current=next;
+    if(next!==ink)update(next);
     onDrawing(false);
   }
-  return (
-    <>
-      <canvas
-        ref={canvas}
-        width={W}
-        height={H}
-        aria-label="Écrire au stylet ou au doigt"
-        className="paper"
-        style={{aspectRatio:W+"/"+H,backgroundSize:"100% "+(6000/H)+"%"}}
-        onPointerDown={(e) => {
-          if (busy || stroke.current || e.button !== 0 || (penOnly && e.pointerType==="touch")) return;
-          if (erase) {
-            const [x,y]=point(e);
-            update(ink.filter(line=>!line.some(([a,b])=>Math.hypot(a-x,b-y)<15)));
-            return;
-          }
-          e.currentTarget.setPointerCapture(e.pointerId);
-          onDrawing(true);
-          stroke.current = { id: e.pointerId, points: [point(e)] };
-          draw(canvas.current.getContext("2d"), stroke.current.points);
-        }}
-        onPointerMove={move}
-        onPointerCancel={finish}
-        onPointerUp={finish}
-        onLostPointerCapture={finish}
-      />
-    </>
-  );
+  return <canvas ref={canvas} width={Math.round(W*scale)} height={Math.round(H*scale)}
+    aria-label="Écrire au stylet ou au doigt" className="paper"
+    style={{aspectRatio:W+"/"+H,backgroundSize:"100% "+(6000/H)+"%",cursor:erase?"cell":"crosshair"}}
+    onPointerDown={start} onPointerMove={move} onPointerUp={finish}
+    onPointerCancel={finish} onLostPointerCapture={finish}/>;
 }
 
 function promptFor(card) {
@@ -97,7 +95,7 @@ function Exercise({task,apiKey,settings,complete}) {
   const H=paragraph?Math.min(3600,Math.max(1440,Math.ceil(target.length/28)*60)):Math.min(1440,Math.max(360,Math.ceil(target.length/28)*60));
   const storage=["saif-ink-v2",task.id,task.until,task.goal,task.done].join(":");
   const [ink,setInk]=useState(()=>{try{return JSON.parse(localStorage.getItem(storage))||[];}catch{return [];}});
-  const [redo,saveRedo]=useState([]);
+  const [past,savePast]=useState([]), [redo,saveRedo]=useState([]);
   const [drawing,pen]=useState(false),[erase,eraser]=useState(false);
   const [penOnly,protect]=useState(()=>navigator.maxTouchPoints>1 && /iPad|Macintosh/.test(navigator.userAgent));
   const [busy,working]=useState(false),[error,report]=useState(""),[warning,warn]=useState("");
@@ -105,16 +103,29 @@ function Exercise({task,apiKey,settings,complete}) {
   const [result,show]=useState(null);
   const request=useRef(null);
   useEffect(()=>()=>request.current?.abort(),[]);
+  // Serialize large pages during a pause, never between fast pen strokes.
+  const pending=useRef(null);
   useEffect(()=>{
-    try{
-      if(ink.length)localStorage.setItem(storage,JSON.stringify(ink));
-      else localStorage.removeItem(storage);
-      warn("");
-    }catch{warn("Brouillon non enregistré sur cet appareil.");}
-  },[ink,storage]);
+    const flush=()=>pending.current?.();
+    window.addEventListener("pagehide",flush);
+    return ()=>{window.removeEventListener("pagehide",flush);flush();};
+  },[]);
+  useEffect(()=>{
+    pending.current=()=>{
+      try{
+        if(ink.length)localStorage.setItem(storage,JSON.stringify(ink));
+        else localStorage.removeItem(storage);
+        pending.current=null;
+        warn("");
+      }catch{warn("Brouillon non enregistré sur cet appareil.");}
+    };
+    if(drawing)return;
+    const timer=setTimeout(()=>pending.current?.(),350);
+    return ()=>clearTimeout(timer);
+  },[ink,storage,drawing]);
 
   function edit(next){
-    saveRedo([]);setInk(next);report("");
+    savePast([...past.slice(-79),ink]);saveRedo([]);setInk(next);report("");
   }
   async function check(){
     if(!apiKey)return settings();
@@ -133,6 +144,7 @@ function Exercise({task,apiKey,settings,complete}) {
         const ok=matchesWriting(r.original,target);
         show({...r,ok});
         if(ok){
+          pending.current=null;
           try{localStorage.removeItem(storage);}catch{}
           complete(task,r);
         }
@@ -146,7 +158,7 @@ function Exercise({task,apiKey,settings,complete}) {
     <p>Réponse attendue</p><strong>{target}</strong>
     {result.corrected!==result.original&&<p>Proposition de Gemini · {result.corrected}</p>}
     <p dir="auto">{result.explanation}</p>
-    <Button onClick={()=>{edit([]);show(null);}}>Réécrire de mémoire</Button>
+    <Button onClick={()=>{setInk([]);saveRedo([]);savePast([]);show(null);}}>Réécrire de mémoire</Button>
     <Button tone="secondary" onClick={()=>show(null)}>Reprendre mon tracé</Button>
   </div>;
   return <>
@@ -158,9 +170,9 @@ function Exercise({task,apiKey,settings,complete}) {
       <div className="row wrap ink-tools">
         <button aria-pressed={!erase} onClick={()=>eraser(false)}>Stylo</button>
         <button aria-pressed={erase} onClick={()=>eraser(true)}>Gomme</button>
-        <button disabled={busy||!ink.length} onClick={()=>{saveRedo([...redo,ink.at(-1)]);setInk(ink.slice(0,-1));}}>Annuler</button>
-        <button disabled={busy||!redo.length} onClick={()=>{setInk([...ink,redo.at(-1)]);saveRedo(redo.slice(0,-1));}}>Rétablir</button>
-        <button disabled={busy||!ink.length} onClick={()=>{if(confirm("Effacer cette tentative ?"))edit([]);}}>Effacer</button>
+        <button disabled={busy||drawing||!past.length} onClick={()=>{saveRedo([...redo,ink]);setInk(past.at(-1));savePast(past.slice(0,-1));}}>Annuler</button>
+        <button disabled={busy||drawing||!redo.length} onClick={()=>{savePast([...past,ink]);setInk(redo.at(-1));saveRedo(redo.slice(0,-1));}}>Rétablir</button>
+        <button disabled={busy||drawing||!ink.length} onClick={()=>{if(confirm("Effacer cette tentative ?"))edit([]);}}>Effacer</button>
         <label className="row"><input type="checkbox" checked={penOnly} onChange={e=>protect(e.target.checked)}/> Stylet seul</label>
       </div>
       <div className="ink-page"><Pad H={H} ink={ink} update={edit} onDrawing={pen} {...{busy,erase,penOnly}}/></div>
