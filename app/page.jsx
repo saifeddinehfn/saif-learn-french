@@ -20,6 +20,7 @@ import { CardEditor } from "../components/CardEditor";
 import GeminiSettings from "../components/GeminiSettings";
 import { Listening } from "../components/Listening";
 import Sens from "../components/Sens";
+import DailyPath from "../components/DailyPath";
 import Speaking from "../components/Speaking";
 import Reader from "../components/Reader";
 import Notebook from "../components/Notebook";
@@ -148,6 +149,7 @@ export default function Home() {
 function Workspace({ session, changeAccount }) {
   const [state, set] = useState(()=>migrate(session.data)),
     [now, tick] = useState(()=>Date.now()),
+    [workshop,launchWorkshop]=useState(null),
     [tab, setTab] = useState("today"),
     [chunkView, setChunkView] = useState("review"),
     [onlyCurrent, filterSaved] = useState(false),
@@ -223,9 +225,12 @@ function Workspace({ session, changeAccount }) {
     });
   }
   function go(view, technique) {
+    if(tab==="speaking"&&view==="speaking"&&technique&&workshop!==technique&&
+      !window.confirm("Changer d’exercice ? La prise et le bilan en cours seront perdus."))return;
     speech.stop();
     setTab(view);
-    if (technique) select(technique);
+    if(view!=="speaking"||technique)launchWorkshop(view==="speaking"?technique:null);
+    if (view==="practice" && technique) select(technique);
     if (technique === "chunks") {setChunkView("review");search("");filterSaved(false);}
     notify("");
     window.scrollTo(0, 0);
@@ -365,9 +370,10 @@ function Workspace({ session, changeAccount }) {
               {error}
             </p>
           )}
+          <DailyPath key={date} days={state.days} date={date} number={number} notes={notes} note={note} help={state.help} home={tab==="today"} go={go}/>
           {tab === "sens" && <Sens apiKey={apiKey} settings={() => showSettings(true)}
             speech={speech} cards={state.cards} level={chunkLevel} openChunk={openChunk} />}
-          {tab === "speaking" && <Speaking openChunk={openChunk} apiKey={apiKey} settings={()=>showSettings(true)} level={chunkLevel} date={date} help={state.help} cards={state.cards} />}
+          {tab === "speaking" && <Speaking key={workshop||"default"} workshop={workshop} batch={state.chunkBatch} speech={speech} openChunk={openChunk} apiKey={apiKey} settings={()=>showSettings(true)} level={chunkLevel} date={date} help={state.help} cards={state.cards} />}
           {tab === "reading" && <Reader practice={(text,target)=>{practicePassage(text);go("practice",target);}} apiKey={apiKey} level={chunkLevel} settings={() => showSettings(true)} save={save} speech={speech} cards={state.cards} set={set} now={now} />}
           {tab === "writing" && <Notebook state={state} set={set} review={()=>go("practice","chunks")} apiKey={apiKey} settings={() => showSettings(true)} />}
           {tab === "today" && (
@@ -387,14 +393,14 @@ function Workspace({ session, changeAccount }) {
               </header>
               <article className="hero">
                 <div>
-                  <div className="hero-label">MA SÉANCE DU JOUR</div>
+                  <div className="hero-label">OPTION AVEC MINUTEUR</div>
                   <h2>
                     {next ? total + " minutes de français" : "Séance terminée"}
                   </h2>
                   <p className="hero-description">
                     {next
                       ? "Écoutez, imitez, révisez vos chunks et pratiquez la règle du jour."
-                      : "Vos quatre techniques sont terminées pour aujourd’hui."}
+                      : "Vos trois techniques sont terminées pour aujourd’hui."}
                   </p>
                   <Button
                     tone="white"
@@ -427,7 +433,7 @@ function Workspace({ session, changeAccount }) {
               <section className="panel">
                 <div className="routine-heading">
                   <div>
-                    <h2>Ma routine</h2>
+                    <h2>Mes minuteurs</h2>
                     <p>
                       {Math.floor(elapsed / 60000)} / {total} min
                     </p>

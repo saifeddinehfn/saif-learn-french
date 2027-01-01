@@ -173,6 +173,27 @@ async function run() {
       }
       throw Error("Missing control: " + label);
     }
+    const daily=()=>document.querySelector('[aria-label="Parcours quotidien"]');
+    const chooseTask=value=>{
+      const select=daily().querySelector("select");
+      select.value=value;
+      select.dispatchEvent(new window.Event("change",{bubbles:true}));
+    };
+    await find("Étape faite");
+    chooseTask("essay");
+    (await find("Ouvrir · Rédaction")).click();
+    await new Promise(r=>setTimeout(r,50));
+    const essay=daily().querySelector("textarea");
+    Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype,"value").set.call(essay,"Mon brouillon personnel.");
+    essay.dispatchEvent(new window.Event("input",{bubbles:true}));
+    assert.ok(localStorage.getItem(Object.keys(localStorage).find(k=>k.startsWith("saif-redaction-"))));
+    (await find("Étape faite")).click();
+    await find("Ouvrir · Mes chunks");
+    assert.equal(daily().querySelector("progress").value,1);
+    chooseTask("essay");
+    (await find("Annuler la validation")).click();
+    await find("Ouvrir · Mes chunks");
+    assert.equal(daily().querySelector("progress").value,0);
     await (await find("Commencer ma séance")).click();
     await (await find("Démarrer")).click();
     await (await find("Pause")).click();
@@ -472,6 +493,23 @@ async function run() {
     assert.equal(document.querySelector(".sens textarea").value,"ما عليهش");
     assert.equal(document.querySelector(".sens audio"),null);
     await clickReview("Parler");
+    const reflex=[...document.querySelectorAll("summary")].find(s=>s.textContent.startsWith("Réflexe"));
+    reflex.click();
+    await clickReview("Commencer le réflexe");
+    assert.doesNotMatch(reflex.parentNode.textContent,/Je viens de rentrer/);
+    await clickReview("Vérifier ma réponse");
+    assert.match(reflex.parentNode.textContent,/Je viens de rentrer/);
+    await clickReview("J’ai hésité");
+    await clickReview("Reprendre les hésitations · 1");
+    await clickReview("Vérifier ma réponse");
+    await clickReview("Sans aide");
+    assert.match(reflex.parentNode.textContent,/1 \/ 1 sans aide/);
+    reflex.click();
+    await clickReview("Débat C1");
+    const question=document.querySelector(".speaking > section > h2").textContent;
+    await clickReview("Autre sujet");
+    assert.notEqual(document.querySelector(".speaking > section > h2").textContent,question);
+    await clickReview("Sujet libre");
     assert.deepEqual([...document.querySelectorAll(".speaking-durations button")].map(b=>b.textContent),["30 s","1 min","1 min 30 s"]);
     for(const time of ["30 s","1 min","1 min 30 s"]){
       await clickReview(time);
@@ -644,6 +682,7 @@ async function run() {
       assert.equal(document.querySelectorAll(".chunk-row").length,1);
       assert.ok(document.querySelector(".chunk-row").textContent.includes(source));
     }
+    assert.doesNotMatch(JSON.stringify(stored),/Mon brouillon personnel/);
     const text="Je vais au parc. Ça me fait du bien !";
     let opened;
     const renderCorrection=cards=>root.render(createElement(CorrectedText,{text,cards,openChunk:value=>{opened=value;}}));
