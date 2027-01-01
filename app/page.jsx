@@ -12,6 +12,7 @@ import {
 } from "../components/ui";
 import {searchKey} from "../lib/chunk-text.mjs";
 import {rateChunk} from "../lib/chunk-plan.mjs";
+import SavedTools from "../components/SavedTools";
 import ChunkReview from "../components/ChunkReview";
 import ChunkModels, { ChunkAudio, ChunkGuidance } from "../components/ChunkModels";
 import { LevelReview } from "../components/StudyTools";
@@ -251,10 +252,10 @@ function Workspace({ session, changeAccount }) {
       </button>
     ));
   }
-  function rate(card, rating) {
+  function rate(card, rating, order) {
     const reviewedAt = Date.now();
     tick(reviewedAt);
-    set(s => rateChunk(s,card,rating,reviewedAt));
+    set(s => rateChunk(s,card,rating,reviewedAt,order));
     return reviewedAt;
   }
   function undoRating({before,at,batch,afterBatch}) {
@@ -595,6 +596,7 @@ function Workspace({ session, changeAccount }) {
                         </div>
                         {state.cards.length>0&&<input type="search" dir="auto" aria-label="Rechercher dans mes cartes" placeholder="Phrase, sens ou atelier…" value={query}
                           onChange={e=>{speech.stop();search(e.target.value);}}/>}
+                        <SavedTools cards={state.cards} selected={savedCards} set={set} apiKey={apiKey} speech={speech} settings={()=>showSettings(true)}/>
                         <LevelReview cards={savedCards} set={set} apiKey={apiKey} settings={()=>showSettings(true)}/>
                         {!savedCards.length && <p className="muted">{term?"Aucune expression trouvée.":state.cards.length
                           ? "Aucune carte à ce niveau. Sélectionnez Tous les niveaux."
@@ -610,7 +612,7 @@ function Workspace({ session, changeAccount }) {
                                   : new Date(c.dueAt).toLocaleDateString("fr-FR")}
                               </small>
                             </div>
-                            <div className="row wrap"><ChunkAudio text={c.front} direction={voiceDirection(readChunkNotes(c.notes))} id={"saved:" + c.id} speech={speech} compact /><IconButton name="edit" label="Modifier le chunk" onClick={() => openChunk(c)}/><button className="text-button" onClick={()=>{
+                            <div className="row wrap"><ChunkAudio local text={c.front} direction={voiceDirection(readChunkNotes(c.notes))} id={"saved:" + c.id} speech={speech} /><IconButton name="edit" label="Modifier le chunk" onClick={() => openChunk(c)}/><button className="text-button" onClick={()=>{
                               if(window.confirm("Supprimer ce chunk pour tous les appareils ?"))set(s=>({...s,cards:s.cards.filter(card=>card.id!==c.id)}));
                             }}>Supprimer</button></div>
                           </div>

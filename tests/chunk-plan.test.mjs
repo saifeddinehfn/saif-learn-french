@@ -6,7 +6,7 @@ import {advanceWriting,writingPlan} from "../lib/writing.mjs";
 function writeAll(s){
   for(;;){
     const w=writingPlan(s.cards,s.chunkBatch);
-    const task=w.reviews[0]||w.today.find(x=>x.done<10);
+    const task=w.reviews[0]||w.today.find(x=>x.done<x.goal);
     if(!task)return;
     s.chunkBatch=advanceWriting(s.chunkBatch,{...task,id:task.card.id,until:s.chunkBatch.until});
   }

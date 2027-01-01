@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "./ui";
 import { ChunkAudio, ChunkGuidance } from "./ChunkModels";
-import { chunkPlan, gradeChunk, LIMIT, rateChunk } from "../lib/chunk-plan.mjs";
+import { sessionOrder, chunkPlan, gradeChunk, LIMIT, rateChunk } from "../lib/chunk-plan.mjs";
 import { readChunkNotes, voiceDirection } from "../lib/chunk-guidance.mjs";
 import { searchKey } from "../lib/chunk-text.mjs";
 import { savedExample } from "../lib/oral.mjs";
@@ -75,13 +75,13 @@ function StudyCard({ card, speech, onEdit, rate, now, reverse, flip, free }) {
     <div className="recall-prompt">
       <strong>{hidden?cue.label:"Que veut dire cette expression ?"}</strong>
       <h3 dir="auto">{hidden?cue.text:card.front}</h3>
-      {!hidden&&<ChunkAudio text={card.front} direction={voiceDirection(notes)} speech={speech}/>}
+      {!hidden&&<ChunkAudio local text={card.front} direction={voiceDirection(notes)} speech={speech}/>}
       {!open&&<small>Essaie à voix haute avant de vérifier.</small>}
     </div>
     {!open?<Button onClick={e=>{e.currentTarget.blur();reveal(true);}}>Afficher la réponse</Button>:<>
       <div ref={answerBox} className="recall-answer" aria-live="polite">
         <strong dir="auto">{hidden?card.front:cue.text}</strong>
-        {hidden&&<ChunkAudio text={card.front} direction={voiceDirection(notes)} speech={speech}/>}
+        {hidden&&<ChunkAudio local text={card.front} direction={voiceDirection(notes)} speech={speech}/>}
       </div>
       {free ? <Button onClick={()=>answer("practice")}>Suivante</Button> : <div className="recall-grades" role="group" aria-label="Évaluer ma réponse">
         {choices.map(([id,label],i)=><button key={id} data-grade={id} aria-keyshortcuts={String(i+1)} onClick={()=>answer(id)}>
@@ -113,9 +113,11 @@ export default function ChunkReview({write,cards,batch,speech,now,onRate,onEdit,
   const [focus,pin]=useState(null);
   const root=useRef(null);
   const [practice,practiceAt]=useState(null);
-  const plan=chunkPlan(cards,batch,now);
+  const [order]=useState(()=>sessionOrder(cards));
+  const [freeOrder,mix]=useState(()=>sessionOrder(cards));
+  const plan=chunkPlan(cards,batch,now,order);
   const {active,available:due,next,counts,current,ids,firstDue}=plan;
-  const known=active.filter(c=>c.reviews);
+  const known=active.filter(c=>c.reviews).sort((a,b)=>(freeOrder.get(a.id)??Infinity)-(freeOrder.get(b.id)??Infinity));
   const free=practice!==null && known.length>0;
   const card=free ? known[practice%known.length] :
     due.find(c=>c.id===focus) || due[0] || (next&&ahead===next.id?next:null);
@@ -125,21 +127,22 @@ export default function ChunkReview({write,cards,batch,speech,now,onRate,onEdit,
   const canUndo=last&&last.afterBatch===JSON.stringify(batch)&&cards.some(c=>c.id===last.before.id &&
     c.reviews===last.before.reviews+1 && c.lastReviewedAt===last.at);
   function rate(before,id){
-    if(free){practiceAt(n=>n+1);return;}
-    const at=onRate(before,id);
-    const afterBatch=JSON.stringify(rateChunk({cards,chunkBatch:batch},before,id,at).chunkBatch);
+    if(free){if(practice+1>=known.length){mix(sessionOrder(known));practiceAt(0);}else practiceAt(n=>n+1);return;}
+    const at=onRate(before,id,order);
+    const afterBatch=JSON.stringify(rateChunk({cards,chunkBatch:batch},before,id,at,order).chunkBatch);
     remember({before,batch,at,afterBatch});advance(null);
     if(root.current?.getBoundingClientRect().top<135)root.current.scrollIntoView?.({block:"start"});
   }
 
   return <div className="stack-sm" ref={root}>
     <div className="routine-heading wrap">
-      <small role="status">{free?"Entraînement libre · Sans note":card&&ahead===card.id&&!due.length?"Révision anticipée":due.length+" "+(due.length===1?"carte":"cartes")+" à faire"}</small>
+      <small role="status">{free?"Entraînement libre · Ordre aléatoire · Sans note":card&&ahead===card.id&&!due.length?"Révision anticipée":due.length+" "+(due.length===1?"carte":"cartes")+" à faire"}</small>
       {!free&&canUndo&&<button className="text-button" onClick={()=>{
         speech.stop();pin(last.before.id);advance(last.before.dueAt>now?last.before.id:null);onUndo(last);remember(null);
       }}>Annuler la dernière note</button>}
     </div>
     {!!active.length&&!free&&<>
+      <small>Ordre aléatoire dans chaque étape</small>
       <div className="chunk-plan" aria-label="Programme de révision">
         {["Mémoire à long terme","Avant-hier","Hier","Aujourd’hui"].map((name,i)=>
           <div key={name} aria-current={i===current&&card?"step":undefined}>
@@ -168,7 +171,7 @@ export default function ChunkReview({write,cards,batch,speech,now,onRate,onEdit,
         {next&&next.dueAt-now<=1200000&&<Button tone="secondary" onClick={()=>advance(next.id)}>Réviser maintenant</Button>}
       </div>}
     {!!known.length&&<button className="text-button" onClick={()=>{
-      speech.stop();advance(null);practiceAt(free?null:0);
+      speech.stop();advance(null);if(!free)mix(sessionOrder(known));practiceAt(free?null:0);
     }}>{free?"Retour au programme":"Révision libre · Sans changer les échéances"}</button>}
   </div>;
 }

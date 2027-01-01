@@ -3,7 +3,7 @@ import { useLayoutEffect, useEffect, useRef, useState } from "react";
 import { Button } from "./ui";
 import { correctPage, generate, writingParagraph } from "../lib/gemini.mjs";
 import { readChunkNotes } from "../lib/chunk-guidance.mjs";
-import { advanceWriting, matchesWriting, writingPlan } from "../lib/writing.mjs";
+import { NEW_COPIES, PARAGRAPH_COPIES, advanceWriting, matchesWriting, writingPlan } from "../lib/writing.mjs";
 
 import { draw, segment, samples, point, eraseAlong } from "../lib/ink.mjs";
 
@@ -90,10 +90,10 @@ function promptFor(card) {
 }
 
 function Exercise({task,apiKey,settings,complete}) {
-  const paragraph=task.goal===5;
+  const paragraph=task.goal===PARAGRAPH_COPIES;
   const target=paragraph?task.text:task.card.front;
   const H=paragraph?Math.min(3600,Math.max(1440,Math.ceil(target.length/28)*60)):Math.min(1440,Math.max(360,Math.ceil(target.length/28)*60));
-  const storage=["saif-ink-v2",task.id,task.until,task.goal,task.done].join(":");
+  const storage=["saif-ink-v2",task.id,task.until,paragraph?5:task.goal===1?1:10,task.done].join(":");
   const [ink,setInk]=useState(()=>{try{return JSON.parse(localStorage.getItem(storage))||[];}catch{return [];}});
   const [past,savePast]=useState([]), [redo,saveRedo]=useState([]);
   const [drawing,pen]=useState(false),[erase,eraser]=useState(false);
@@ -166,6 +166,7 @@ function Exercise({task,apiKey,settings,complete}) {
       <small>{paragraph?"Recopie le paragraphe":"Écris de mémoire en français"} · {task.done+1} / {task.goal}</small>
       {cue?<p dir="auto">{cue}</p>:<Button disabled={busy} onClick={check}>Traduire l’indice avec Gemini</Button>}
     </div>
+    {paragraph&&task.translationAr&&<details><summary>Voir le sens en arabe</summary><p lang="ar" dir="rtl">{task.translationAr}</p></details>}
     {cue&&<>
       <div className="row wrap ink-tools">
         <button aria-pressed={!erase} onClick={()=>eraser(false)}>Stylo</button>
@@ -189,13 +190,13 @@ export default function Notebook({state,set,review,apiKey,settings}) {
   const [mode,select]=useState(reviews.length?"reviews":"today");
   const [full,expand]=useState(false),[busy,working]=useState(false),[error,report]=useState("");
   const [receipt,confirmResult]=useState(null);
-  const todayTask=today.filter(x=>x.done<10).sort((a,b)=>a.done-b.done||a.index-b.index)[0];
+  const todayTask=today.filter(x=>x.done<x.goal).sort((a,b)=>a.done-b.done||a.index-b.index)[0];
   const current=mode==="reviews"?reviews[0]:mode==="today"?todayTask:
-    paragraph&&paragraph.done<5?{...paragraph,goal:5}:null;
+    paragraph&&paragraph.done<PARAGRAPH_COPIES?{...paragraph,goal:PARAGRAPH_COPIES}:null;
   const task=current&&{...current,id:current.card?.id||"paragraph",until:batch.until};
   const ready=today.length>0 && today.every(x=>x.card.interval>=1) &&
     (today.length===10 || !state.cards.some(c=>!c.suspended&&!c.reviews));
-  const total=today.length*10;
+  const total=today.length*NEW_COPIES;
   function complete(item,r){
     set(s=>({...s,chunkBatch:advanceWriting(s.chunkBatch,item)}));
     confirmResult(r);
@@ -204,8 +205,8 @@ export default function Notebook({state,set,review,apiKey,settings}) {
     if(!apiKey)return settings();
     working(true);report("");
     try{
-      const text=await writingParagraph(apiKey,today.map(x=>x.card.front));
-      set(s=>s.chunkBatch===batch?{...s,chunkBatch:{...batch,paragraph:{text,done:0}}}:s);
+      const story=await writingParagraph(apiKey,today.map(x=>x.card.front));
+      set(s=>s.chunkBatch===batch?{...s,chunkBatch:{...batch,paragraph:{...story,done:0}}}:s);
     }catch(e){report(e.message);}
     finally{working(false);}
   }
@@ -214,12 +215,12 @@ export default function Notebook({state,set,review,apiKey,settings}) {
       <button className="text-button" onClick={()=>expand(!full)}>{full?"Réduire":"Plein écran"}</button>
     </div>
     <div className="ink-tabs">
-      {[["today","Aujourd’hui",(total-remaining)+" / "+total],["reviews","Révision",reviews.length+" à écrire"],["paragraph","Paragraphe",(paragraph?.done||0)+" / 5 · libre"]].map(([key,label,value])=>
+      {[["today","Aujourd’hui",(total-remaining)+" / "+total],["reviews","Révision",reviews.length+" à écrire"],["paragraph","Paragraphe",(paragraph?.done||0)+" / "+PARAGRAPH_COPIES+" · libre"]].map(([key,label,value])=>
         <button key={key} aria-pressed={mode===key} onClick={()=>{select(key);confirmResult(null);report("");}}>
           {label}<small>{value}</small>
         </button>)}
     </div>
-    <small>{mode==="today"?"10 écritures correctes par nouveau chunk, une phrase par tour.":mode==="reviews"?"Une écriture correcte par rappel réussi.":"Facultatif · Cinq copies avec le modèle visible."}</small>
+    <small>{mode==="today"?NEW_COPIES+" écritures correctes par nouveau chunk, une phrase par tour.":mode==="reviews"?"Une écriture correcte par rappel réussi.":"Facultatif · Recopie deux fois une courte scène avec les expressions du jour."}</small>
     {receipt?<div className="ink-cue" role="status">
       <strong>✓ Écriture validée</strong><p>{receipt.original}</p>
       <p dir="auto">{receipt.explanation}</p>
