@@ -1,15 +1,7 @@
 "use client";
 import { readDeviceKey, saveDeviceKey } from "../lib/device-key.mjs";
 import { useEffect, useState } from "react";
-import {
-  Arabic,
-  Button,
-  Icon,
-  IconButton,
-  Pill,
-  ProgressRing,
-  ResumeAudio,
-} from "../components/ui";
+import { Button, Icon, IconButton, ResumeAudio } from "../components/ui";
 import {searchKey} from "../lib/chunk-text.mjs";
 import {rateChunk} from "../lib/chunk-plan.mjs";
 import SavedTools from "../components/SavedTools";
@@ -20,6 +12,7 @@ import { CardEditor } from "../components/CardEditor";
 import GeminiSettings from "../components/GeminiSettings";
 import { Listening } from "../components/Listening";
 import Sens from "../components/Sens";
+import Essentials from "../components/Essentials";
 import DailyPath from "../components/DailyPath";
 import Speaking from "../components/Speaking";
 import Reader from "../components/Reader";
@@ -34,13 +27,7 @@ import {
 } from "../lib/learning.mjs";
 import {
   routine,
-  minutes,
-  resize,
-  migrate,
-  challengeDay,
-  remaining,
-  start,
-  pause,
+  migrate, challengeDay, pause,
 } from "../lib/routine.mjs";
 
 import Account from "../components/Account";
@@ -48,18 +35,18 @@ import { accountRequest } from "../lib/account.mjs";
 
 
 const nav = [
-  ["oral", "headphones", "Écoute & shadowing"],
-  ["cards", "cards", "Mes chunks"],
-  ["grammar", "book", "Règles"],
+  ["today","home","L’essentiel"],
+  ["speaking","mic","Parler"],
+  ["cards","cards","Mes chunks"],
   ["writing","edit","Écriture"],
-  ["reading","reader","Lecture"],
-  ["speaking","chat","Parler"],
   ["sens","globe","Sens"],
+  ["tools","plus","Plus"],
 ];
-const format = (ms) => {
-  const seconds = Math.ceil(ms / 1000);
-  return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
-};
+const workshops=[
+  ["oral","headphones","Écoute & shadowing","Imite une voix, phrase par phrase."],
+  ["reading","reader","Lecture","Lis une histoire et raconte-la avec tes mots."],
+  ["grammar","book","Règles","Trouve la bonne tournure pour parler."],
+];
 function Brand() {
   return (
     <a className="brand" href="/" aria-label="Saif Learn French">
@@ -153,7 +140,7 @@ function Workspace({ session, changeAccount }) {
     [tab, setTab] = useState("today"),
     [chunkView, setChunkView] = useState("review"),
     [onlyCurrent, filterSaved] = useState(false),
-    [id, select] = useState(state.clock?.id || "oral");
+    [id, select] = useState("oral");
   const [editor, edit] = useState(null),
     [error, warn] = useState(""),
     [notice, notify] = useState("");
@@ -188,12 +175,12 @@ function Workspace({ session, changeAccount }) {
       } catch {}
     }
     loadKey();
-    const interval=setInterval(()=>tick(Date.now()),500);
+    const interval=setInterval(()=>tick(Date.now()),1000);
     navigator.serviceWorker?.register("/sw.js").catch(()=>{});
     return ()=>{ mounted = false; clearInterval(interval); };
   },[]);
   useEffect(() => {
-    if (state?.clock && state.clock.end <= now) set((s) => pause(s, now));
+    if (state?.clock) set((s) => pause(s, now));
   }, [state?.clock, now]);
   const date = dayKey(now);
   if (!state)
@@ -204,13 +191,7 @@ function Workspace({ session, changeAccount }) {
     );
   const day = state.days[date] || {},
     number = challengeDay(state.start, date);
-  const step = routine.find((t) => t.id === id),
-    left = (t) => remaining(state, date, t.id, now),
-    next = routine.find((t) => left(t) > 0);
-  const duration = (t) => minutes(state, t.id, date);
-  const total = routine.reduce((sum, t) => sum + duration(t), 0);
-  const elapsed = total * 60000 - routine.reduce((sum, t) => sum + left(t), 0);
-  const running = state.clock?.id === id && state.clock.date === date;
+  const step = routine.find((t) => t.id === id);
   const notes = day.notes || {};
   function note(field, value) {
     set((s) => {
@@ -236,21 +217,11 @@ function Workspace({ session, changeAccount }) {
     window.scrollTo(0, 0);
   }
   function navigate() {
-    const standalone = ["writing", "reading", "speaking", "sens"];
+    const selected=tab==="practice"?(id==="chunks"?"cards":"tools"):tab==="reading"?"tools":tab;
     return nav.map(([value, icon, label]) => (
-      <button
-        key={value}
-        className={
-          (standalone.includes(value) ? tab === value : tab === "practice" && id === (value === "cards" ? "chunks" : value))
-            ? "active"
-            : ""
-        }
-        aria-current={
-          (standalone.includes(value) ? tab === value : tab === "practice" && id === (value === "cards" ? "chunks" : value))
-            ? "page"
-            : undefined
-        }
-        onClick={() => standalone.includes(value) ? go(value) : go("practice", value === "cards" ? "chunks" : value)}
+      <button key={value} className={selected===value?"active":""}
+        aria-current={selected===value?"page":undefined}
+        onClick={()=>value==="cards"?go("practice","chunks"):go(value)}
       >
         <Icon name={icon} />
         <span>{label}</span>
@@ -305,29 +276,9 @@ function Workspace({ session, changeAccount }) {
   }) : pool;
   const chunks = id === "chunks";
   const oral = id === "oral";
-  const PracticeOptions = chunks || oral ? "details" : "section";
+
   const review = (
     <ChunkReview write={()=>go("writing")} batch={state.chunkBatch} onUndo={undoRating} speech={speech} cards={state.cards} now={now} onRate={rate} onEdit={openChunk} />
-  );
-  const list = (
-    <div className="routine-list">
-      {routine.map((t) => (
-        <button key={t.id} onClick={() => go("practice", t.id)}>
-          <span className="routine-icon">
-            <Icon name={t.icon} />
-          </span>
-          <strong>{t.title}</strong>
-          <span>
-            {left(t) === 0
-              ? "✓"
-              : left(t) < duration(t) * 60000
-                ? format(left(t))
-                : duration(t) + " min"}
-          </span>
-          <Icon name="chevron" size={16} />
-        </button>
-      ))}
-    </div>
   );
   return (
     <div className="app-shell">
@@ -337,16 +288,11 @@ function Workspace({ session, changeAccount }) {
       <aside className="sidebar">
         <Brand />
         <nav className="side-nav">{navigate()}</nav>
-        <div className="side-bottom">
-          <div className="sidebar-note">
-            <strong>Mon défi de français</strong>Jour {number} / 400
-          </div>
-        </div>
       </aside>
       <div className="app-body">
         <header className="topbar">
           <Brand />
-          <div className="topbar-caption">VOTRE FRANÇAIS, AU QUOTIDIEN</div>
+          <div className="topbar-caption">COMPRENDRE ET PARLER</div>
           <Button
             tone="secondary"
             icon="settings"
@@ -370,83 +316,22 @@ function Workspace({ session, changeAccount }) {
               {error}
             </p>
           )}
-          <DailyPath key={date} days={state.days} date={date} number={number} notes={notes} note={note} help={state.help} home={tab==="today"} go={go}/>
+          {tab==="today"&&<Essentials apiKey={apiKey} speech={speech} go={go} date={date} help={state.help}/>}
+          {tab==="tools"&&<>
+            <h1>Ateliers</h1>
+            <div className="workshop-list">
+              {workshops.map(([key,icon,label,desc])=><button key={key} aria-label={label}
+                onClick={()=>key==="reading"?go("reading"):go("practice",key)}>
+                <Icon name={icon}/><span><strong>{label}</strong><small>{desc}</small></span><Icon name="chevron"/>
+              </button>)}
+            </div>
+            <DailyPath key={date} days={state.days} date={date} number={number} notes={notes} note={note} help={state.help} home={false} go={go}/>
+          </>}
           {tab === "sens" && <Sens apiKey={apiKey} settings={() => showSettings(true)}
             speech={speech} cards={state.cards} level={chunkLevel} openChunk={openChunk} />}
           {tab === "speaking" && <Speaking key={workshop||"default"} workshop={workshop} batch={state.chunkBatch} speech={speech} openChunk={openChunk} apiKey={apiKey} settings={()=>showSettings(true)} level={chunkLevel} date={date} help={state.help} cards={state.cards} />}
-          {tab === "reading" && <Reader practice={(text,target)=>{practicePassage(text);go("practice",target);}} apiKey={apiKey} level={chunkLevel} settings={() => showSettings(true)} save={save} speech={speech} cards={state.cards} set={set} now={now} />}
+          {tab === "reading" && <Reader practice={(text,target)=>{practicePassage(text);go("practice",target);}} apiKey={apiKey} level={chunkLevel} settings={() => showSettings(true)} save={save} speech={speech} cards={state.cards} set={set} />}
           {tab === "writing" && <Notebook state={state} set={set} review={()=>go("practice","chunks")} apiKey={apiKey} settings={() => showSettings(true)} />}
-          {tab === "today" && (
-            <>
-              <header className="page-header">
-                <div>
-                  <div className="eyebrow">
-                    {new Date(date + "T12:00:00Z").toLocaleDateString("fr-FR", {
-                      weekday: "long",
-                      day: "numeric",
-                      month: "long",
-                    })}
-                  </div>
-                  <h1>On parle français ?</h1>
-                </div>
-                <Pill>Jour {number} / 400</Pill>
-              </header>
-              <article className="hero">
-                <div>
-                  <div className="hero-label">OPTION AVEC MINUTEUR</div>
-                  <h2>
-                    {next ? total + " minutes de français" : "Séance terminée"}
-                  </h2>
-                  <p className="hero-description">
-                    {next
-                      ? "Écoutez, imitez, révisez vos chunks et pratiquez la règle du jour."
-                      : "Vos trois techniques sont terminées pour aujourd’hui."}
-                  </p>
-                  <Button
-                    tone="white"
-                    icon="play"
-                    onClick={() =>
-                      next
-                        ? go("practice", state.clock?.id || next.id)
-                        : go("practice", "chunks")
-                    }
-                  >
-                    {next
-                      ? elapsed
-                        ? "Continuer ma séance"
-                        : "Commencer ma séance"
-                      : "Voir mes chunks"}
-                  </Button>
-                </div>
-                <div className="hero-art">
-                  <img src="/learn-french-logo.png" alt="" />
-                </div>
-              </article>
-              <button className="panel daily-rule" onClick={() => go("practice", "grammar")}>
-                <span className="routine-icon"><Icon name="book" /></span>
-                <span>
-                  <span className="eyebrow">A1 → C2</span>
-                  <strong>Les règles pour parler</strong>
-                </span>
-                <Icon name="chevron" size={18} />
-              </button>
-              <section className="panel">
-                <div className="routine-heading">
-                  <div>
-                    <h2>Mes minuteurs</h2>
-                    <p>
-                      {Math.floor(elapsed / 60000)} / {total} min
-                    </p>
-                  </div>
-                  <ProgressRing
-                    value={elapsed / (total * 600)}
-                    label="Progression quotidienne"
-                  />
-                </div>
-                {list}
-              </section>
-            </>
-          )}
           {tab === "practice" && (
             <>
               <div className={chunks?"routine-heading chunk-heading":id === "grammar" || oral ? "routine-heading" : "page-header"}>
@@ -454,80 +339,9 @@ function Workspace({ session, changeAccount }) {
                   {!chunks && !oral && id !== "grammar" && <div className="eyebrow">SÉANCE DU JOUR</div>}
                   <h1>{step.title}</h1>
                 </div>
-                {chunks?<Button icon="plus" tone="secondary" className="small" onClick={()=>{speech.stop();add();}}>Ajouter un chunk</Button>:<Pill>{duration(step)} min</Pill>}
+                {chunks&&<Button icon="plus" tone="secondary" className="small" onClick={()=>{speech.stop();add();}}>Ajouter un chunk</Button>}
               </div>
-              {id !== "grammar" && !chunks && !oral && <label>
-                Technique
-                <select
-                  value={id}
-                  onChange={(e) => go("practice", e.target.value)}
-                >
-                  {routine.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.title} · {duration(t)} min
-                    </option>
-                  ))}
-                </select>
-              </label>}
-              {id === "grammar" && <Grammar cards={state.cards} openChunk={openChunk} apiKey={apiKey} settings={()=>showSettings(true)} level={chunkLevel} help={state.help} />}
-              <PracticeOptions key={"timer-"+id} className={chunks || oral ? "chunk-timer" : "panel routine-stack"}>
-                {(chunks||oral)&&<summary>Minuteur · {format(left(step))}{running?" · En cours":""}</summary>}
-                <div className="routine-heading">
-                  <strong className="routine-clock" role="timer">
-                    {format(left(step))}
-                  </strong>
-                  <Button
-                    disabled={!left(step)}
-                    icon={running ? "pause" : "play"}
-                    onClick={() => {
-                      const n = Date.now();
-                      tick(n);
-                      set((s) => (running ? pause(s, n) : start(s, id, n)));
-                    }}
-                  >
-                    {running
-                      ? "Pause"
-                      : !left(step)
-                        ? "Terminée"
-                        : left(step) < duration(step) * 60000
-                          ? "Reprendre"
-                          : "Démarrer"}
-                  </Button>
-                </div>
-                <form
-                  key={id + duration(step)}
-                  className="row wrap"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    const v = Number(e.currentTarget.elements.duration.value);
-                    set((s) => resize(s, id, v, Date.now()));
-                  }}
-                >
-                  <label>
-                    Durée en minutes
-                    <input
-                      name="duration"
-                      type="number"
-                      min="1"
-                      max="240"
-                      defaultValue={duration(step)}
-                      required
-                    />
-                  </label>
-                  <Button type="submit" tone="ghost">
-                    Ajuster la durée
-                  </Button>
-                </form>
-                {id !== "grammar" && <><p>{step.guide}</p>
-                {state.help && <Arabic>{step.ar}</Arabic>}</>}
-                {state.clock && !running && (
-                  <p className="caption">
-                    En cours ·{" "}
-                    {routine.find((t) => t.id === state.clock.id)?.title}.
-                    Démarrer ici suspend ce minuteur.
-                  </p>
-                )}
-              </PracticeOptions>
+              {id === "grammar" && <Grammar speech={speech} cards={state.cards} openChunk={openChunk} apiKey={apiKey} settings={()=>showSettings(true)} level={chunkLevel} help={state.help} />}
               {id !== "grammar" && !oral && !(chunks && chunkView==="review") && (
                 <label>
                   Niveau de travail
@@ -561,7 +375,7 @@ function Workspace({ session, changeAccount }) {
                       date={date}
                       cards={state.cards}
                       help={state.help}
-                      switchTo={target=>{if(running)set(s=>pause(s,Date.now()));go("practice",target)}}
+                      switchTo={target=>go("practice",target)}
 
                       speech={speech}
                     />
@@ -628,21 +442,7 @@ function Workspace({ session, changeAccount }) {
                   </>
                 )}
               </section>}
-              {!oral&&<div className="row wrap">
-                <Button
-                  tone="secondary"
-                  onClick={() => {
-                    const index = routine.indexOf(step);
-                    index === routine.length - 1
-                      ? go("today")
-                      : go("practice", routine[index + 1].id);
-                  }}
-                >
-                  {step === routine.at(-1)
-                    ? "Retour à ma routine"
-                    : "Technique suivante"}
-                </Button>
-              </div>}
+              <Button tone="ghost" icon="back" onClick={()=>go("today")}>Retour à l’essentiel</Button>
             </>
           )}
           {notice && <p className="toast chunk-notice" role="status">{notice}</p>}

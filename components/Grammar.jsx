@@ -2,6 +2,7 @@
 import {useEffect,useRef,useState} from "react";
 import {Button,IconButton,Icon} from "./ui";
 import {ChunkAction} from "./ChunkAction";
+import {SpokenRule} from "./OralBridge";
 import {VerbGuide} from "./StudyTools";
 import {askTeacher} from "../lib/gemini.mjs";
 const rules = {
@@ -123,7 +124,7 @@ function Reply({reply,ar,cards,openChunk}){
   </div>;
 }
 
-export default function Grammar({apiKey, settings, level, help,cards,openChunk}) {
+export default function Grammar({speech,apiKey, settings, level, help,cards,openChunk}) {
   const [topic,setTopic]=useState(null);
   const [history,setHistory]=useState([]);
   const [input,edit]=useState("");
@@ -220,6 +221,7 @@ export default function Grammar({apiKey, settings, level, help,cards,openChunk})
       </Button>}
   </div>;
   return (
+    <><SpokenRule speech={speech}/>
     <section className="panel routine-stack grammar" aria-label="Grammaire pour parler">
       {open?<dialog className="rule-chat" ref={dialog} aria-label="Discussion avec Gemini"
         onCancel={e=>{e.preventDefault();show(false);}}>
@@ -257,7 +259,7 @@ export default function Grammar({apiKey, settings, level, help,cards,openChunk})
           {compose}
         </footer>
       </dialog>:<div className="stack-sm">
-        <h2>Ma règle avec Gemini</h2>
+        <h2>Une question de grammaire ?</h2>
         {topic||pending||error?<div className="row wrap">
           <Button icon="chat" onClick={()=>show(true)}>Reprendre la discussion</Button>
           <Button tone="ghost" disabled={!!pending} onClick={()=>choose(null)}>Nouvelle discussion</Button>
@@ -270,7 +272,7 @@ export default function Grammar({apiKey, settings, level, help,cards,openChunk})
       </div>}
       <VerbGuide apiKey={apiKey} settings={settings}/>
       {Object.entries(rules).map(([level, titles]) => (
-        <details key={level} className="chunk-entry" open={level === "A1"}>
+        <details key={level} className="chunk-entry" >
           <summary>{level} · {titles.length} règles</summary>
           <ol>
             {titles.map(title=><li key={title}>
@@ -280,6 +282,6 @@ export default function Grammar({apiKey, settings, level, help,cards,openChunk})
           </ol>
         </details>
       ))}
-    </section>
+    </section></>
   );
 }

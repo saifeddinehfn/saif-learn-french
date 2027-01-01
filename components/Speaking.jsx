@@ -148,7 +148,9 @@ export default function Speaking({workshop,batch,speech,apiKey,settings,level,da
   const request=useRef(null);
   useEffect(()=>()=>request.current?.abort(),[]);
   const focus=history[0];
-  const examples=cards.filter(c=>!c.suspended && c.level===level && c.front.length<=100).slice(-3);
+  const recent=new Set(batch?.ids||[]);
+  const examples=cards.filter(c=>!c.suspended && c.reviews && c.front.length<=100)
+    .sort((a,b)=>Number(recent.has(b.id))-Number(recent.has(a.id))||(b.lastReviewedAt||0)-(a.lastReviewedAt||0)).slice(0,3);
   function persist(next){
     save(next);
     try {
@@ -193,10 +195,11 @@ export default function Speaking({workshop,batch,speech,apiKey,settings,level,da
   }
   const locked=active||busy||!!(training&&(round||take||draft));
   return <PracticeProvider><div className="routine-stack speaking">
-    <header className="page-header"><div><div className="eyebrow">DÉFI DU JOUR · {level}</div><h1>Parler</h1></div>
-      {training?<strong>{finished?"✓ 3 bilans":"Tour "+(round+1)+" / 3"}</strong>:<strong>{corrected?"✓ Bilan disponible":take?"✓ Prise enregistrée":"Objectif · "+duration(limit)}</strong>}</header>
+    <header className="page-header"><div><div className="eyebrow">EXPRESSION ORALE · {level}</div><h1>Parler</h1></div>
+      {training?<strong>{finished?"✓ 3 bilans":"Tour "+(round+1)+" / 3"}</strong>:<strong>{corrected?"✓ Bilan disponible":take?"✓ Prise enregistrée":"À ton rythme"}</strong>}</header>
     <Reflex initial={workshop==="reflex"} cards={cards} batch={batch} speech={speech} help={help} disabled={active||busy}/>
     <Corrections/>
+    <details className="panel" open={training||undefined}><summary>Options du micro · {training?"3 tours":"prise libre"}</summary>
     <div className="row wrap" role="group" aria-label="Mode de prise de parole">
       <Button tone={training?"secondary":"primary"} aria-pressed={!training} disabled={busy||active} onClick={()=>training&&reset(false)}>Libre</Button>
       <Button tone={training?"primary":"secondary"} aria-pressed={training} disabled={busy||active} onClick={()=>!training&&reset(true)}>3 tours</Button>
@@ -206,6 +209,7 @@ export default function Speaking({workshop,batch,speech,apiKey,settings,level,da
         tone={limit===seconds?"primary":"secondary"} aria-pressed={limit===seconds}
         onClick={()=>{if(limit!==seconds)reset(false,seconds);}}>{duration(seconds)}</Button>)}
     </div>}
+    </details>
     {training&&<div className="oral-coach stack-sm" ref={panel}>
       <strong>1 min 30 s → 1 min → 30 s</strong>
       {help&&<Arabic>احكِ القصة نفسها ثلاث مرات في وقت أقصر كلّ مرة.</Arabic>}
@@ -219,7 +223,7 @@ export default function Speaking({workshop,batch,speech,apiKey,settings,level,da
     {focus&&!result&&<div className="oral-coach"><strong>À travailler cette fois</strong><Priorities item={focus}/></div>}
     <section className="panel routine-stack">
       <div className="routine-heading wrap">
-        <strong>{debate?"Débat · Objectif C1":"Sujet proposé"}</strong>
+        <strong>{debate?"Débat · Nuancer son avis":"Sujet proposé"}</strong>
         <div className="row wrap">
           <Button tone="secondary" className="small" disabled={locked} aria-pressed={debate} onClick={()=>setDebate(!debate)}>{debate?"Sujet libre":"Débat C1"}</Button>
           <Button tone="ghost" className="small" disabled={locked} onClick={()=>debate?nextDebate((debateIndex+1)%debates.length):change((index+1)%topics.length)}>Autre sujet</Button>
@@ -240,7 +244,7 @@ export default function Speaking({workshop,batch,speech,apiKey,settings,level,da
       </>}
       {examples.length>0&&<details><summary>Réutiliser mes chunks</summary>{examples.map(c=><p key={c.id}>{c.front}</p>)}</details>}
       {training&&apiKey&&<small>À la fin du chrono, la prise est envoyée automatiquement à Gemini pour correction. Si tu arrêtes avant, tu choisis quand l’envoyer.</small>}
-      <Recorder key={session+"-"+round} limit={limit} countdown disabled={busy} onActive={recording}
+      <Recorder key={session+"-"+round} limit={limit} countdown={training} disabled={busy} onActive={recording}
         onRecorded={value=>{
           setTake(value);write("");show(null);fail("");
           if(training&&apiKey&&value.seconds>=limit)analyze(false,value);
