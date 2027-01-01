@@ -606,7 +606,8 @@ async function run() {
     delete globalThis.FileReader;
     delete window.OfflineAudioContext;
     const proto=window.HTMLCanvasElement.prototype;
-    proto.getContext=()=>({clearRect(){},fillRect(){},beginPath(){},moveTo(){},lineTo(){},stroke(){}});
+    let arcs=0;
+    proto.getContext=()=>({setTransform(){},quadraticCurveTo(){arcs++},clearRect(){},fillRect(){},beginPath(){},moveTo(){},lineTo(){},stroke(){}});
     proto.toDataURL=()=>"data:image/png;base64,AAAA";
     proto.setPointerCapture=()=>{};
     await clickReview("Écriture");
@@ -621,6 +622,10 @@ async function run() {
       pad.dispatchEvent(event);
     }
     await new Promise(r=>setTimeout(r,60));
+    assert.ok(arcs>=2);
+    await clickReview("Annuler");
+    assert.ok((await find("Vérifier avec Gemini")).disabled);
+    await clickReview("Rétablir");
     await clickReview("Vérifier avec Gemini");
     await find("Continuer");
     assert.match(book().textContent,/Écriture validée/);
