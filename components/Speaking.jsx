@@ -6,6 +6,9 @@ export {CorrectedText};
 import {splitTranscript} from "../lib/oral-review.mjs";
 import {generate,rewriteSpeech,explainSpeech} from "../lib/gemini.mjs";
 
+import {PracticeProvider,Reflex,Corrections,SaveCorrection} from "./OralPractice";
+import {debates} from "../lib/speaking-practice.mjs";
+
 const topics = [
   "Raconte un imprévu qui a changé ta journée.",
   "Fais visiter ton quartier à un ami. Où l’emmènes-tu en premier ?",
@@ -71,6 +74,7 @@ function Feedback({result,cards,openChunk}){
         <p>{edit.before}</p>
         {edit.after?<><strong>Dis plutôt</strong><p>{edit.after}</p>{translation(edit.afterAr)}</>:
           <strong>{edit.kind==="clarify"?"Sens incertain, passage écarté":"Tu peux retirer ces mots."}</strong>}
+        <SaveCorrection edit={edit}/>
         <strong>Pourquoi ?</strong><p>{edit.why}</p>{translation(edit.whyAr)}
         <strong>{edit.kind==="clarify"?"Que voulais-tu dire ?":"Comment faire la prochaine fois ?"}</strong>
         <p>{edit.how}</p>{translation(edit.howAr)}
@@ -111,9 +115,11 @@ function PastRound({item,cards,openChunk}){
   </details>;
 }
 
-export default function Speaking({apiKey,settings,level,date,help,cards,openChunk}){
+export default function Speaking({workshop,batch,speech,apiKey,settings,level,date,help,cards,openChunk}){
   const [history,save]=useState(restore), [warning,warn]=useState("");
   const [index,change]=useState(()=>Math.floor(Date.parse(date)/86400000)%topics.length);
+  const [debate,setDebate]=useState(workshop==="debate");
+  const [debateIndex,nextDebate]=useState(()=>Math.floor(Date.parse(date)/86400000)%debates.length);
   const [freeLimit,chooseLimit]=useState(30);
   const [take,setTake]=useState(null), [result,show]=useState(null), [error,fail]=useState("");
   const [active,recording]=useState(false), [busy,wait]=useState(false);
@@ -185,9 +191,12 @@ export default function Speaking({apiKey,settings,level,date,help,cards,openChun
     } catch(e){if(!controller.signal.aborted)fail(e.message);}
     finally {if(!controller.signal.aborted)wait(false);}
   }
-  return <div className="routine-stack speaking">
+  const locked=active||busy||!!(training&&(round||take||draft));
+  return <PracticeProvider><div className="routine-stack speaking">
     <header className="page-header"><div><div className="eyebrow">DÉFI DU JOUR · {level}</div><h1>Parler</h1></div>
       {training?<strong>{finished?"✓ 3 bilans":"Tour "+(round+1)+" / 3"}</strong>:<strong>{corrected?"✓ Bilan disponible":take?"✓ Prise enregistrée":"Objectif · "+duration(limit)}</strong>}</header>
+    <Reflex initial={workshop==="reflex"} cards={cards} batch={batch} speech={speech} help={help} disabled={active||busy}/>
+    <Corrections/>
     <div className="row wrap" role="group" aria-label="Mode de prise de parole">
       <Button tone={training?"secondary":"primary"} aria-pressed={!training} disabled={busy||active} onClick={()=>training&&reset(false)}>Libre</Button>
       <Button tone={training?"primary":"secondary"} aria-pressed={training} disabled={busy||active} onClick={()=>!training&&reset(true)}>3 tours</Button>
@@ -209,11 +218,26 @@ export default function Speaking({apiKey,settings,level,date,help,cards,openChun
     {previous.map(item=><PastRound key={item.limit} item={item} cards={cards} openChunk={openChunk}/>)}
     {focus&&!result&&<div className="oral-coach"><strong>À travailler cette fois</strong><Priorities item={focus}/></div>}
     <section className="panel routine-stack">
-      <div className="routine-heading wrap"><strong>Sujet proposé</strong>
-        <Button tone="ghost" className="small" disabled={active||busy||(training&&!!(round||take||draft))} onClick={()=>change((index+1)%topics.length)}>Autre sujet</Button></div>
-      <h2>{topics[index]}</h2>
-      <p>Ou parle librement. Pose le contexte, donne un exemple, puis termine par ton avis.</p>
-      {help&&<Arabic>تحدّث عن الموضوع أو اختر موقفًا من حياتك. استمع إلى التسجيل ثم أرسله للتصحيح متى شئت.</Arabic>}
+      <div className="routine-heading wrap">
+        <strong>{debate?"Débat · Objectif C1":"Sujet proposé"}</strong>
+        <div className="row wrap">
+          <Button tone="secondary" className="small" disabled={locked} aria-pressed={debate} onClick={()=>setDebate(!debate)}>{debate?"Sujet libre":"Débat C1"}</Button>
+          <Button tone="ghost" className="small" disabled={locked} onClick={()=>debate?nextDebate((debateIndex+1)%debates.length):change((index+1)%topics.length)}>Autre sujet</Button>
+        </div>
+      </div>
+      <h2>{debate?debates[debateIndex][0]:topics[index]}</h2>
+      {debate?<div className="oral-coach stack-sm">
+        <strong>Un point de vue à discuter</strong>
+        <p>{debates[debateIndex][1]}</p>
+        <p>{limit===30?"Prends position et nuance ta réponse.":limit===60?"Donne ton avis, illustre-le et réponds à l’objection.":"Défends une thèse avec un exemple précis. Présente la position opposée, puis propose un compromis."}</p>
+        <details><summary>Expressions pour nuancer</summary>
+          <p>Il est vrai que… Toutefois,…</p><p>Encore faut-il que…</p><p>À condition de… on pourrait…</p>
+        </details>
+        {help&&<Arabic>عبّر عن رأيك، ناقش الاعتراض بمثال من الواقع واقترح حلًا وسطًا.</Arabic>}
+      </div>:<>
+        <p>Ou parle librement. Pose le contexte, donne un exemple, puis termine par ton avis.</p>
+        {help&&<Arabic>تحدّث عن الموضوع أو اختر موقفًا من حياتك. استمع إلى التسجيل ثم أرسله للتصحيح متى شئت.</Arabic>}
+      </>}
       {examples.length>0&&<details><summary>Réutiliser mes chunks</summary>{examples.map(c=><p key={c.id}>{c.front}</p>)}</details>}
       {training&&apiKey&&<small>À la fin du chrono, la prise est envoyée automatiquement à Gemini pour correction. Si tu arrêtes avant, tu choisis quand l’envoyer.</small>}
       <Recorder key={session+"-"+round} limit={limit} countdown disabled={busy} onActive={recording}
@@ -247,5 +271,5 @@ export default function Speaking({apiKey,settings,level,date,help,cards,openChun
       {history.map(h=><div key={h.date} className="oral-coach"><strong>{h.date} · {h.seconds} s</strong><Priorities item={h}/></div>)}
       <Button tone="ghost" onClick={()=>{if(window.confirm("Effacer les priorités sur cet appareil ?"))persist([]);}}>Effacer les priorités</Button>
     </details>}
-  </div>;
+  </div></PracticeProvider>;
 }
