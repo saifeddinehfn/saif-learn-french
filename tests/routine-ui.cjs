@@ -654,13 +654,35 @@ async function run() {
     assert.ok((await find("Vérifier avec Gemini")).disabled);
     const pad=book().querySelector("canvas");
     pad.getBoundingClientRect=()=>({width:960,height:720,left:0,top:0});
-    for(const type of ["pointerdown","pointermove","pointerup"]){
-      const event=new window.MouseEvent(type,{bubbles:true,clientX:type==="pointerdown"?20:90,clientY:100});
-      Object.defineProperties(event,{pointerId:{value:1},pointerType:{value:"pen"}});
-      pad.dispatchEvent(event);
+    pad.setPointerCapture=()=>{throw new Error("capture unavailable");};
+    function contact(target,type,pointerType,pointerId,x=20){
+      const event=new window.MouseEvent(type,{bubbles:true,cancelable:true,detail:1,clientX:x,clientY:100});
+      Object.defineProperties(event,{pointerId:{value:pointerId},pointerType:{value:pointerType}});
+      return target.dispatchEvent(event);
     }
+    const gum=await find("Gomme");
+    contact(pad,"pointerdown","touch",3);
+    contact(pad,"pointerdown","pen",1);
+    contact(pad,"lostpointercapture","pen",1);
+    contact(document.body,"pointermove","pen",1,80);
+    contact(gum,"pointerdown","touch",4);
+    contact(gum,"pointerup","touch",4);
+    assert.equal(contact(gum,"click","touch",4),false);
+    contact(document.body,"pointerup","pen",1,90);
+    contact(gum,"pointerup","touch",3);
+    assert.equal(contact(gum,"click","touch",3),false);
+    assert.equal(gum.getAttribute("aria-pressed"),"false");
     await new Promise(r=>setTimeout(r,60));
     assert.ok(arcs>=2);
+    // Several fast contacts in one event loop turn must retain separate undo steps.
+    contact(pad,"pointerdown","pen",5);
+    contact(pad,"pointercancel","pen",5);
+    contact(pad,"pointerdown","pen",6);
+    contact(pad,"pointerup","pen",6,60);
+    await new Promise(r=>setTimeout(r,45));
+    await clickReview("Annuler");
+    await clickReview("Annuler");
+    assert.equal((await find("Vérifier avec Gemini")).disabled,false);
     await clickReview("Annuler");
     assert.ok((await find("Vérifier avec Gemini")).disabled);
     await clickReview("Rétablir");

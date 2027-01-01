@@ -7,6 +7,8 @@ import { NEW_COPIES, PARAGRAPH_COPIES, advanceWriting, matchesWriting, writingPl
 
 import { draw, segment, samples, point, eraseAlong } from "../lib/ink.mjs";
 
+import {watchPencil} from "../lib/pencil.mjs";
+
 const W = 960;
 function picture(ink,H) {
   const canvas = document.createElement("canvas");
@@ -19,69 +21,102 @@ function picture(ink,H) {
   return canvas.toDataURL().split(",")[1];
 }
 function Pad({ H, ink, update, onDrawing, penOnly, erase, busy }) {
-  const canvas = useRef(null), stroke = useRef(null), painted = useRef(null);
-  const scale = Math.min(2,window.devicePixelRatio || 1);
-  function repaint(lines) {
+  const canvas=useRef(null), painted=useRef(null), stroke=useRef(null);
+  const latest=useRef(null);
+  // Limit the backing bitmap on long paragraphs, independently of PNG export.
+  const scale=Math.min(2,window.devicePixelRatio||1,Math.sqrt(5000000/(W*H)));
+  function repaint(lines){
     const node=canvas.current;
     const ctx=node.getContext("2d");
     ctx.setTransform(node.width/W,0,0,node.height/H,0,0);
     ctx.clearRect(0,0,W,H);
-    for(const line of lines) draw(ctx,line);
+    for(const line of lines)draw(ctx,line);
     painted.current=lines;
   }
   useLayoutEffect(()=>{
     painted.current=null;
   },[H,scale]);
   useLayoutEffect(()=>{
-    if(painted.current!==ink && !stroke.current) repaint(ink);
+    if(painted.current!==ink && !stroke.current)repaint(ink);
   },[ink,H,scale]);
 
-  function sample(e) {
+  function sample(e){
     const s=stroke.current;
     const p=point(e,s.box,W,H,s.points.at(-1));
     if(!p)return;
     if(s.erase){
-      const kept=eraseAlong(s.lines,s.points.at(-1)||p,p);
-      if(kept!==s.lines) repaint(kept);
-      s.lines=kept;
-    }else{
-      const ctx=canvas.current.getContext("2d");
-      s.points.push(p);
-      if(s.points.length===1) segment(ctx,s.points,0,true);
-      else segment(ctx,s.points,s.points.length-2);
-      return;
+      s.lines=eraseAlong(s.lines,s.points.at(-1)||p,p);
+      if(s.lines!==painted.current && !s.frame){
+        s.frame=requestAnimationFrame(()=>{
+          s.frame=null;
+          if(stroke.current===s)repaint(s.lines);
+        });
+      }
     }
     s.points.push(p);
+    if(!s.erase){
+      if(s.points.length===1)segment(s.ctx,s.points,0,true);
+      else segment(s.ctx,s.points,s.points.length-2);
+    }
   }
-  function start(e) {
-    if(busy || stroke.current || e.button!==0 || (penOnly && e.pointerType==="touch"))return;
-    const node=e.currentTarget;
-    node.setPointerCapture(e.pointerId);
-    stroke.current={id:e.pointerId,box:node.getBoundingClientRect(),points:[],lines:ink,erase};
-    sample(e.nativeEvent);
+  function start(e){
+    if(busy || (e.pointerType==="mouse" && e.button!==0) ||
+      (penOnly && e.pointerType==="touch"))return;
+    const node=canvas.current, prev=stroke.current;
+    if(prev){
+      if(e.pointerType!=="pen")return;
+      if(prev.type!=="touch"){
+        // A new Pencil contact can follow an interrupted stroke with no up event.
+        finish();
+      }else{
+        // The resting hand touched the page before the Pencil.
+        if(prev.frame)cancelAnimationFrame(prev.frame);
+        repaint(prev.linesBefore);
+        stroke.current=null;
+      }
+    }
+    const box=node.getBoundingClientRect();
+    if(!box.width||!box.height)return;
+    // Safari can reject capture. Window listeners still track this pointer.
+    try{node.setPointerCapture?.(e.pointerId);}catch{}
+    const lines=painted.current||ink;
+    stroke.current={id:e.pointerId,type:e.pointerType,box,points:[],lines,linesBefore:lines,erase,ctx:node.getContext("2d")};
+    sample(e);
     onDrawing(true);
   }
-  function move(e) {
+  function move(e){
     if(stroke.current?.id!==e.pointerId)return;
-    for(const event of samples(e.nativeEvent))sample(event);
+    for(const event of samples(e))sample(event);
   }
-  function finish(e) {
+  function finish(e){
     const s=stroke.current;
-    if(s?.id!==e.pointerId)return;
-    if(e.type==="pointerup")sample(e.nativeEvent);
-    if(!s.erase && s.points.length>1)
-      segment(canvas.current.getContext("2d"),s.points,s.points.length-1,true);
+    if(!s || (e && s.id!==e.pointerId))return;
+    if(e?.type==="pointerup")sample(e);
+    if(s.frame)cancelAnimationFrame(s.frame);
+    if(s.erase && painted.current!==s.lines)repaint(s.lines);
+    if(!s.erase && s.points.length>1)segment(s.ctx,s.points,s.points.length-1,true);
     const next=s.erase?s.lines:[...s.lines,s.points];
     stroke.current=null;
     painted.current=next;
-    if(next!==ink)update(next);
+    if(next!==s.linesBefore)update(next,s.linesBefore);
     onDrawing(false);
   }
+  useLayoutEffect(()=>{latest.current={start,move,finish};});
+  useLayoutEffect(()=>{
+    const node=canvas.current;
+    const unwatch=watchPencil(window,node,{
+      start:e=>latest.current.start(e),move:e=>latest.current.move(e),
+      finish:e=>latest.current.finish(e),cancel:()=>latest.current.finish()
+    });
+    return ()=>{
+      unwatch();
+      if(stroke.current?.frame)cancelAnimationFrame(stroke.current.frame);
+    };
+  },[]);
   return <canvas ref={canvas} width={Math.round(W*scale)} height={Math.round(H*scale)}
-    aria-label="Écrire au stylet ou au doigt" className="paper"
-    style={{aspectRatio:W+"/"+H,backgroundSize:"100% "+(6000/H)+"%",cursor:erase?"cell":"crosshair"}}
-    onPointerDown={start} onPointerMove={move} onPointerUp={finish}
-    onPointerCancel={finish} onLostPointerCapture={finish}/>;
+    aria-label="Écrire au stylet ou au doigt" className="paper" draggable={false}
+    onContextMenu={e=>e.preventDefault()}
+    style={{aspectRatio:W+"/"+H,backgroundSize:"100% "+(6000/H)+"%",cursor:erase?"cell":"crosshair"}}/>;
 }
 
 function promptFor(card) {
@@ -120,12 +155,12 @@ function Exercise({task,apiKey,settings,complete}) {
       }catch{warn("Brouillon non enregistré sur cet appareil.");}
     };
     if(drawing)return;
-    const timer=setTimeout(()=>pending.current?.(),350);
+    const timer=setTimeout(()=>pending.current?.(),900);
     return ()=>clearTimeout(timer);
   },[ink,storage,drawing]);
 
-  function edit(next){
-    savePast([...past.slice(-79),ink]);saveRedo([]);setInk(next);report("");
+  function edit(next,before=ink){
+    savePast(history=>[...history.slice(-79),before]);saveRedo([]);setInk(next);report("");
   }
   async function check(){
     if(!apiKey)return settings();
@@ -176,7 +211,8 @@ function Exercise({task,apiKey,settings,complete}) {
         <button disabled={busy||drawing||!ink.length} onClick={()=>{if(confirm("Effacer cette tentative ?"))edit([]);}}>Effacer</button>
         <label className="row"><input type="checkbox" checked={penOnly} onChange={e=>protect(e.target.checked)}/> Stylet seul</label>
       </div>
-      <div className="ink-page"><Pad H={H} ink={ink} update={edit} onDrawing={pen} {...{busy,erase,penOnly}}/></div>
+      {penOnly&&<small>Apple Pencil · Pose la pointe sur la feuille. Utilise le stylet pour les boutons pendant l’écriture.</small>}
+      <div className="ink-page" style={{WebkitUserSelect:"none",touchAction:"none"}}><Pad H={H} ink={ink} update={edit} onDrawing={pen} {...{busy,erase,penOnly}}/></div>
       <Button disabled={busy||drawing||!ink.length} onClick={check}>{busy?"Lecture en cours…":"Vérifier avec Gemini"}</Button>
     </>}
     {error&&<p role="alert">{error}</p>}
@@ -197,6 +233,12 @@ export default function Notebook({state,set,review,apiKey,settings}) {
   const ready=today.length>0 && today.every(x=>x.card.interval>=1) &&
     (today.length===10 || !state.cards.some(c=>!c.suspended&&!c.reviews));
   const total=today.length*NEW_COPIES;
+  useLayoutEffect(()=>{
+    if(!full)return;
+    const old=document.body.style.overflow;
+    document.body.style.overflow="hidden";
+    return ()=>{document.body.style.overflow=old;};
+  },[full]);
   function complete(item,r){
     set(s=>({...s,chunkBatch:advanceWriting(s.chunkBatch,item)}));
     confirmResult(r);
