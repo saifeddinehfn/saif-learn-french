@@ -195,10 +195,10 @@ async function run() {
     await tap("تلاقاو داخل المحطة");
     assert.equal((await find("تلاقاو داخل المحطة")).disabled,true);
     await tap("تلاقاو قدّام المحطة");
-    assert.doesNotMatch(document.body.textContent,/Tu peux répéter/);
+    assert.doesNotMatch(document.querySelector('[aria-label="Conversation guidée"]').textContent,/Tu peux répéter/);
     await tap("Un indice");
     await tap("Comparer avec un exemple");
-    assert.match(document.body.textContent,/Tu peux répéter/);
+    assert.match(document.querySelector('[aria-label="Conversation guidée"]').textContent,/Tu peux répéter/);
     await tap("Passer à la suite");
     await tap("Lire la réplique");
     await tap("Comparer avec un exemple");
