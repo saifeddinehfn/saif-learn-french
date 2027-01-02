@@ -42,9 +42,11 @@ test("restart only once, retain the 131 originals, other activities and backup a
   assert.deepEqual(JSON.parse(db.prepare("SELECT data FROM progress WHERE id=2").get().data),state);
   assert.equal((await call({state,version:2})).status,409);
   reset.state=rateChunk(reset.state,reset.state.cards[0],"easy",Date.now());
+  reset.state.pratique={current:{id:"test",plays:13,answers:3,copied:false},archive:[{id:"finished",reviewed:2}]};
   assert.equal((await call(reset)).status,200);
   const live=await (await call()).json();
   assert.equal(live.version,3);
+  assert.deepEqual(live.state.pratique,reset.state.pratique);
   assert.equal(live.state.cards[0].reviews,1);
   assert.deepEqual(live.state.chunkBatch.ids,["0"]);
 });

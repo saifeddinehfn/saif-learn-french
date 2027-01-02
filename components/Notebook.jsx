@@ -1,5 +1,7 @@
 "use client";
 import { useLayoutEffect, useEffect, useRef, useState } from "react";
+import {PracticeAudio} from "./Pratique";
+import {phase,script,applyPractice} from "../lib/pratique.mjs";
 import DayDialogue from "./DayDialogue";
 import { Button } from "./ui";
 import { correctPage, generate, writingDialogue } from "../lib/gemini.mjs";
@@ -137,10 +139,13 @@ function promptFor(card) {
   return [notes.translation,card.back,notes.meaning].find(t=>t && /\p{Script=Arabic}/u.test(t) && !/\p{Script=Latin}/u.test(t));
 }
 
-function Exercise({task,apiKey,settings,complete}) {
-  const paragraph=task.goal===PARAGRAPH_COPIES;
+function Exercise({task,apiKey,settings,complete,speech}) {
+  const input=task.input,dictation=input&&task.done===1;
+  const [heard,mark]=useState(false);
+  useEffect(()=>()=>{if(input)speech.stop();},[input?.id,speech?.stop]);
+  const paragraph=!!input||task.goal===PARAGRAPH_COPIES;
   const target=paragraph?task.text:task.card.front;
-  const H=paragraph?Math.min(3600,Math.max(1440,Math.ceil(target.length/28)*60)):Math.min(1440,Math.max(360,Math.ceil(target.length/28)*60));
+  const H=input?Math.min(3600,Math.max(1500,Math.ceil(target.length/22+input.lines.length)*60)):paragraph?Math.min(3600,Math.max(1440,Math.ceil(target.length/28)*60)):Math.min(1440,Math.max(360,Math.ceil(target.length/28)*60));
   const storage=["saif-ink-v2",task.id,task.until,paragraph?"dialogue":task.goal===1?1:10,task.done].join(":");
   const [ink,setInk]=useState(()=>{try{return JSON.parse(localStorage.getItem(storage))||[];}catch{return [];}});
   const [past,savePast]=useState([]), [redo,saveRedo]=useState([]);
@@ -182,7 +187,9 @@ function Exercise({task,apiKey,settings,complete}) {
   }
   async function check(){
     if(drawing.current)return;
-    if(paragraph){
+    if(input)speech.stop();
+    if(dictation&&(!heard||!ink.length))return;
+    if(paragraph&&!dictation){
       if(!ink.length)return;
       pending.current=null;
       try{localStorage.removeItem(storage);}catch{}
@@ -200,9 +207,16 @@ function Exercise({task,apiKey,settings,complete}) {
         if(/\p{Script=Latin}/u.test(r.translationAr))throw Error("Traduction à refaire en arabe uniquement.");
         hint(r.translationAr);
       }else{
-        const r=await correctPage(apiKey,{kind:"Chunks",png:picture(ink,H)},controller.signal);
+        const r=await correctPage(apiKey,{kind:dictation?"Dictée":"Chunks",png:picture(ink,H)},controller.signal);
         if(controller.signal.aborted)return;
         const ok=matchesWriting(r.original,target);
+        if(dictation&&!ok){
+          const words=target.trim().split(/\s+/);
+          const got=r.original.trim().split(/\s+/);
+          const mismatch=words.findIndex((word,i)=>!matchesWriting(got[i]||"",word));
+          show({retry:true,position:mismatch<0?words.length+1:mismatch+1});
+          return;
+        }
         show({...r,ok});
         if(ok){
           pending.current=null;
@@ -213,6 +227,11 @@ function Exercise({task,apiKey,settings,complete}) {
     }catch(e){report(e.message);}
     finally{request.current=null;working(false);}
   }
+  if(result?.retry)return <div className="ink-cue" role="status">
+    <strong>Dictée à refaire · vérifie autour du mot {result.position}</strong>
+    <p dir="rtl">كاين اختلاف فالكلمات أو فالكتابة، أو الخط ما تقراش مزيان. عاود سمع وكتب غير الإملاء.</p>
+    <Button onClick={()=>{setInk([]);savePast([]);saveRedo([]);mark(false);show(null);}}>Refaire la dictée</Button>
+  </div>;
   if(result)return <div className="stack-sm" role="status">
     <strong>À reprendre · Vérifie la lecture du stylet</strong>
     <p>Lecture de Gemini</p><p>{result.original}</p>
@@ -223,10 +242,14 @@ function Exercise({task,apiKey,settings,complete}) {
     <Button tone="secondary" onClick={()=>show(null)}>Reprendre mon tracé</Button>
   </div>;
   return <>
-    <div className="ink-cue">
+    {input?<div className="ink-cue ink-model" style={{top:"var(--practice-top,0px)"}}>
+      <strong>{dictation?"Dictée · 2 / 2":"Copie · 1 / 2"}</strong>
+      {dictation?<PracticeAudio item={input} speech={speech} hide disabled={busy} onEnd={()=>mark(true)}/>:
+        <p>{target}</p>}
+    </div>:<div className="ink-cue">
       <small>{paragraph?"Recopie libre · sans correction":"Écris de mémoire en français"} · {task.done+1} / {task.goal}</small>
       {!paragraph&&(cue?<p dir="auto">{cue}</p>:<Button disabled={busy} onClick={check}>Traduire l’indice avec Gemini</Button>)}
-    </div>
+    </div>}
     {cue&&<>
       <div className="row wrap ink-tools">
         <button aria-pressed={!erase} onClick={()=>eraser(false)}>Stylo</button>
@@ -238,22 +261,22 @@ function Exercise({task,apiKey,settings,complete}) {
       </div>
       {penOnly&&<small>Apple Pencil · Écriture continue. Fais défiler avec la marge à droite.</small>}
       <div className="ink-page" style={{WebkitUserSelect:"none",touchAction:"pan-y"}}><Pad H={H} ink={ink} update={edit} onDrawing={pen} {...{busy,erase,penOnly}}/></div>
-      <Button disabled={busy||!ink.length} onClick={check}>{paragraph?"Terminé":busy?"Lecture en cours…":"Vérifier avec Gemini"}</Button>
+      <Button disabled={busy||!ink.length||(dictation&&!heard)} onClick={check}>{dictation?(busy?"Lecture en cours…":"Vérifier ma dictée"):paragraph?"Terminé":busy?"Lecture en cours…":"Vérifier avec Gemini"}</Button>
     </>}
     {error&&<p role="alert">{error}</p>}
     {warning&&<small>{warning}</small>}
   </>;
 }
 
-export default function Notebook({state,set,review,apiKey,settings,speech,openChunk}) {
+export default function Notebook({state,set,review,apiKey,settings,speech,openChunk,initialInput,pratique}) {
   const batch=state.chunkBatch;
   const {today,reviews,remaining,paragraph}=writingPlan(state.cards,batch);
   const dialogue=paragraph?.scenes?.length?paragraph:null;
-  const [mode,select]=useState(reviews.length?"reviews":"today");
+  const [mode,select]=useState(initialInput?"input":reviews.length?"reviews":"today");
   const [full,expand]=useState(false),[busy,working]=useState(false),[error,report]=useState("");
   const [receipt,confirmResult]=useState(null);
   const todayTask=today.filter(x=>x.done<x.goal).sort((a,b)=>a.done-b.done||a.index-b.index)[0];
-  const current=mode==="reviews"?reviews[0]:mode==="today"?todayTask:
+  const current=mode==="input"?null:mode==="reviews"?reviews[0]:mode==="today"?todayTask:
     dialogue&&paragraph.done<PARAGRAPH_COPIES?{...paragraph,goal:PARAGRAPH_COPIES}:null;
   const task=current&&{...current,id:current.card?.id||"paragraph",until:batch.until};
   const ready=today.length>0 && today.every(x=>x.card.interval>=1) &&
@@ -284,17 +307,32 @@ export default function Notebook({state,set,review,apiKey,settings,speech,openCh
     }catch(e){report(e.message);}
     finally{working(false);}
   }
+  const input=state.pratique?.current;
+  const writing=input&&phase(input)>=5;
+  const [passed,success]=useState(false);
+  function validateInput(t,result){
+    applyPractice(set,{type:t.done?"dictation":"copy",id:t.id,original:result?.original,now:Date.now()});
+    if(t.done)success(true);
+  }
   const sheet=task?<Exercise key={[task.goal,task.id,task.until,task.done].join(":")} {...{task,apiKey,settings,complete}}/>:null;
   return <section className={"notebook panel routine-stack"+(full?" ink-full":"")}>
     <div className="routine-heading wrap"><h1>Écriture</h1>
       <button className="text-button" onClick={()=>expand(!full)}>{full?"Réduire":"Plein écran"}</button>
     </div>
-    <div className="ink-tabs">
-      {[["today","Aujourd’hui",(total-remaining)+" / "+total],["reviews","Révision",reviews.length+" à écrire"],["paragraph","Dialogue",(dialogue?.done||0)+" / "+PARAGRAPH_COPIES+" · libre"]].map(([key,label,value])=>
+    <div className="ink-tabs" style={{gridTemplateColumns:"repeat(4,minmax(0,1fr))"}}>
+      {[["today","Aujourd’hui",(total-remaining)+" / "+total],["reviews","Révision",reviews.length+" à écrire"],["paragraph","Dialogue",(dialogue?.done||0)+" / "+PARAGRAPH_COPIES+" · libre"],["input","Input",writing?(input.copied?"Dictée":"Copie"):input?"Pratique":"—"]].map(([key,label,value])=>
         <button key={key} aria-pressed={mode===key} onClick={()=>{select(key);confirmResult(null);report("");}}>
           {label}<small>{value}</small>
         </button>)}
     </div>
+    {mode==="input"?<>
+      {writing?<>
+        <small>{input.copied?"Écoute une fois en entier, puis réécoute à volonté. Gemini lit ta page sans le modèle. Respecte les accents.":"Recopie chaque réplique sans les noms des personnages. Valide toi-même cette première page."}</small>
+        <Exercise key={input.id+String(input.copied)} {...{speech,apiKey,settings}} complete={validateInput}
+          task={{input,id:input.id,until:"pratique",goal:2,done:input.copied?1:0,text:script(input)}}/>
+      </>:<div className="ink-cue"><strong>{input?"Termine l’écoute et le shadowing dans Pratique.":passed?"✓ Dictée réussie · nouveau dialogue débloqué !":"Commence un dialogue dans Pratique."}</strong></div>}
+      <Button tone="secondary" onClick={pratique}>Retour à Pratique</Button>
+    </>:<>
     <small>{mode==="today"?NEW_COPIES+" écritures correctes par nouveau chunk, une phrase par tour.":mode==="reviews"?"Une écriture correcte par rappel réussi.":"Facultatif · Deux copies libres. Aucun effet sur le déblocage des chunks."}</small>
     {receipt?<div className="ink-cue" role="status">
       <strong>✓ Écriture validée</strong><p>{receipt.original}</p>
@@ -311,6 +349,7 @@ export default function Notebook({state,set,review,apiKey,settings,speech,openCh
     {error&&<p role="alert">{error}</p>}
     {mode!=="paragraph"&&!task&&!receipt&&<TestSheet/>}
     {mode==="paragraph"?<small>Seule la création envoie les expressions à Gemini avec ta clé (jusqu’à deux demandes). Écriture et jeu restent sur ton appareil. Le dialogue et le compteur sont synchronisés.</small>:<small>Le tracé reste sur cet appareil. Vérifier envoie son image à Gemini avec ta clé. Traduire et générer envoient les expressions concernées. Chaque demande utilise ton quota.</small>}
+    </>}
     <div className="routine-heading wrap">
       <button className="text-button" onClick={review}>Retour à Réviser</button>
       <button className="text-button" onClick={settings}>Réglages Gemini</button>

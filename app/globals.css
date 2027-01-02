@@ -996,3 +996,9 @@ small[lang=ar],.spoken-forms small[dir=rtl] {font-size:16px}
   .bottom-nav button{font-size:clamp(9px,2.45vw,12px);min-height:54px;padding:3px 0;letter-spacing:-.15px}
   .bottom-nav button svg{width:20px;height:20px}
 }
+@media(max-width:850px){
+  .notebook:not(.ink-full){--practice-top:calc(78px + env(safe-area-inset-top))}
+}
+@media(max-width:420px){
+  .notebook .ink-tabs {grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
