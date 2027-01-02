@@ -1,0 +1,11 @@
+.model {background:#f1f6ff;border:1px solid #c9dbf5;border-radius:16px;padding:10px 14px;overscroll-behavior:contain;scrollbar-gutter:stable}
+.model h3 {font-size:15px;color:#23467e;margin:8px 0}
+.turn {background:white;border-radius:12px;padding:0 12px;margin:6px 0;color:#122944}
+.turn summary {cursor:pointer;line-height:1.55;padding:11px 0;font-size:17px;font-weight:500}
+.turn b {color:#184ca8;font-size:14px;margin-right:5px}
+.turn:nth-of-type(even) b {color:#007563}
+.turn[open] {padding-bottom:12px}
+.turn p {margin:5px 0 12px;line-height:1.6}
+@media(max-width:850px){
+  :global(.notebook:not(.ink-full)) .model {top:calc(78px + env(safe-area-inset-top))}
+}

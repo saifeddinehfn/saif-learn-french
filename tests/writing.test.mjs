@@ -4,7 +4,7 @@ import {DatabaseSync} from "node:sqlite";
 import {LearningAccount} from "../worker/index.mjs";
 import {share} from "../worker/share.mjs";
 import {matchesWriting,containsAll,advanceWriting,writingPlan} from "../lib/writing.mjs";
-import {writingParagraph} from "../lib/gemini.mjs";
+import {writingDialogue} from "../lib/gemini.mjs";
 import {dayKey, DAY_MS,createCard} from "../lib/learning.mjs";
 import {rateChunk,chunkPlan} from "../lib/chunk-plan.mjs";
 
@@ -69,20 +69,57 @@ test("50 new copies plus 10 old copies before the next series, paragraph is opti
   assert.deepEqual(s.chunkBatch.ids,["10"]);
 });
 
-test("accent-sensitive recall, visible paragraph with all chunks, two copies at most",async t=>{
+test("accent-sensitive recall, short dialogue with all chunks, two copies at most",async t=>{
   assert.ok(matchesWriting("J’ai déjà fini !","j'ai déjà fini."));
   assert.ok(!matchesWriting("J'ai deja fini","J’ai déjà fini"));
   assert.ok(!matchesWriting("Oui [?]","Oui"));
   assert.ok(!containsAll("Bienvenue",["Bien"]));
   const phrases=["Ça va ?","Très bien !"];
-  let paragraph="Ça va ?";
-  t.mock.method(globalThis,"fetch",async()=>Response.json({candidates:[{content:{parts:[{text:JSON.stringify({paragraph,translationAr:"كيف حالك؟ بخير!"})}]}}]}));
-  await assert.rejects(writingParagraph("mock",phrases),/manque/);
-  paragraph="Ça va ? Très bien ! "+"encore ".repeat(24);
-  await assert.rejects(writingParagraph("mock",phrases),/trop long/);
-  paragraph="Ça va ? Très bien !";
-  assert.deepEqual(await writingParagraph("mock",phrases),{text:paragraph,translationAr:"كيف حالك؟ بخير!"});
-  let batch={until:42,paragraph:{text:paragraph,done:0}};
-  for(let i=0;i<6;i++)batch=advanceWriting(batch,{goal:2,text:paragraph,done:i,until:42});
+  const line=fr=>({fr,ar:"المعنى",usage:"شرح الاستعمال"});
+  let scenes=[{title:"Retrouvailles",lines:[line("Ça va ?"),line("Et toi ?")]}];
+  let requests=0;
+  t.mock.method(globalThis,"fetch",async()=>{
+    requests++;
+    return Response.json({candidates:[{content:{parts:[{text:JSON.stringify({scenes})}]}}]});
+  });
+  await assert.rejects(writingDialogue("mock",phrases),/manque/);
+  assert.equal(requests,2);
+  scenes[0].lines[1]=line("Très bien ! "+"encore ".repeat(24));
+  await assert.rejects(writingDialogue("mock",phrases),/trop long/);
+  scenes[0].lines[1]=line("Très bien !");
+  const dialogue=await writingDialogue("mock",phrases);
+  assert.deepEqual(dialogue,{text:phrases.join("\n"),scenes});
+  let batch={until:42,paragraph:{...dialogue,done:0}};
+  for(let i=0;i<6;i++)batch=advanceWriting(batch,{goal:2,text:dialogue.text,done:i,until:42});
   assert.equal(batch.paragraph.done,2);
+  scenes.push({title:"Au café",lines:[line("Un thé ?"),line("Merci !")]});
+  assert.equal((await writingDialogue("mock",[...phrases,"Un thé ?"])).scenes.length,2);
+  scenes[1].lines[1].usage="";
+  await assert.rejects(writingDialogue("mock",[...phrases,"Un thé ?"]),/langues/);
+});
+
+test("a dialogue never locks or unlocks the next series",()=>{
+  const now=Date.now();
+  const cards=[{id:"old",reviews:3,interval:7,dueAt:now+DAY_MS},{id:"new",reviews:0,dueAt:now-10}];
+  for(const done of [0,1,2])for(const count of [4,5])for(const recopies of [[],["old"]]){
+    const batch={until:now-1,ids:["old"],copies:[count],recopies,paragraph:{done,text:"Salut !"}};
+    assert.equal(chunkPlan(cards,batch,now).available.some(c=>c.id==="new"),count===5&&!recopies.length);
+  }
+});
+
+test("ten daily chunks survive reordering across two scenes and an incomplete first response",async t=>{
+  const phrases=["Tu viens ce soir ?","Avec plaisir !","On se retrouve où ?","Devant le cinéma.","À tout à l’heure !",
+    "Bonjour, je peux vous aider ?","Je cherche une veste.","Quelle taille ?","Du M, je crois.","Essayez celle-ci."];
+  const line=fr=>({fr,ar:"ترجمة",usage:"شرح"});
+  const scenes=[{title:"La boutique",lines:phrases.slice(5).map(line)},{title:"La sortie",lines:phrases.slice(0,5).map(line)}];
+  let calls=0;
+  t.mock.method(globalThis,"fetch",async (url,opts)=>{
+    const payload=JSON.parse(JSON.parse(opts.body).contents[0].parts[0].text);
+    assert.deepEqual(payload.phrases,phrases);
+    if(calls)assert.match(payload.correction,/manque/);
+    const text=JSON.stringify({scenes:calls++?scenes:scenes.slice(0,1)});
+    return Response.json({candidates:[{content:{parts:[{text}]}}]});
+  });
+  assert.deepEqual((await writingDialogue("mock",phrases)).scenes,scenes);
+  assert.equal(calls,2);
 });

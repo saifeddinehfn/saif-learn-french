@@ -1,7 +1,8 @@
 "use client";
 import { useLayoutEffect, useEffect, useRef, useState } from "react";
+import DayDialogue from "./DayDialogue";
 import { Button } from "./ui";
-import { correctPage, generate, writingParagraph } from "../lib/gemini.mjs";
+import { correctPage, generate, writingDialogue } from "../lib/gemini.mjs";
 import { readChunkNotes } from "../lib/chunk-guidance.mjs";
 import { NEW_COPIES, PARAGRAPH_COPIES, advanceWriting, matchesWriting, writingPlan } from "../lib/writing.mjs";
 
@@ -140,7 +141,7 @@ function Exercise({task,apiKey,settings,complete}) {
   const paragraph=task.goal===PARAGRAPH_COPIES;
   const target=paragraph?task.text:task.card.front;
   const H=paragraph?Math.min(3600,Math.max(1440,Math.ceil(target.length/28)*60)):Math.min(1440,Math.max(360,Math.ceil(target.length/28)*60));
-  const storage=["saif-ink-v2",task.id,task.until,paragraph?5:task.goal===1?1:10,task.done].join(":");
+  const storage=["saif-ink-v2",task.id,task.until,paragraph?"dialogue":task.goal===1?1:10,task.done].join(":");
   const [ink,setInk]=useState(()=>{try{return JSON.parse(localStorage.getItem(storage))||[];}catch{return [];}});
   const [past,savePast]=useState([]), [redo,saveRedo]=useState([]);
   const drawing=useRef(false),[erase,eraser]=useState(false);
@@ -181,6 +182,13 @@ function Exercise({task,apiKey,settings,complete}) {
   }
   async function check(){
     if(drawing.current)return;
+    if(paragraph){
+      if(!ink.length)return;
+      pending.current=null;
+      try{localStorage.removeItem(storage);}catch{}
+      complete(task);
+      return;
+    }
     if(!apiKey)return settings();
     if(request.current)return;
     const controller=new AbortController();
@@ -192,7 +200,7 @@ function Exercise({task,apiKey,settings,complete}) {
         if(/\p{Script=Latin}/u.test(r.translationAr))throw Error("Traduction à refaire en arabe uniquement.");
         hint(r.translationAr);
       }else{
-        const r=await correctPage(apiKey,{kind:paragraph?"Paragraphe":"Chunks",png:picture(ink,H)},controller.signal);
+        const r=await correctPage(apiKey,{kind:"Chunks",png:picture(ink,H)},controller.signal);
         if(controller.signal.aborted)return;
         const ok=matchesWriting(r.original,target);
         show({...r,ok});
@@ -215,11 +223,10 @@ function Exercise({task,apiKey,settings,complete}) {
     <Button tone="secondary" onClick={()=>show(null)}>Reprendre mon tracé</Button>
   </div>;
   return <>
-    <div className={paragraph?"ink-cue ink-model":"ink-cue"}>
-      <small>{paragraph?"Recopie le paragraphe":"Écris de mémoire en français"} · {task.done+1} / {task.goal}</small>
-      {cue?<p dir="auto">{cue}</p>:<Button disabled={busy} onClick={check}>Traduire l’indice avec Gemini</Button>}
+    <div className="ink-cue">
+      <small>{paragraph?"Recopie libre · sans correction":"Écris de mémoire en français"} · {task.done+1} / {task.goal}</small>
+      {!paragraph&&(cue?<p dir="auto">{cue}</p>:<Button disabled={busy} onClick={check}>Traduire l’indice avec Gemini</Button>)}
     </div>
-    {paragraph&&task.translationAr&&<details><summary>Voir le sens en arabe</summary><p lang="ar" dir="rtl">{task.translationAr}</p></details>}
     {cue&&<>
       <div className="row wrap ink-tools">
         <button aria-pressed={!erase} onClick={()=>eraser(false)}>Stylo</button>
@@ -231,22 +238,23 @@ function Exercise({task,apiKey,settings,complete}) {
       </div>
       {penOnly&&<small>Apple Pencil · Écriture continue. Fais défiler avec la marge à droite.</small>}
       <div className="ink-page" style={{WebkitUserSelect:"none",touchAction:"pan-y"}}><Pad H={H} ink={ink} update={edit} onDrawing={pen} {...{busy,erase,penOnly}}/></div>
-      <Button disabled={busy||!ink.length} onClick={check}>{busy?"Lecture en cours…":"Vérifier avec Gemini"}</Button>
+      <Button disabled={busy||!ink.length} onClick={check}>{paragraph?"Terminé":busy?"Lecture en cours…":"Vérifier avec Gemini"}</Button>
     </>}
     {error&&<p role="alert">{error}</p>}
     {warning&&<small>{warning}</small>}
   </>;
 }
 
-export default function Notebook({state,set,review,apiKey,settings}) {
+export default function Notebook({state,set,review,apiKey,settings,speech,openChunk}) {
   const batch=state.chunkBatch;
   const {today,reviews,remaining,paragraph}=writingPlan(state.cards,batch);
+  const dialogue=paragraph?.scenes?.length?paragraph:null;
   const [mode,select]=useState(reviews.length?"reviews":"today");
   const [full,expand]=useState(false),[busy,working]=useState(false),[error,report]=useState("");
   const [receipt,confirmResult]=useState(null);
   const todayTask=today.filter(x=>x.done<x.goal).sort((a,b)=>a.done-b.done||a.index-b.index)[0];
   const current=mode==="reviews"?reviews[0]:mode==="today"?todayTask:
-    paragraph&&paragraph.done<PARAGRAPH_COPIES?{...paragraph,goal:PARAGRAPH_COPIES}:null;
+    dialogue&&paragraph.done<PARAGRAPH_COPIES?{...paragraph,goal:PARAGRAPH_COPIES}:null;
   const task=current&&{...current,id:current.card?.id||"paragraph",until:batch.until};
   const ready=today.length>0 && today.every(x=>x.card.interval>=1) &&
     (today.length===10 || !state.cards.some(c=>!c.suspended&&!c.reviews));
@@ -259,40 +267,50 @@ export default function Notebook({state,set,review,apiKey,settings}) {
   },[full]);
   function complete(item,r){
     set(s=>({...s,chunkBatch:advanceWriting(s.chunkBatch,item)}));
-    confirmResult(r);
+    confirmResult(r||null);
   }
+  const request=useRef(null);
+  useEffect(()=>()=>request.current?.abort(),[]);
   async function create(){
     if(!apiKey)return settings();
+    const controller=new AbortController();
+    request.current=controller;
     working(true);report("");
     try{
-      const story=await writingParagraph(apiKey,today.map(x=>x.card.front));
-      set(s=>s.chunkBatch===batch?{...s,chunkBatch:{...batch,paragraph:{...story,done:0}}}:s);
+      const story=await writingDialogue(apiKey,today.map(x=>x.card.front),controller.signal);
+      if(controller.signal.aborted)return;
+      set(s=>s.chunkBatch?.until===batch.until&&JSON.stringify(s.chunkBatch.ids)===JSON.stringify(batch.ids)&&!s.chunkBatch.paragraph?.scenes?
+        {...s,chunkBatch:{...s.chunkBatch,paragraph:{...story,done:0}}}:s);
     }catch(e){report(e.message);}
     finally{working(false);}
   }
+  const sheet=task?<Exercise key={[task.goal,task.id,task.until,task.done].join(":")} {...{task,apiKey,settings,complete}}/>:null;
   return <section className={"notebook panel routine-stack"+(full?" ink-full":"")}>
     <div className="routine-heading wrap"><h1>Écriture</h1>
       <button className="text-button" onClick={()=>expand(!full)}>{full?"Réduire":"Plein écran"}</button>
     </div>
     <div className="ink-tabs">
-      {[["today","Aujourd’hui",(total-remaining)+" / "+total],["reviews","Révision",reviews.length+" à écrire"],["paragraph","Paragraphe",(paragraph?.done||0)+" / "+PARAGRAPH_COPIES+" · libre"]].map(([key,label,value])=>
+      {[["today","Aujourd’hui",(total-remaining)+" / "+total],["reviews","Révision",reviews.length+" à écrire"],["paragraph","Dialogue",(dialogue?.done||0)+" / "+PARAGRAPH_COPIES+" · libre"]].map(([key,label,value])=>
         <button key={key} aria-pressed={mode===key} onClick={()=>{select(key);confirmResult(null);report("");}}>
           {label}<small>{value}</small>
         </button>)}
     </div>
-    <small>{mode==="today"?NEW_COPIES+" écritures correctes par nouveau chunk, une phrase par tour.":mode==="reviews"?"Une écriture correcte par rappel réussi.":"Facultatif · Recopie deux fois une courte scène avec les expressions du jour."}</small>
+    <small>{mode==="today"?NEW_COPIES+" écritures correctes par nouveau chunk, une phrase par tour.":mode==="reviews"?"Une écriture correcte par rappel réussi.":"Facultatif · Deux copies libres. Aucun effet sur le déblocage des chunks."}</small>
     {receipt?<div className="ink-cue" role="status">
       <strong>✓ Écriture validée</strong><p>{receipt.original}</p>
       <p dir="auto">{receipt.explanation}</p>
       <Button onClick={()=>confirmResult(null)}>Continuer</Button>
-    </div>:task?<Exercise key={[task.goal,task.id,task.until,task.done].join(":")} {...{task,apiKey,settings,complete}}/>:
-      mode==="paragraph"&&!paragraph?
-        ready?<Button disabled={busy} onClick={create}>{busy?"Rédaction…":"Générer un paragraphe avec Gemini"}</Button>:
-        <p>Termine les nouvelles cartes de ta série dans Réviser pour créer le paragraphe.</p>:
+    </div>:mode==="paragraph"?
+      dialogue?<DayDialogue {...{dialogue,speech,openChunk}} cards={state.cards}>{sheet}</DayDialogue>:
+      <>
+        {paragraph?.text&&<details><summary>Ancien paragraphe</summary><p>{paragraph.text}</p></details>}
+        {ready?<Button disabled={busy} onClick={create}>{busy?"Création…":"Créer le dialogue du jour"}</Button>:
+        <p>Termine les nouvelles cartes de ta série dans Réviser pour créer le dialogue.</p>}
+      </>:sheet||
       <div className="ink-cue">{mode==="today"&&!total?"Commence dans Réviser. Tes nouveaux chunks apparaîtront ici.":mode==="reviews"?"Aucune révision à écrire pour le moment.":"✓ Toutes les copies disponibles sont validées."}</div>}
     {error&&<p role="alert">{error}</p>}
-    {!task&&!receipt&&<TestSheet/>}
-    <small>Le tracé reste sur cet appareil. Vérifier envoie son image à Gemini avec ta clé. Traduire et générer envoient les expressions concernées. Chaque demande utilise ton quota.</small>
+    {mode!=="paragraph"&&!task&&!receipt&&<TestSheet/>}
+    {mode==="paragraph"?<small>Seule la création envoie les expressions à Gemini avec ta clé (jusqu’à deux demandes). Écriture et jeu restent sur ton appareil. Le dialogue et le compteur sont synchronisés.</small>:<small>Le tracé reste sur cet appareil. Vérifier envoie son image à Gemini avec ta clé. Traduire et générer envoient les expressions concernées. Chaque demande utilise ton quota.</small>}
     <div className="routine-heading wrap">
       <button className="text-button" onClick={review}>Retour à Réviser</button>
       <button className="text-button" onClick={settings}>Réglages Gemini</button>

@@ -165,7 +165,7 @@ async function run() {
     buildSync({
       stdin: {
         contents:
-          "export {default as Home} from './app/page.jsx';export {CorrectedText} from './components/Speaking.jsx';export {createRoot} from 'react-dom/client';export {createElement} from 'react';",
+          "export {default as Notebook} from './components/Notebook.jsx';export {default as Home} from './app/page.jsx';export {CorrectedText} from './components/Speaking.jsx';export {createRoot} from 'react-dom/client';export {createElement} from 'react';",
         resolveDir: process.cwd(),
       },
       bundle: true,
@@ -173,7 +173,7 @@ async function run() {
       platform: "node",
       outfile: file,
     });
-    const { Home, CorrectedText, createRoot, createElement } = require(file);
+    const { Home, Notebook, CorrectedText, createRoot, createElement } = require(file);
     const root = createRoot(document.getElementById("root"));
     root.render(createElement(Home));
     async function find(label) {
@@ -809,6 +809,68 @@ async function run() {
     assert.equal(opened.front,"me fait du bien");
     await clickReview("Désélectionner");
     assert.equal(document.querySelector(".speaking-selection"),null);
+    // Standalone dialogue exercise with an isolated journal and fake voice.
+    let journal={cards:[{id:"a",front:"Tu viens ?",back:"واش جاي؟",interval:1,reviews:1}],
+      chunkBatch:{ids:["a"],until:444,copies:[3]}};
+    let calls=0;
+    const spoken=[];
+    const voice={stop(){},speak(text,options){spoken.push([text,options.localOnly]);}};
+    globalThis.fetch=async (path,opts)=>{
+      calls++;
+      const req=JSON.parse(opts.body);
+      assert.deepEqual(req.generationConfig.responseSchema.required,["scenes"]);
+      const scenes=[{title:"Le départ",lines:[
+        {fr:"Tu viens ?",ar:"واش جاي؟",usage:"دعوة"},
+        {fr:"Je te rejoins.",ar:"غادي نلحقك",usage:"كتأكد الموعد"}]}];
+      return Response.json({candidates:[{content:{parts:[{text:JSON.stringify({scenes})}]}}]});
+    };
+    function renderBook(){
+      root.render(createElement(Notebook,{state:journal,set:fn=>{journal=fn(journal);renderBook();},
+        speech:voice,apiKey:"mock",openChunk:c=>{opened=c;}}));
+    }
+    renderBook();
+    await find("Vérifier avec Gemini");
+    book().querySelectorAll(".ink-tabs button")[2].click();
+    await clickReview("Créer le dialogue du jour");
+    await find("Jouer le dialogue");
+    const turns=book().querySelectorAll("details");
+    turns[0].open=true;
+    await clickReview("Voir ma carte");
+    assert.equal(opened.id,"a");
+    turns[1].open=true;
+    await clickReview("Ajouter à Mes chunks");
+    assert.equal(opened.front,"Je te rejoins.");
+    assert.equal(opened.back,"غادي نلحقك");
+    assert.match(opened.notes,/كتأكد الموعد/);
+    await clickReview("Jouer le dialogue");
+    await clickReview("Je joue Camille");
+    assert.doesNotMatch(book().textContent,/Tu viens/);
+    await clickReview("Voir ma réplique");
+    assert.match(book().textContent,/Tu viens/);
+    await clickReview("J’ai répondu");
+    assert.deepEqual(spoken.at(-1),["Je te rejoins.",true]);
+    await clickReview("Inverser les rôles");
+    assert.deepEqual(spoken.at(-1),["Tu viens ?",true]);
+    await clickReview("À moi de parler");
+    assert.doesNotMatch(book().textContent,/Je te rejoins/);
+    await clickReview("J’ai répondu");
+    await find("Rejouer la scène");
+    await clickReview("Retour au dialogue");
+    for(let i=0;i<2;i++){
+      assert.equal((await find("Terminé")).disabled,true);
+      const sheet=book().querySelector("canvas");
+      sheet.getBoundingClientRect=()=>({width:960,height:1440,left:0,top:0});
+      contact(sheet,"pointerdown","pen",4);
+      contact(sheet,"pointerup","pen",4,80);
+      await new Promise(r=>setTimeout(r,50));
+      await clickReview("Terminé");
+      assert.equal(journal.chunkBatch.paragraph.done,i+1);
+      assert.deepEqual(journal.chunkBatch.copies,[3]);
+    }
+    assert.equal(calls,1);
+    assert.equal(book().querySelector("canvas"),null);
+    await clickReview("Jouer le dialogue");
+    await find("Je joue Lucas");
     root.unmount();
   } finally {
     dom.window.close();
