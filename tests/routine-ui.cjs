@@ -42,6 +42,13 @@ async function run() {
       if (path.endsWith(":generateContent")) {
         const request = JSON.parse(options.body);
         const fields=request.generationConfig.responseSchema.required;
+        if(fields.includes("partnerFr")){
+          const [source,audio]=request.contents[0].parts;
+          if(audio)assert.equal(audio.inlineData.mimeType,"audio/wav");
+          const ctx=JSON.parse(source.text);
+          const text=JSON.stringify({heardFr:ctx.text||"Une table pour quatre",verdict:ctx.text==="Non"?"retry":"yes",cueAr:"مزيان",naturalFr:"Une table pour quatre.",partnerFr:ctx.next||"Entendu !"});
+          return Response.json({candidates:[{content:{parts:[{text}]}}]});
+        }
         if(fields.includes("heardFr")){
           assert.equal(request.contents[0].parts[1].inlineData.mimeType,"audio/wav");
           assert.ok(JSON.parse(request.contents[0].parts[0].text).consigne);
@@ -189,6 +196,18 @@ async function run() {
       (await find(label)).click();
       await new Promise(r=>setTimeout(r,40));
     };
+    await find("Voir la phrase");
+    assert.ok(document.querySelector('[aria-label="Défi d’écoute"]'));
+    await tap("Voir la phrase");
+    const wordButtons=()=>[...document.querySelectorAll('[aria-label="Mots mélangés"] button')];
+    for(const w of ["Tu","peux","répéter","plus","lentement"]){
+      wordButtons().find(b=>b.textContent===w).click();
+      await new Promise(r=>setTimeout(r,15));
+    }
+    await tap("Vérifier l’ordre");
+    await tap("Phrase suivante");
+    await tap("Plus");
+    await tap("Dialogues guidés");
     await find("Écouter la réplique");
     assert.doesNotMatch(document.body.textContent,/400|minutes de français|On se retrouve devant/);
     await tap("Lire la réplique");
@@ -234,7 +253,7 @@ async function run() {
     await (await find("Modèles à compléter")).click();
     const search = document.querySelector('input[type="search"]');
     const setInput = (input, value) => {
-      Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set.call(input, value);
+      Object.getOwnPropertyDescriptor(Object.getPrototypeOf(input), "value").set.call(input, value);
       input.dispatchEvent(new window.Event("input", { bubbles: true }));
     };
     setInput(search, "Je viens de rentrer");
@@ -519,7 +538,8 @@ async function run() {
     await clickReview("Corriger la transcription en texte");
     assert.equal(document.querySelector(".sens textarea").value,"ما عليهش");
     assert.equal(document.querySelector(".sens audio"),null);
-    await clickReview("L’essentiel");
+    await clickReview("Plus");
+    await clickReview("Dialogues guidés");
     await clickReview("Lire la réplique");
     await clickReview("كتسولك على سميتك");
     await clickReview("M’enregistrer");
@@ -527,6 +547,25 @@ async function run() {
     await clickReview("Un conseil avec Gemini");
     assert.match(document.body.textContent,/زيد الفعل/);
     await clickReview("Parler");
+    await clickReview("M’enregistrer");
+    await clickReview("Arrêter · 0:00");
+    await clickReview("Vérifier ma réponse");
+    await clickReview("Continuer le dialogue");
+    assert.match(document.body.textContent,/complets/);
+    await clickReview("Répondre au clavier");
+    const missionInput=()=>document.querySelector('[aria-label="Mission orale"] textarea');
+    setInput(missionInput(),"Non");
+    await new Promise(resolve=>setTimeout(resolve,20));
+    await clickReview("Vérifier ma réponse");
+    await clickReview("Refaire ma réponse");
+    setInput(missionInput(),"Trop tard, vingt heures trente ?");
+    await new Promise(resolve=>setTimeout(resolve,20));
+    await clickReview("Vérifier ma réponse");
+    await clickReview("Continuer le dialogue");
+    await clickReview("Je bloque · voir un exemple");
+    await clickReview("Voir le résultat");
+    assert.match(document.body.textContent,/1 \/ 3/);
+    await clickReview("Studio libre · débat et réflexe");
     const reflex=[...document.querySelectorAll("summary")].find(s=>s.textContent.startsWith("Réflexe"));
     reflex.click();
     await clickReview("Commencer le réflexe");

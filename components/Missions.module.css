@@ -1,0 +1,37 @@
+.wrap,.body,.partner,.result{display:grid;grid-template-columns:minmax(0,1fr);gap:15px}
+.title,.shortcut,.menu button{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.title span{font-weight:750;font-size:.9rem;color:var(--blue-dark);background:#e7efff;padding:6px 13px;border-radius:22px}
+.title strong{display:flex;gap:8px;align-items:center}
+.card,.menu,.shortcut{background:white;border:1px solid var(--line);border-radius:22px;overflow:hidden;box-shadow:0 5px 18px #263c6507}
+.banner,.body{padding:clamp(18px,3vw,28px)}
+.banner{background:linear-gradient(110deg,#102c65,#244fbe);color:white;display:grid;gap:12px}
+.banner.dark{background:linear-gradient(110deg,#10343d,#116d70)}
+.banner h2{color:white;font-size:clamp(1.35rem,4vw,1.75rem)}
+.banner small{color:#e5efff}
+.wrap p{margin:0}
+.wrap [lang=ar]{font-family:var(--font-arabic),sans-serif;font-size:1.1rem;line-height:1.8}
+.track{display:flex;gap:8px}
+.track i{height:6px;background:#ffffff35;border-radius:4px;flex:1}
+.track [data-state=win]{background:#66e7c2}
+.track [data-state=now]{background:white}
+.track [data-state=retry]{background:#ffbf6a}
+.bank,.slots{display:flex;flex-wrap:wrap;gap:8px}
+.slots{border:2px dashed #b4caeb;border-radius:14px;background:#f6faff;align-items:center;padding:10px;min-height:70px}
+.slots button,.bank button{padding:8px 14px;font-size:1.04rem;min-height:46px;font-weight:700;background:white;border:1px solid #c1d5ef;border-radius:12px;color:#193b73}
+.bank button{box-shadow:0 3px 0 #d5e4fa}
+.bank button:disabled{box-shadow:none;opacity:.32}
+.slots button{background:#e4edff}
+.menu,.shortcut{padding:12px 18px}
+.shortcut{min-height:54px;font-weight:700;color:var(--blue-dark);flex-wrap:nowrap}
+.shortcut svg{flex-shrink:0}
+.menu button{width:100%;padding:13px 0;border:none;border-top:1px solid var(--line);background:white;text-align:left}
+.menu button span{font-size:.85rem;color:var(--muted)}
+.body>button,.partner button{justify-self:start}
+.line,.partner,.result{background:#eef4ff;padding:16px;border-radius:16px;overflow-wrap:anywhere}
+.line,.partner p{font-size:1.16rem;font-weight:700}
+.partner{gap:7px}
+.goal{color:#155e5a}
+.result{background:#fff4dd;gap:4px}
+.result[data-ok=true]{background:#e4faf3;color:#104e41}
+.wrap textarea{min-height:70px}
+@media(max-width:550px){.body>button{justify-self:stretch}.body,.banner{padding:16px}.wrap{gap:10px}}

@@ -6,6 +6,7 @@ export {CorrectedText};
 import {splitTranscript} from "../lib/oral-review.mjs";
 import {generate,rewriteSpeech,explainSpeech} from "../lib/gemini.mjs";
 
+import Mission from "./Mission";
 import {PracticeProvider,Reflex,Corrections,SaveCorrection} from "./OralPractice";
 import {debates} from "../lib/speaking-practice.mjs";
 
@@ -115,7 +116,20 @@ function PastRound({item,cards,openChunk}){
   </details>;
 }
 
-export default function Speaking({workshop,batch,speech,apiKey,settings,level,date,help,cards,openChunk}){
+export default function Speaking(props){
+  const [studio,open]=useState(!!props.workshop);
+  if(!studio)return <Mission speech={props.speech} apiKey={props.apiKey} studio={()=>open(true)}/>;
+  return <>
+    <Button tone="ghost" icon="back" onClick={()=>{
+      if(window.confirm("Retour aux missions ? Les prises en cours ne seront pas conservées.")){
+        props.speech.stop();open(false);
+      }
+    }}>Retour aux missions</Button>
+    <Studio {...props}/>
+  </>;
+}
+
+function Studio({workshop,batch,speech,apiKey,settings,level,date,help,cards,openChunk}){
   const [history,save]=useState(restore), [warning,warn]=useState("");
   const [index,change]=useState(()=>Math.floor(Date.parse(date)/86400000)%topics.length);
   const [debate,setDebate]=useState(workshop==="debate");
