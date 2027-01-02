@@ -12,7 +12,7 @@ import { CardEditor } from "../components/CardEditor";
 import GeminiSettings from "../components/GeminiSettings";
 import { Listening } from "../components/Listening";
 import Sens from "../components/Sens";
-import Echo from "../components/Echo";
+import Pratique from "../components/Pratique";
 import Essentials from "../components/Essentials";
 import DailyPath from "../components/DailyPath";
 import Speaking from "../components/Speaking";
@@ -36,7 +36,7 @@ import { accountRequest } from "../lib/account.mjs";
 
 
 const nav = [
-  ["today","home","L’essentiel"],
+  ["today","home","Pratique"],
   ["speaking","mic","Parler"],
   ["cards","cards","Mes chunks"],
   ["writing","edit","Écriture"],
@@ -159,6 +159,7 @@ function Workspace({ session, changeAccount }) {
     notify("");
     edit(card);
   }
+  const [inputTab,openInput]=useState(false);
   const [passage,practicePassage]=useState("");
   const speech = useSpeech(apiKey);
   useEffect(() => {
@@ -217,6 +218,7 @@ function Workspace({ session, changeAccount }) {
     if(tab==="speaking"&&view==="speaking"&&technique&&workshop!==technique&&
       !window.confirm("Changer d’exercice ? La prise et le bilan en cours seront perdus."))return;
     speech.stop();
+    openInput(view==="writing"&&technique==="input");
     setTab(view);
     if(view!=="speaking"||technique)launchWorkshop(view==="speaking"?technique:null);
     if (view==="practice" && technique) select(technique);
@@ -324,7 +326,7 @@ function Workspace({ session, changeAccount }) {
               {error}
             </p>
           )}
-          {tab==="today"&&<Echo cards={state.cards} speech={speech} go={go}/>}
+          {tab==="today"&&<Pratique {...{state,set,now,speech,go,apiKey,openChunk}} settings={()=>showSettings(true)}/>}
           {tab==="dialogues"&&<Essentials apiKey={apiKey} speech={speech} go={go} date={date} help={state.help}/>}
           {tab==="tools"&&<>
             <h1>Ateliers</h1>
@@ -340,7 +342,7 @@ function Workspace({ session, changeAccount }) {
             speech={speech} cards={state.cards} level={chunkLevel} openChunk={openChunk} />}
           {tab === "speaking" && <Speaking key={workshop||"default"} workshop={workshop} batch={state.chunkBatch} speech={speech} openChunk={openChunk} apiKey={apiKey} settings={()=>showSettings(true)} level={chunkLevel} date={date} help={state.help} cards={state.cards} />}
           {tab === "reading" && <Reader practice={(text,target)=>{practicePassage(text);go("practice",target);}} apiKey={apiKey} level={chunkLevel} settings={() => showSettings(true)} save={save} speech={speech} cards={state.cards} set={set} />}
-          {tab === "writing" && <Notebook speech={speech} openChunk={openChunk} state={state} set={set} review={()=>go("practice","chunks")} apiKey={apiKey} settings={() => showSettings(true)} />}
+          {tab === "writing" && <Notebook initialInput={inputTab} pratique={()=>go("today")} speech={speech} openChunk={openChunk} state={state} set={set} review={()=>go("practice","chunks")} apiKey={apiKey} settings={() => showSettings(true)} />}
           {tab === "practice" && (
             <>
               <div className={chunks?"routine-heading chunk-heading":id === "grammar" || oral ? "routine-heading" : "page-header"}>
@@ -451,7 +453,7 @@ function Workspace({ session, changeAccount }) {
                   </>
                 )}
               </section>}
-              <Button tone="ghost" icon="back" onClick={()=>go("today")}>Retour à l’essentiel</Button>
+              <Button tone="ghost" icon="back" onClick={()=>go("today")}>Retour à Pratique</Button>
             </>
           )}
           {notice && <p className="toast chunk-notice" role="status">{notice}</p>}

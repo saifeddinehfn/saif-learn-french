@@ -165,7 +165,7 @@ async function run() {
     buildSync({
       stdin: {
         contents:
-          "export {default as Notebook} from './components/Notebook.jsx';export {default as Home} from './app/page.jsx';export {CorrectedText} from './components/Speaking.jsx';export {createRoot} from 'react-dom/client';export {createElement} from 'react';",
+          "export {default as useSpeech} from './components/useSpeech.js';export {default as Pratique} from './components/Pratique.jsx';export {default as Notebook} from './components/Notebook.jsx';export {default as Home} from './app/page.jsx';export {CorrectedText} from './components/Speaking.jsx';export {createRoot} from 'react-dom/client';export {createElement} from 'react';",
         resolveDir: process.cwd(),
       },
       bundle: true,
@@ -173,7 +173,7 @@ async function run() {
       platform: "node",
       outfile: file,
     });
-    const { Home, Notebook, CorrectedText, createRoot, createElement } = require(file);
+    const { Home, useSpeech, Pratique, Notebook, CorrectedText, createRoot, createElement } = require(file);
     const root = createRoot(document.getElementById("root"));
     root.render(createElement(Home));
     async function find(label) {
@@ -196,16 +196,10 @@ async function run() {
       (await find(label)).click();
       await new Promise(r=>setTimeout(r,40));
     };
-    await find("Voir la phrase");
-    assert.ok(document.querySelector('[aria-label="Défi d’écoute"]'));
-    await tap("Voir la phrase");
-    const wordButtons=()=>[...document.querySelectorAll('[aria-label="Mots mélangés"] button')];
-    for(const w of ["Tu","peux","répéter","plus","lentement"]){
-      wordButtons().find(b=>b.textContent===w).click();
-      await new Promise(r=>setTimeout(r,15));
-    }
-    await tap("Vérifier l’ordre");
-    await tap("Phrase suivante");
+    assert.equal((await find("Créer mon dialogue")).disabled,true);
+    await tap("Un train raté");
+    assert.equal((await find("Créer mon dialogue")).disabled,false);
+    assert.equal(document.querySelector("form input").value,"Un train raté");
     await tap("Plus");
     await tap("Dialogues guidés");
     await find("Écouter la réplique");
@@ -443,7 +437,7 @@ async function run() {
     assert.equal(oral.querySelector(".chunk-example"), null);
     for (const nav of document.querySelectorAll("nav")) {
       assert.deepEqual([...nav.querySelectorAll("button")].map(b => b.textContent),
-        ["L’essentiel", "Parler", "Mes chunks", "Écriture", "Sens", "Plus"]);
+        ["Pratique", "Parler", "Mes chunks", "Écriture", "Sens", "Plus"]);
     }
     await clickReview("Sens");
     const enterSense = async (selector, value) => {
@@ -871,6 +865,108 @@ async function run() {
     assert.equal(book().querySelector("canvas"),null);
     await clickReview("Jouer le dialogue");
     await find("Je joue Lucas");
+    // Pratique with synthetic audio endings, isolated from the shared account.
+    const inputLines=["La gare est loin ?","Pas du tout.","On marche ?","Bonne idée !"];
+    const inputScene={lines:inputLines.map(fr=>({fr,ar:"المعنى",usage:"الشرح"})),
+      questions:[0,1,2].map(correct=>({ask:"فين؟",options:["الدار","الزنقة","الجبل"],correct}))};
+    let submissions=0,tabInput=false,finishPlay;
+    globalThis.fetch=async(path,opts)=>{
+      const req=JSON.parse(opts.body);
+      let data=inputScene;
+      if(req.generationConfig.responseSchema.required.includes("original")){
+        assert.doesNotMatch(JSON.stringify(req.contents),/La gare/);
+        assert.equal(req.contents[0].parts[1].inlineData.mimeType,"image/png");
+        data={original:submissions++?inputLines.join(" "):"Faux",corrected:"Test",explanation:"صحيح"};
+      }
+      return Response.json({candidates:[{content:{parts:[{text:JSON.stringify(data)}]}}]});
+    };
+    window.OfflineAudioContext=class {async decodeAudioData(){return {duration:43.7};}};
+    const practiceVoice={preparePractice:async turns=>{
+      assert.deepEqual(turns.map(t=>t.role),[0,1,0,1]);
+      return {blob:new Blob(["audio"])};
+    },stop(){finishPlay=null;},speak(text,opts){finishPlay=opts.onEnd;}};
+    const renderInput=()=>root.render(createElement(tabInput?Notebook:Pratique,{
+      state:journal,set:fn=>{journal=fn(journal);renderInput();},apiKey:"mock",speech:practiceVoice,
+      openChunk:c=>{opened=c;},initialInput:true,now:Date.now(),
+      go:(view,mode)=>{tabInput=view==="writing"&&mode==="input";renderInput();},
+      pratique:()=>{tabInput=false;renderInput();}
+    }));
+    renderInput();
+    await clickReview("Un train raté");
+    await clickReview("Créer mon dialogue");
+    await find("Écouter le dialogue");
+    assert.equal(journal.pratique.current.seconds,44);
+    const endPlay=async()=>{finishPlay();await new Promise(r=>setTimeout(r,32));};
+    await clickReview("Écouter le dialogue");
+    practiceVoice.stop();
+    assert.equal(journal.pratique.current.plays,0);
+    for(let i=0;i<20;i++){
+      if(i===10){
+        await clickReview("الزنقة");
+        assert.equal(journal.pratique.current.answers,0);
+        for(const reply of ["الدار","الزنقة","الجبل"])await clickReview(reply);
+      }
+      assert.equal(document.body.textContent.includes(inputLines[0]),i%10<5);
+      if(i===5){
+        await clickReview("1 · Camille");
+        assert.equal(finishPlay,undefined);
+      }
+      await clickReview(i<10?"Écouter le dialogue":"Lancer le shadowing");
+      assert.equal(journal.pratique.current.plays,i);
+      await endPlay();
+    }
+    await clickReview("Passer à la copie");
+    assert.match(book().textContent,/La gare/);
+    async function inkInput(){
+      const sheet=book().querySelector("canvas");
+      sheet.getBoundingClientRect=()=>({width:960,height:1440,left:0,top:0});
+      contact(sheet,"pointerdown","pen",9);
+      contact(sheet,"pointerup","pen",9,80);
+      await new Promise(r=>setTimeout(r,50));
+    }
+    await inkInput();
+    await clickReview("Terminé");
+    assert.equal(submissions,0);
+    for(let attempt=0;attempt<2;attempt++){
+      assert.doesNotMatch(book().textContent,/La gare/);
+      await inkInput();
+      assert.ok((await find("Vérifier ma dictée")).disabled);
+      await clickReview("Écouter le dialogue");
+      await endPlay();
+      await clickReview("Vérifier ma dictée");
+      if(!attempt){
+        assert.equal(journal.pratique.current.copied,true);
+        assert.doesNotMatch(book().textContent,/La gare/);
+        await clickReview("Refaire la dictée");
+      }
+    }
+    assert.equal(journal.pratique.archive.length,1);
+    assert.equal(submissions,2);
+    assert.deepEqual(journal.chunkBatch.copies,[3]);
+    await clickReview("Retour à Pratique");
+    await find("Créer mon dialogue");
+    await clickReview("Bibliothèque · 1");
+    assert.match(document.body.textContent,/J\+1/);
+    // Exercise the real audio hook against a simulated two-speaker response.
+    let hook,network=0,fullEnds=0;
+    function Player(){hook=useSpeech("mock");return null;}
+    root.render(createElement(Player));
+    await new Promise(r=>setTimeout(r,60));
+    globalThis.fetch=async(path,options)=>{
+      network++;
+      const body=JSON.parse(options.body);
+      assert.deepEqual(body.input[0].content.map(c=>c.annotations[0].speaker),["Camille","Lucas","Camille","Lucas"]);
+      return Response.json({steps:[{type:"model_output",content:[{type:"audio",mime_type:"audio/wav",data:"UklGRg=="}]}]});
+    };
+    const roles=inputLines.map((text,i)=>({text,role:i%2}));
+    blocked=false;
+    await hook.preparePractice(roles);
+    for(let i=0;i<3;i++){
+      await hook.speak(inputLines.join(" "),{turns:roles,pratique:true,onEnd:()=>fullEnds++});
+      await new Promise(r=>setTimeout(r,25));
+    }
+    assert.equal(network,1);
+    assert.equal(fullEnds,3);
     root.unmount();
   } finally {
     dom.window.close();

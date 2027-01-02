@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { localVoice } from '../lib/local-voice.mjs';
+import { measuredSeconds } from "../lib/pratique.mjs";
 import { narrate } from '../lib/gemini.mjs';
 
 import { createRecordings, recordingKey } from '../lib/recordings.mjs';
@@ -50,7 +51,17 @@ export default function useSpeech(apiKey = "") {
   const prepareLocal = useCallback((text,current) =>
     recordings.get("local-fr-v1:"+text.trim(),()=>localVoice(text.trim()),current),[recordings]);
 
-  const speak = useCallback(async (text, { id = text, rate = 1, repeat = 1, onEnd, onPass, onDuration, turns, localOnly=false, chunk=false, direction = "" } = {}) => {
+  const preparePractice=useCallback(async (turns,current=()=>true)=>{
+    const key="pratique-v1:"+recordingKey("",turns);
+    const result=await recordings.get(key,async()=>{
+      const blob=await narrate(apiKey,"",{turns,conversational:true});
+      await measuredSeconds(blob);
+      return blob;
+    },current);
+    return result;
+  },[recordings,apiKey]);
+
+  const speak = useCallback(async (text, { id = text, rate = 1, repeat = 1, onEnd, onPass, onDuration, turns, pratique=false, localOnly=false, chunk=false, direction = "" } = {}) => {
     stop();
     if (!text?.trim()) return;
     const job = {};
@@ -70,7 +81,7 @@ export default function useSpeech(apiKey = "") {
       let result;
       if(!local){
         try{
-          result=await recordings.get(phrase, () =>
+          result=pratique?await preparePractice(turns,current):await recordings.get(phrase, () =>
             narrate(apiKey,text.trim(),{turns,conversational:true,direction}),current);
         }catch(err){
           if(!chunk || !current())throw err;
@@ -85,7 +96,7 @@ export default function useSpeech(apiKey = "") {
       let remaining = Math.max(1, Math.min(3, repeat));
       const invalid = () => {
         if (!current()) return;
-        recordings.remove(local?"local-fr-v1:"+text.trim():phrase);
+        recordings.remove(pratique?"pratique-v1:"+phrase:local?"local-fr-v1:"+text.trim():phrase);
         fail("Impossible de lire cet audio. Réessaie la génération.");
       };
       const prompt = () => {
@@ -131,6 +142,6 @@ export default function useSpeech(apiKey = "") {
     } catch (err) {
       fail(err.message || "Impossible de lire la voix Gemini.");
     }
-  }, [apiKey, stop, cancel, recordings, prepareLocal]);
-  return { prepareLocal, speak, stop, playing, loading, error, resume, storageWarning };
+  }, [apiKey, stop, cancel, recordings, prepareLocal, preparePractice]);
+  return { prepareLocal, preparePractice, speak, stop, playing, loading, error, resume, storageWarning };
 }

@@ -1,0 +1,30 @@
+.wrap {max-width:740px;margin:0 auto;display:grid;gap:18px;overflow-wrap:anywhere;grid-template-columns:minmax(0,1fr)}
+.wrap h1,.wrap h2,.wrap p,.wrap small {margin:0}
+.stack {display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.wrap>.stack {padding:clamp(14px,3vw,26px);border:1px solid var(--line);border-radius:22px;background:white;box-shadow:0 10px 35px #193e7109}
+.hero {display:grid;gap:12px;padding:clamp(18px,4vw,29px);border-radius:17px;background:linear-gradient(125deg,#123263,#174d89 72%,#0e6678);color:white}
+.hero h2,.hero strong,.hero p {color:white}
+.hero small {font-weight:700;letter-spacing:1px;color:#bfe7ff}
+.hero h2 {font-size:clamp(23px,4vw,31px);line-height:1.23}
+.stack p,.stack [dir=rtl] {font-size:17px;line-height:1.65}
+.stack label {display:grid;gap:7px;font-weight:700}
+.stack input,.stack select {width:100%;color:var(--navy);font-size:16px;min-height:46px;padding:10px;border:1px solid #c5d3e5;border-radius:12px;background:white}
+.fields {display:grid;gap:12px;grid-template-columns:1.6fr 1fr}
+.chips {display:flex;gap:8px;flex-wrap:wrap}
+.chips button,.answer,.line button {background:#eff5ff;color:#18468a;border-radius:14px;padding:11px 14px;border:1px solid #dce7fa;font-weight:650}
+.answer {display:grid;gap:6px;text-align:start;min-height:48px}
+.answer:disabled {opacity:.55;background:#ffeded}
+.track {display:flex;gap:5px}
+.track span {flex:1;height:6px;background:#ffffff38;border-radius:5px}
+.track [data-state=done] {background:#6be6c3}
+.track [data-state=now] {background:white}
+.line {display:grid;grid-template-columns:auto 1fr;align-items:start;background:#f3f7fd;border-radius:16px;padding:12px;gap:10px}
+.line:nth-child(odd) {background:#edf9f5}
+.stack summary {cursor:pointer;font-weight:650;line-height:1.55;padding:6px 0}
+.line summary {display:grid;font-size:17px;font-weight:500}
+.line b {color:#1c5287;font-size:14px}
+.stack details[open] summary {margin-bottom:9px}
+.stack small {line-height:1.5}
+@media(max-width:850px) {
+  :global(.notebook:not(.ink-full)) .stack {scroll-margin-top:80px}
+}

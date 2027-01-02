@@ -57,6 +57,14 @@ Enregistre jusqu’à une minute en arabe ou en darija, ou écris ta phrase en c
 
 Compare le français courant et le français familier. Gemini doit conserver le sens, le ton et l’intensité dans les deux formulations. Vérifie en arabe le ton perçu et précise le contexte si nécessaire. Chaque version possède ses propres commandes d’écoute, un conseil d’emploi en arabe et un accès à l’éditeur de Mes chunks. Seul « Enregistrer la carte » confirme l’ajout. Une formulation déjà enregistrée ouvre sa carte existante.
 
+## Pratique
+
+Choisir un sujet, le français familier, courant ou soutenu et un niveau de A1 à C1. Gemini prépare une scène à deux voix, trois questions et des explications en darija. Le navigateur décode la piste avant de commencer. Une durée supérieure à 60 secondes est refusée. Le son reste en cache sur cet appareil. Un autre appareil peut avoir besoin de le générer à nouveau.
+
+Finir cinq écoutes avec texte, cinq sans texte, les trois questions, puis cinq shadowings avec texte et cinq sans texte. Seule la fin naturelle de la piste intégrale compte. Le micro est facultatif et ne sert pas à noter la prononciation. Les répliques individuelles peuvent être écoutées séparément ou ajoutées aux cartes quand le texte est visible.
+
+Dans Écriture → Input, recopier les répliques sans les noms puis écouter et écrire la dictée sans modèle. Seule la seconde page est envoyée pour transcription. La comparaison locale exige les accents et tolère la ponctuation et la casse. Une erreur ne remet pas à zéro les étapes précédentes. La réussite débloque le dialogue suivant. La bibliothèque propose trois rappels à J+1, J+7 et J+30 selon la date au Maroc, sans bloquer une nouvelle séance. Ces étapes sont indépendantes des obligations de Mes chunks.
+
 ## Écriture
 
 Valide cinq écritures par nouveau chunk et une par rappel réussi. Les rappels peuvent continuer pendant que des copies restent en attente. Les anciennes cartes à écrire bloquent les nouvelles et les cinq copies de chaque nouveauté sont obligatoires avant la série suivante. Dialogue du jour est facultatif. Gemini génère une ou deux scènes avec les expressions de la série, leur traduction et leur usage en darija. La structure et la couverture sont vérifiées, avec un second essai si nécessaire. Touche une réplique pour l’écouter ou ouvrir sa carte. Joue Camille ou Lucas, masque les réponses et inverse les rôles. La voix du partenaire et les enregistrements sont locaux. Les deux copies se valident manuellement avec Terminé, sans envoi d’image et sans conditionner la prochaine série.
