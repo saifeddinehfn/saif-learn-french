@@ -27,7 +27,7 @@ function Pad({ H, ink, update, onDrawing, penOnly, erase, busy }) {
   const scale=Math.min(2,window.devicePixelRatio||1,Math.sqrt(5000000/(W*H)));
   function repaint(lines){
     const node=canvas.current;
-    const ctx=node.getContext("2d");
+    const ctx=node.getContext("2d",{desynchronized:true});
     ctx.setTransform(node.width/W,0,0,node.height/H,0,0);
     ctx.clearRect(0,0,W,H);
     for(const line of lines)draw(ctx,line);
@@ -78,7 +78,7 @@ function Pad({ H, ink, update, onDrawing, penOnly, erase, busy }) {
     const box=node.getBoundingClientRect();
     if(!box.width||!box.height)return;
     // Safari can reject capture. Window listeners still track this pointer.
-    try{node.setPointerCapture?.(e.pointerId);}catch{}
+    if(typeof e.pointerId==="number")try{node.setPointerCapture?.(e.pointerId);}catch{}
     const lines=painted.current||ink;
     stroke.current={id:e.pointerId,type:e.pointerType,box,points:[],lines,linesBefore:lines,erase,ctx:node.getContext("2d")};
     sample(e);
@@ -91,7 +91,7 @@ function Pad({ H, ink, update, onDrawing, penOnly, erase, busy }) {
   function finish(e){
     const s=stroke.current;
     if(!s || (e && s.id!==e.pointerId))return;
-    if(e?.type==="pointerup")sample(e);
+    if(e?.type==="pointerup")for(const event of samples(e))sample(event);
     if(s.frame)cancelAnimationFrame(s.frame);
     if(s.erase && painted.current!==s.lines)repaint(s.lines);
     if(!s.erase && s.points.length>1)segment(s.ctx,s.points,s.points.length-1,true);
@@ -116,7 +116,19 @@ function Pad({ H, ink, update, onDrawing, penOnly, erase, busy }) {
   return <canvas ref={canvas} width={Math.round(W*scale)} height={Math.round(H*scale)}
     aria-label="Écrire au stylet ou au doigt" className="paper" draggable={false}
     onContextMenu={e=>e.preventDefault()}
-    style={{aspectRatio:W+"/"+H,backgroundSize:"100% "+(6000/H)+"%",cursor:erase?"cell":"crosshair"}}/>;
+    style={{WebkitUserSelect:"none",touchAction:"none",overscrollBehavior:"none",aspectRatio:W+"/"+H,backgroundSize:"100% "+(6000/H)+"%",cursor:erase?"cell":"crosshair"}}/>;
+}
+
+function TestSheet(){
+  const [open,toggle]=useState(false),[lines,change]=useState([]);
+  return <div className="routine-stack">
+    <button className="text-button" aria-expanded={open} onClick={()=>toggle(!open)}>{open?"Fermer le test":"Tester le stylet"}</button>
+    {open&&<>
+      <small>Feuille libre · sans sauvegarde ni correction. جرّب تكتب ويدك على الشاشة.</small>
+      <div className="ink-page"><Pad H={720} ink={lines} update={change} onDrawing={()=>{}} penOnly={true} erase={false} busy={false}/></div>
+      <button className="text-button" onClick={()=>change([])}>Effacer le test</button>
+    </>}
+  </div>;
 }
 
 function promptFor(card) {
@@ -131,7 +143,8 @@ function Exercise({task,apiKey,settings,complete}) {
   const storage=["saif-ink-v2",task.id,task.until,paragraph?5:task.goal===1?1:10,task.done].join(":");
   const [ink,setInk]=useState(()=>{try{return JSON.parse(localStorage.getItem(storage))||[];}catch{return [];}});
   const [past,savePast]=useState([]), [redo,saveRedo]=useState([]);
-  const [drawing,pen]=useState(false),[erase,eraser]=useState(false);
+  const drawing=useRef(false),[erase,eraser]=useState(false);
+  function pen(active){drawing.current=active;}
   const [penOnly,protect]=useState(()=>navigator.maxTouchPoints>1 && /iPad|Macintosh/.test(navigator.userAgent));
   const [busy,working]=useState(false),[error,report]=useState(""),[warning,warn]=useState("");
   const [cue,hint]=useState(()=>paragraph?target:promptFor(task.card));
@@ -154,15 +167,20 @@ function Exercise({task,apiKey,settings,complete}) {
         warn("");
       }catch{warn("Brouillon non enregistré sur cet appareil.");}
     };
-    if(drawing)return;
-    const timer=setTimeout(()=>pending.current?.(),900);
+    let timer;
+    function save(){
+      if(drawing.current){timer=setTimeout(save,500);return;}
+      pending.current?.();
+    }
+    timer=setTimeout(save,1200);
     return ()=>clearTimeout(timer);
-  },[ink,storage,drawing]);
+  },[ink,storage]);
 
   function edit(next,before=ink){
     savePast(history=>[...history.slice(-79),before]);saveRedo([]);setInk(next);report("");
   }
   async function check(){
+    if(drawing.current)return;
     if(!apiKey)return settings();
     if(request.current)return;
     const controller=new AbortController();
@@ -206,14 +224,14 @@ function Exercise({task,apiKey,settings,complete}) {
       <div className="row wrap ink-tools">
         <button aria-pressed={!erase} onClick={()=>eraser(false)}>Stylo</button>
         <button aria-pressed={erase} onClick={()=>eraser(true)}>Gomme</button>
-        <button disabled={busy||drawing||!past.length} onClick={()=>{saveRedo([...redo,ink]);setInk(past.at(-1));savePast(past.slice(0,-1));}}>Annuler</button>
-        <button disabled={busy||drawing||!redo.length} onClick={()=>{savePast([...past,ink]);setInk(redo.at(-1));saveRedo(redo.slice(0,-1));}}>Rétablir</button>
-        <button disabled={busy||drawing||!ink.length} onClick={()=>{if(confirm("Effacer cette tentative ?"))edit([]);}}>Effacer</button>
+        <button disabled={busy||!past.length} onClick={()=>{saveRedo([...redo,ink]);setInk(past.at(-1));savePast(past.slice(0,-1));}}>Annuler</button>
+        <button disabled={busy||!redo.length} onClick={()=>{savePast([...past,ink]);setInk(redo.at(-1));saveRedo(redo.slice(0,-1));}}>Rétablir</button>
+        <button disabled={busy||!ink.length} onClick={()=>{if(confirm("Effacer cette tentative ?"))edit([]);}}>Effacer</button>
         <label className="row"><input type="checkbox" checked={penOnly} onChange={e=>protect(e.target.checked)}/> Stylet seul</label>
       </div>
-      {penOnly&&<small>Apple Pencil · Pose la pointe sur la feuille. Utilise le stylet pour les boutons pendant l’écriture.</small>}
-      <div className="ink-page" style={{WebkitUserSelect:"none",touchAction:"none"}}><Pad H={H} ink={ink} update={edit} onDrawing={pen} {...{busy,erase,penOnly}}/></div>
-      <Button disabled={busy||drawing||!ink.length} onClick={check}>{busy?"Lecture en cours…":"Vérifier avec Gemini"}</Button>
+      {penOnly&&<small>Apple Pencil · Écriture continue. Fais défiler avec la marge à droite.</small>}
+      <div className="ink-page" style={{WebkitUserSelect:"none",touchAction:"pan-y"}}><Pad H={H} ink={ink} update={edit} onDrawing={pen} {...{busy,erase,penOnly}}/></div>
+      <Button disabled={busy||!ink.length} onClick={check}>{busy?"Lecture en cours…":"Vérifier avec Gemini"}</Button>
     </>}
     {error&&<p role="alert">{error}</p>}
     {warning&&<small>{warning}</small>}
@@ -273,6 +291,7 @@ export default function Notebook({state,set,review,apiKey,settings}) {
         <p>Termine les nouvelles cartes de ta série dans Réviser pour créer le paragraphe.</p>:
       <div className="ink-cue">{mode==="today"&&!total?"Commence dans Réviser. Tes nouveaux chunks apparaîtront ici.":mode==="reviews"?"Aucune révision à écrire pour le moment.":"✓ Toutes les copies disponibles sont validées."}</div>}
     {error&&<p role="alert">{error}</p>}
+    {!task&&!receipt&&<TestSheet/>}
     <small>Le tracé reste sur cet appareil. Vérifier envoie son image à Gemini avec ta clé. Traduire et générer envoient les expressions concernées. Chaque demande utilise ton quota.</small>
     <div className="routine-heading wrap">
       <button className="text-button" onClick={review}>Retour à Réviser</button>

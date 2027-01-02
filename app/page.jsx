@@ -12,6 +12,7 @@ import { CardEditor } from "../components/CardEditor";
 import GeminiSettings from "../components/GeminiSettings";
 import { Listening } from "../components/Listening";
 import Sens from "../components/Sens";
+import Echo from "../components/Echo";
 import Essentials from "../components/Essentials";
 import DailyPath from "../components/DailyPath";
 import Speaking from "../components/Speaking";
@@ -43,6 +44,7 @@ const nav = [
   ["tools","plus","Plus"],
 ];
 const workshops=[
+  ["dialogues","chat","Dialogues guidés","Revoir les 16 scènes et les phrases de secours."],
   ["oral","headphones","Écoute & shadowing","Imite une voix, phrase par phrase."],
   ["reading","reader","Lecture","Lis une histoire et raconte-la avec tes mots."],
   ["grammar","book","Règles","Trouve la bonne tournure pour parler."],
@@ -175,11 +177,17 @@ function Workspace({ session, changeAccount }) {
       } catch {}
     }
     loadKey();
-    const interval=setInterval(()=>tick(Date.now()),1000);
+
     navigator.serviceWorker?.register("/sw.js").catch(()=>{});
-    return ()=>{ mounted = false; clearInterval(interval); };
+    return ()=>{ mounted = false; };
   },[]);
   useEffect(() => {
+    if(tab==="writing")return;
+    tick(Date.now());
+    const timer=setInterval(()=>tick(Date.now()),1000);
+    return ()=>clearInterval(timer);
+  },[tab]);
+  useEffect(()=>{
     if (state?.clock) set((s) => pause(s, now));
   }, [state?.clock, now]);
   const date = dayKey(now);
@@ -217,7 +225,7 @@ function Workspace({ session, changeAccount }) {
     window.scrollTo(0, 0);
   }
   function navigate() {
-    const selected=tab==="practice"?(id==="chunks"?"cards":"tools"):tab==="reading"?"tools":tab;
+    const selected=tab==="practice"?(id==="chunks"?"cards":"tools"):["reading","dialogues"].includes(tab)?"tools":tab;
     return nav.map(([value, icon, label]) => (
       <button key={value} className={selected===value?"active":""}
         aria-current={selected===value?"page":undefined}
@@ -316,12 +324,13 @@ function Workspace({ session, changeAccount }) {
               {error}
             </p>
           )}
-          {tab==="today"&&<Essentials apiKey={apiKey} speech={speech} go={go} date={date} help={state.help}/>}
+          {tab==="today"&&<Echo cards={state.cards} speech={speech} go={go}/>}
+          {tab==="dialogues"&&<Essentials apiKey={apiKey} speech={speech} go={go} date={date} help={state.help}/>}
           {tab==="tools"&&<>
             <h1>Ateliers</h1>
             <div className="workshop-list">
               {workshops.map(([key,icon,label,desc])=><button key={key} aria-label={label}
-                onClick={()=>key==="reading"?go("reading"):go("practice",key)}>
+                onClick={()=>["reading","dialogues"].includes(key)?go(key):go("practice",key)}>
                 <Icon name={icon}/><span><strong>{label}</strong><small>{desc}</small></span><Icon name="chevron"/>
               </button>)}
             </div>

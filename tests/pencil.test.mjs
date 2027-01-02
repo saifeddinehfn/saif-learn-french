@@ -42,3 +42,26 @@ test("a rejected coalesced sample still renders the current point",()=>{
   const event={getCoalescedEvents(){throw Error("unavailable");}};
   assert.deepEqual(samples(event),[event]);
 });
+test("iPad stylus touch bridges interrupted pointer stream without splitting a letter",()=>{
+  const {fire,paper,events}=setup();
+  const stylus=(type,x,timeStamp,id=77)=>fire(type,"",0,paper,{timeStamp,changedTouches:[{touchType:"stylus",identifier:id,target:paper,clientX:x,clientY:50,force:.4}]});
+  fire("pointerdown","pen",4,paper);
+  stylus("touchstart",12,0);
+  fire("pointermove","pen",4,paper,{timeStamp:10});
+  stylus("touchmove",13,11);
+  fire("pointercancel","pen",4,paper);
+  stylus("touchmove",17,20);
+  stylus("touchmove",19,24);
+  stylus("touchend",20,27);
+  assert.deepEqual(events,["start","move","move","move","finish"]);
+});
+test("touch-only stylus and stalled pointer work without interpreting hovering or palm motion as strokes",()=>{
+  const {fire,paper,events}=setup();
+  const touch=(type,timeStamp)=>fire(type,"",0,paper,{timeStamp,changedTouches:[{touchType:"stylus",identifier:7,target:paper}]});
+  fire("pointermove","pen",4,paper,{buttons:0,pressure:0});
+  touch("touchstart",1);touch("touchmove",4);touch("touchend",6);
+  fire("pointerdown","pen",4,paper);
+  touch("touchstart",9);touch("touchmove",60);touch("touchend",70);
+  fire("pointerup","pen",4,paper);
+  assert.deepEqual(events,["start","move","finish","start","move","finish"]);
+});
