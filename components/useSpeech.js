@@ -50,7 +50,7 @@ export default function useSpeech(apiKey = "") {
   const prepareLocal = useCallback((text,current) =>
     recordings.get("local-fr-v1:"+text.trim(),()=>localVoice(text.trim()),current),[recordings]);
 
-  const speak = useCallback(async (text, { id = text, rate = 1, repeat = 1, onEnd, onPass, onDuration, turns, chunk=false, direction = "" } = {}) => {
+  const speak = useCallback(async (text, { id = text, rate = 1, repeat = 1, onEnd, onPass, onDuration, turns, localOnly=false, chunk=false, direction = "" } = {}) => {
     stop();
     if (!text?.trim()) return;
     const job = {};
@@ -66,7 +66,7 @@ export default function useSpeech(apiKey = "") {
     setLoading(true);
     try {
       const audio = player.current ||= new window.Audio();
-      let local=chunk && !apiKey?.trim();
+      let local=localOnly || chunk && !apiKey?.trim();
       let result;
       if(!local){
         try{

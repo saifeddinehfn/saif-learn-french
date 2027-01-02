@@ -340,7 +340,7 @@ function Workspace({ session, changeAccount }) {
             speech={speech} cards={state.cards} level={chunkLevel} openChunk={openChunk} />}
           {tab === "speaking" && <Speaking key={workshop||"default"} workshop={workshop} batch={state.chunkBatch} speech={speech} openChunk={openChunk} apiKey={apiKey} settings={()=>showSettings(true)} level={chunkLevel} date={date} help={state.help} cards={state.cards} />}
           {tab === "reading" && <Reader practice={(text,target)=>{practicePassage(text);go("practice",target);}} apiKey={apiKey} level={chunkLevel} settings={() => showSettings(true)} save={save} speech={speech} cards={state.cards} set={set} />}
-          {tab === "writing" && <Notebook state={state} set={set} review={()=>go("practice","chunks")} apiKey={apiKey} settings={() => showSettings(true)} />}
+          {tab === "writing" && <Notebook speech={speech} openChunk={openChunk} state={state} set={set} review={()=>go("practice","chunks")} apiKey={apiKey} settings={() => showSettings(true)} />}
           {tab === "practice" && (
             <>
               <div className={chunks?"routine-heading chunk-heading":id === "grammar" || oral ? "routine-heading" : "page-header"}>
